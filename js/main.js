@@ -34,14 +34,14 @@ function frame(now) {
 }
 
 // If the phone closes the app mid-shift, what was earned so far is paid out next time.
-function hold() { if (play && !play.banked) { const { coins, xp, served, perfect, bestCombo } = play.shift.stat; S.pending = { mode: play.shift.mode, coins, xp, served, perfect, bestCombo }; } save(); }
-function bank() { const q = S.pending; if (!q) return; S.pending = null; if (q.coins > 0) { S.coins += q.coins; st.addXp(q.xp); S.total.served += q.served; S.total.perfect += q.perfect; S.total.coins += q.coins; S.total.combo = Math.max(S.total.combo, q.bestCombo); if (q.mode === 'rush') S.best = Math.max(S.best, q.served); ui.toast(`Your last ${q.coins} coins are safe in the till`); } save(); }
+function hold() { if (play && !play.banked) { const { coins, by, served, perfect, bestCombo } = play.shift.stat; S.pending = { mode: play.shift.mode, coins, by, served, perfect, bestCombo }; } save(); }
+function bank() { const q = S.pending; if (!q) return; S.pending = null; if (q.coins > 0) { S.coins += q.coins; st.addXp(q.by || { bake: q.xp }); S.total.served += q.served; S.total.perfect += q.perfect; S.total.coins += q.coins; S.total.combo = Math.max(S.total.combo, q.bestCombo); if (q.mode === 'rush') S.best = Math.max(S.best, q.served); ui.toast(`Your last ${q.coins} coins are safe in the till`); } save(); }
 
 function over(shift, quit) {
   setRush(false); if (play) play.banked = true; S.pending = null;
   const s = shift.stat, day = shift.mode === 'day', goal = shift.plan.goal, goalHit = day && !quit && s[goal.id] >= goal.n, q = s.items ? s.quality / s.items : 0, all = s.served + s.lost;
   const stars3 = !day || !s.served ? 0 : 1 + (s.served / all >= 0.8 && q >= 0.72 ? 1 : 0) + (s.served / all >= 0.95 && q >= 0.88 ? 1 : 0);
-  S.coins += s.coins + (goalHit ? goal.pay : 0); const ups = st.addXp(s.xp + (goalHit ? 15 : 0) + stars3 * 8);
+  S.coins += s.coins + (goalHit ? goal.pay : 0); const ups = st.addXp({ ...s.by, goal: goalHit ? 15 : 0, stars: stars3 * 8 });
   S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += s.coins;
   const record = !day && s.served > S.best; if (record) S.best = s.served;
   let note = null; if (day && !quit) { S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); }

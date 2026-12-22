@@ -53,7 +53,7 @@ function extras(c, g, headTop) {
     case 'bow': { const y = headTop ?? 20; c.save(); c.translate(70, y + 4); c.rotate(0.4); poly(c, [[0, 0], [-14, -9], [-14, 9]], '#e0405b'); poly(c, [[0, 0], [14, -9], [14, 9]], '#e0405b'); ell(c, 0, 0, 4, 4, '#b72541'); c.restore(); break; }
     case 'flower': for (let i = 0; i < 5; i++) ell(c, 74 + Math.cos(i * TAU / 5) * 6, 30 + Math.sin(i * TAU / 5) * 6, 5, 5, '#fff'); ell(c, 74, 30, 4, 4, '#ffc62e'); break;
     case 'crown': poly(c, [[30, 22], [27, 2], [39, 11], [50, -2], [61, 11], [73, 2], [70, 22]], '#ffc62e'); ell(c, 50, 14, 3, 3, '#e0405b'); break;
-    case 'chef': ell(c, 34, 8, 15, 13, '#fff'); ell(c, 66, 8, 15, 13, '#fff'); ell(c, 50, 2, 18, 14, '#fff'); rr(c, 27, 9, 46, 19, 4, '#fff'); rr(c, 27, 21, 46, 7, 3, '#e0405b'); break;
+    case 'chef': c.strokeStyle = '#1c1013'; c.lineWidth = 5; c.lineJoin = 'round'; for (const [x, y, a, b] of [[34, 8, 15, 13], [66, 8, 15, 13], [50, 2, 18, 14]]) { ell(c, x, y, a, b); c.stroke(); } rr(c, 27, 9, 46, 19, 4); c.stroke(); ell(c, 34, 8, 15, 13, '#fff'); ell(c, 66, 8, 15, 13, '#fff'); ell(c, 50, 2, 18, 14, '#fff'); rr(c, 27, 9, 46, 19, 4, '#fff'); rr(c, 27, 21, 46, 7, 3, '#e0405b'); break;
   }
 }
 // mood: 2 delighted, 1 happy, 0 waiting, -1 upset
@@ -126,7 +126,7 @@ export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1) {
   c.restore();
 }
 export function portrait(g, size = 72, mood = 1) {
-  return sprite(size, size, Math.min(3, window.devicePixelRatio || 2), c => { person(c, g, size / 2, size * 1.52, size * 1.42, mood, 1, 0); });
+  return sprite(size, size, Math.min(3, window.devicePixelRatio || 2), c => { const tall = g.animal === 'bunny' || g.extra?.some(e => e === 'chef' || e === 'crown'); person(c, g, size / 2, size * (tall ? 1.46 : 1.52), size * (tall ? 1.24 : 1.42), mood, 1, 0); });
 }
 export const flushPeople = () => cache.clear();
 export { star };

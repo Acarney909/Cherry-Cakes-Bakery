@@ -29,6 +29,9 @@ svg { display: block; }
 .top { position: absolute; top: calc(var(--st) + 8px); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
 .pill { background: #fff; border-radius: 20px; height: 44px; padding: 0 14px; display: flex; align-items: center; }
 .lvl { flex: 1; gap: 9px; padding-left: 6px; }
+.lvl { text-align: left; transition: transform .09s; } .lvl:active { transform: scale(.97); }
+.lvhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; } .lvhead > b { flex: none; width: 76px; height: 76px; border-radius: 26px; background: var(--red); color: #fff; font: 400 38px/76px "Lilita One", sans-serif; text-align: center; } .lvhead p { color: var(--soft); margin-top: 3px; }
+.lvbar .bar { height: 12px; border-radius: 6px; margin: 7px 0 5px; } .lvbar .bar i { border-radius: 6px; } .xpline { display: flex; justify-content: space-between; gap: 10px; }
 .lvl b { flex: none; width: 34px; height: 34px; border-radius: 13px; background: var(--red); color: #fff; font: 400 18px/34px "Lilita One", sans-serif; text-align: center; }
 .lvl div { flex: 1; font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar { display: block; height: 8px; border-radius: 4px; background: #f6dfe4; margin-top: 3px; overflow: hidden; }

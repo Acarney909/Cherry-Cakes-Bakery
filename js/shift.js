@@ -35,7 +35,7 @@ export class Shift {
     this.t = 0; this.dur = mode === 'rush' ? Infinity : Math.min(105, 62 + S.lvl * 1.8 + (S.day > 1 ? 8 : 0));
     this.slots = 3 + up('counter'); this.ovens = Array(2 + up('oven')).fill(null); this.guests = []; this.bench = null; this.nextIn = 0.4;
     this.combo = 0; this.lives = 3; this.recent = []; this.recentR = []; this.over = false; this.rushing = false; this.familyDue = guestsNow().filter(g => g.family).sort(() => Math.random() - 0.5);
-    this.stat = { served: 0, lost: 0, coins: 0, tips: 0, xp: 0, perfect: 0, bestCombo: 0, happy: 0, items: 0, newGuests: [], starUps: [], quality: 0 };
+    this.stat = { served: 0, lost: 0, coins: 0, tips: 0, by: { bake: 0, skill: 0, fancy: 0 }, perfect: 0, bestCombo: 0, happy: 0, items: 0, newGuests: [], starUps: [], quality: 0 };
     this.tol = (1 + up('hands') * 0.09) * (S.lvl < 3 ? 1.25 : 1) * (this.cozy ? 1.2 : 1); this.teach = mode === 'day' && S.day === 1;
   }
   get left() { return Math.max(0, this.dur - this.t); }
@@ -139,7 +139,7 @@ export class Shift {
   plate(it) {
     it.status = 'done'; it.q01 = it.scores.reduce((a, b) => a + b, 0) / it.scores.length; const g = it.guest; this.stat.items++; this.stat.quality += it.q01;
     const rec = (S.rec[it.r.id] ||= { n: 0, p: 0 }), before = stars(it.r.id); rec.n++; if (it.q01 >= 0.9) rec.p++; const now = stars(it.r.id); if (now > before) this.stat.starUps.push([it.r, now]);
-    this.stat.xp += 7 + 6 * it.q01 + it.r.price / 5; g.pat = Math.min(1, g.pat + 0.18); this.emit('plate', it);
+    this.stat.by.bake += 7; this.stat.by.skill += 6 * it.q01; this.stat.by.fancy += it.r.price / 5; g.pat = Math.min(1, g.pat + 0.18); this.emit('plate', it);
     if (g.items.every(i => i.status === 'done')) this.pay(g);
   }
   pay(g) {

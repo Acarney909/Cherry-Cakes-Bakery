@@ -24,7 +24,7 @@ const pips = (n, f, label) => `<span class="pips" role="img" aria-label="${n} of
 const coins = n => `<span class="coins">${Math.round(n).toLocaleString('en-US')}</span>`;
 const put = (root, sel, node) => { const q = root.querySelector(sel); q.replaceWith(node); return node; };
 const on = (root, sel, fn) => root.querySelectorAll(sel).forEach(b => b.addEventListener('click', e => { sfx('tap'); fn(b, e); }));
-export const me = () => ({ id: 'me', rev: Object.values(S.me).join(), skin: SKIN[S.me.skin], hair: S.me.hair, hairC: HAIR[S.me.hairC], cloth: '#fff4f2', apron: CLOTH[S.me.apron], extra: ['chef'] });
+export const me = () => ({ id: 'me', rev: Object.values(S.me).join(), skin: SKIN[S.me.skin], hair: S.me.hair, hairC: HAIR[S.me.hairC], cloth: '#ffb9c8', apron: CLOTH[S.me.apron], extra: ['chef'] });
 
 export function card(html, { veil = true, cls = '' } = {}) { const v = el(`<div class="veil" role="dialog" aria-modal="true"><div class="card ${cls}">${html}</div></div>`); ui.append(v); return v; }
 export function ask(title, text, yes, fn, no = 'Cancel') { const v = card(`<h2>${title}</h2><p>${text}</p><button class="btn" data-y>${yes}</button><button class="btn alt" data-n>${no}</button>`); on(v, '[data-y]', () => { v.remove(); fn(); }); on(v, '[data-n]', () => v.remove()); }
@@ -37,15 +37,30 @@ function page(title, { tabs = '', onBack, money = true } = {}) {
 export function home(go) {
   clear(); const o = st.occasion(), waiting = st.found().length > 0, d = S.gift.last !== st.today();
   const inv = S.lvl >= 5 && !S.custom.length, buy = UPGRADES.filter(u => up(u.id) < u.cost.length && S.coins >= u.cost[up(u.id)]).length;
-  ui.append(el(`<div class="top"><div class="pill lvl"><b>${S.lvl}</b><div>${st.title(S.lvl)}<span class="bar"><i style="width:${Math.min(100, S.xp / st.xpNeed(S.lvl) * 100)}%"></i></span></div></div><div class="pill">${coins(S.coins)}</div><button class="round" data-set aria-label="Settings">${svg('gear', 24, 2)}</button></div>`));
+  ui.append(el(`<div class="top"><button class="pill lvl" data-lvl aria-label="Level ${S.lvl}, see details"><b>${S.lvl}</b><div>${st.title(S.lvl)}<span class="bar"><i style="width:${Math.min(100, S.xp / st.xpNeed(S.lvl) * 100)}%"></i></span></div></button><div class="pill">${coins(S.coins)}</div><button class="round" data-set aria-label="Settings">${svg('gear', 24, 2)}</button></div>`));
   if (o) ui.append(el(`<div class="cheer">${esc(o.name)}</div>`));
   ui.append(el(`<div class="side">${d ? `<button data-gift aria-label="Daily gift" style="color:#d8314f">${svg('gift', 30, 2)}<span class="dot">1</span></button>` : ''}${waiting ? `<button data-notes aria-label="Love notes" style="color:#e0405b">${svg('note', 30, 2)}</button>` : ''}</div>`));
   const dock = el(`<div class="dock"><button class="btn sun open" data-open>Open the shop <small>Day ${S.day}</small></button><div class="nav"><button data-book><i></i>Recipes${inv ? '<span class="dot">New</span>' : ''}</button><button data-guests><i></i>Guests</button><button data-shop><i></i>Shop${buy ? `<span class="dot">${buy}</span>` : ''}</button><button data-rush><i></i>${S.lvl >= 4 ? 'Endless' : 'Level 4'}</button></div></div>`);
   put(dock, '[data-book] i', sprite(46, 46, 3, c => food(c, RECIPES[0], DONE, 23, 24, 0.42))); put(dock, '[data-guests] i', portrait(GUESTS[1 + S.day % 9], 46, 2));
   put(dock, '[data-shop] i', sprite(46, 46, 3, c => { drawCoin(c, 17, 27, 12); drawCoin(c, 30, 20, 13); })); put(dock, '[data-rush] i', sprite(46, 46, 3, c => food(c, RECIPES.find(r => r.id === 'layer0'), DONE, 23, 24, 0.4)));
   ui.append(dock);
-  on(ui, '[data-open]', () => go('intro')); on(ui, '[data-set]', () => settings(go)); on(ui, '[data-gift]', () => gift(go)); on(ui, '[data-notes]', () => notes(go)); on(ui, '[data-book]', () => book(go)); on(ui, '[data-guests]', () => guests(go)); on(ui, '[data-shop]', () => shop(go));
+  on(ui, '[data-open]', () => go('intro')); on(ui, '[data-set]', () => settings(go)); on(ui, '[data-lvl]', () => level(go)); on(ui, '[data-gift]', () => gift(go)); on(ui, '[data-notes]', () => notes(go)); on(ui, '[data-book]', () => book(go)); on(ui, '[data-guests]', () => guests(go)); on(ui, '[data-shop]', () => shop(go));
   on(ui, '[data-rush]', () => (S.lvl >= 4 ? rushIntro(go) : toast('Endless Rush opens at level 4')));
+}
+// ---- level details
+function level(go) {
+  const p = page('Your level', { onBack: () => go('home'), money: false }), need = st.xpNeed(S.lvl), left = need - S.xp, n = S.lvl + 1, f = v => Math.round(v).toLocaleString('en-US'), nt = st.nextTitle(S.lvl);
+  const days = S.lastXp > 0 ? Math.max(1, Math.ceil(left / S.lastXp)) : 0, total = st.xpTotal(), src = Object.entries(st.XP_FROM).map(([k, [name, how]]) => [name, how, Number(S.xpBy[k]) || 0]).sort((a, b) => b[2] - a[2]), known = src.reduce((s, q) => s + q[2], 0);
+  if (total - known > 0 && known >= 0) src.push(['Before this was tracked', 'XP earned in an earlier version', total - known]);
+  p.b.append(el(`<div class="lvhead"><b>${S.lvl}</b><div><h2>${st.title(S.lvl)}</h2><p>${nt ? `${nt[1]} at level ${nt[0]}` : 'The highest title there is'}</p></div></div>`));
+  p.b.append(el(`<div class="row lvbar"><div><h3>${f(left)} XP to level ${n}</h3><span class="bar" role="img" aria-label="${f(S.xp)} of ${f(need)} XP"><i style="width:${Math.min(100, S.xp / need * 100)}%"></i></span><p>${f(S.xp)} of ${f(need)} XP${days ? `. About ${days} more ${days === 1 ? 'shift' : 'shifts'} like your last one (${f(S.lastXp)} XP).` : ''}</p></div></div>`));
+  const rs = RECIPES.filter(r => r.lvl === n), gs = GUESTS.filter(g => g.lvl === n), cat = CAT_IDS.find(c => CATS[c].lvl === n), extra = [cat && `${CATS[cat].name} join the menu`, n === 4 && 'Endless Rush opens', n === 5 && 'Invent your own recipes', gs.length && `${gs.length} new customers move to town`].filter(Boolean);
+  p.b.append(el(`<h3 class="sect">Waiting at level ${n}</h3>`));
+  if (rs.length) { const g = el(`<div class="grid">${rs.map((r, i) => `<div class="tile"><i data-r${i}></i>${esc(r.name)}</div>`).join('')}</div>`); rs.forEach((r, i) => put(g, `[data-r${i}]`, sprite(72, 72, 3, c => food(c, r, DONE, 36, 38, 0.64)))); p.b.append(g); }
+  p.b.append(el(`<div class="row" style="margin-top:9px"><div>${extra.map(esc).map(x => `<b style="display:block">${x}</b>`).join('')}<b>Level-up bonus</b></div>${coins(25 + n * 5)}</div>`));
+  p.b.append(el('<h3 class="sect">Where your XP comes from</h3>'));
+  for (const [name, how, v] of src) p.b.append(el(`<div class="row lvbar"><div><span class="xpline"><b>${name}</b><b>${f(v)} XP</b></span><span class="bar"><i style="width:${total ? v / total * 100 : 0}%"></i></span><p>${how}</p></div></div>`));
+  p.b.append(el(`<p class="lead" style="margin-top:14px">${f(total)} XP earned in all.</p>`));
 }
 export function intro(go) {
   const pl = dayPlan(), v = card(`<h2>${S.day === 1 ? 'Opening day!' : 'Day ' + S.day}</h2>${S.day > 3 ? `<p><b>${esc(pl.ev.name)}.</b> ${pl.ev.text}</p>` : S.day === 1 ? '<p>Tap an order bubble, then follow the finger. Nobody walks out today.</p>' : ''}<div class="goal"><span><b>Goal:</b> <span data-goal>${pl.goal.text}</span></span>${coins(pl.goal.pay)}</div>${pl.special ? `<div class="goal"><i data-sp></i><span>Special: <b>${esc(pl.special.name)}</b><br>pays 50% extra</span></div>` : ''}<div class="trio">${Object.entries(PACE).map(([k, q]) => `<button class="opt" style="justify-content:center" data-pace="${k}" aria-pressed="${S.set.pace === k}">${q.name}</button>`).join('')}</div><p data-pt>${PACE[S.set.pace].text}</p><button class="btn sun" data-go>Start baking</button><button class="btn alt small" data-no>Not yet</button>`);

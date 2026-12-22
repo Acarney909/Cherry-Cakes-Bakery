@@ -16,7 +16,7 @@ const URL = process.env.URL || 'http://localhost:8123/';
       const { Bot } = await import('/tests/bot.js'), { Play } = await import('/js/play.js'), st = await import('/js/store.js'), S = CCB.S, out = []; S.set.pace = pace; S.set.sfx = false;
       for (let d = 1; d <= 40; d++) {
         let done = null; const p = new Play(CCB.view, { mode: 'day', look: '', onOver() {}, onPause() {} }), bot = new Bot(p, { skill, react }), s = p.shift; let n = 0, idle = 0, full = 0; while (!s.over && n++ < 30 * 400) { bot.tick(1 / 30); if (!s.bench && !s.ovens.some(Boolean)) idle++; full += s.guests.length; }
-        if (!s.over) throw new Error('day never ended ' + d); const goal = s.plan.goal, hit = s.stat[goal.id] >= goal.n; S.coins += s.stat.coins + (hit ? goal.pay : 0); st.addXp(s.stat.xp + 15); S.day++;
+        if (!s.over) throw new Error('day never ended ' + d); const goal = s.plan.goal, hit = s.stat[goal.id] >= goal.n; S.coins += s.stat.coins + (hit ? goal.pay : 0); st.addXp({ ...s.stat.by, goal: 15 }); S.day++;
         for (;;) { const u = st.UPGRADES.filter(u => st.up(u.id) < u.cost.length).sort((a, b) => a.cost[st.up(a.id)] - b.cost[st.up(b.id)])[0]; if (!u || u.cost[st.up(u.id)] > S.coins) break; S.coins -= u.cost[st.up(u.id)]; S.up[u.id] = st.up(u.id) + 1; }
         if (d < 4 || d % 10 === 0) out.push(`day ${d} lvl ${S.lvl} served ${s.stat.served} lost ${s.stat.lost} items ${s.stat.items} combo ${s.stat.bestCombo} coins ${s.stat.coins} goal ${hit} ${Math.round(s.t)}s idle ${Math.round(idle / n * 100)}% avg ${(full / n).toFixed(1)}`);
       } out.push('upgrades ' + Object.values(S.up).reduce((a, b) => a + b, 0) + ', met ' + Object.keys(S.met).length + ', baked ' + Object.keys(S.rec).length); return out;
@@ -36,6 +36,8 @@ const URL = process.env.URL || 'http://localhost:8123/';
     // interrupted shift is paid out once
     await p.evaluate(() => { CCB.S.coins = 40; CCB.S.seen.hello = 1; CCB.S.dates = Object.fromEntries(['xmas', 'ny', 'val', 'july4', 'hall', 'thanks', 'mom'].map(k => [k, new Date().getFullYear()])); CCB.go('day'); CCB.play.shift.stat.coins = 500; });
     await reload(); assert.strictEqual(await p.evaluate(() => CCB.S.coins), 540); await reload(); assert.strictEqual(await p.evaluate(() => CCB.S.coins), 540);
+    // the level screen adds up: every source together equals all XP ever earned
+    const x = await p.evaluate(async () => { const st = await import('/js/store.js'); st.wipe(); st.addXp({ bake: 210.4, skill: 99.6, fancy: 33, goal: 15, stars: 24 }); CCB.go('home'); document.querySelector('.lvl').click(); return [st.xpTotal(), Object.values(st.S.xpBy).reduce((a, b) => a + b), document.querySelector('.body').textContent.includes('Before this')]; }); assert.deepStrictEqual(x, [382, 382, false]); await p.evaluate(() => { CCB.S.seen.hello = 1; });
     // love notes: whole, one per day, and a new batch still arrives one at a time
     const n = await p.evaluate(async () => { const st = await import('/js/store.js'); const S = st.S; S.personal = st.cleanPersonal({ notes: ['a'.repeat(1500), 'two'] }); S.read.push(st.mark(S.personal.notes[0])); S.personal = st.cleanPersonal({ notes: ['new', 'a'.repeat(1500)] }); return [S.personal.notes[1].length, st.found().length, st.nextNote()]; }); assert.deepStrictEqual(n, [1500, 1, 'new']);
     // hearts stay with the right person; leap day; two dates at once

@@ -5,7 +5,7 @@ import { GUESTS, HAIR, SKIN } from './people.js';
 const KEY = 'cherry-cakes-v1';
 export const fresh = () => ({
   v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, custom: [], lastGuests: [],
-  read: [], pending: null, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
+  read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
   set: { music: true, sfx: true, pace: 'lively', calm: false },
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c' },
   personal: null, giftHash: '', dates: {},
@@ -110,10 +110,15 @@ export const DECO = {
 export const charm = () => Object.values(S.own).reduce((n, a) => n + Object.keys(a).length, 0);
 export const eq = slot => S.deco[slot] || 0;
 
-export function addXp(n) {
-  S.xp += Math.round(n); const ups = [];
+// XP arrives as { source: amount } so the level screen can show where it came from.
+export const XP_FROM = { bake: ['Treats baked', '7 for every treat you finish'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'] };
+export const xpTotal = () => { let n = S.xp; for (let l = 1; l < S.lvl; l++) n += xpNeed(l); return n; };
+export function addXp(by) {
+  let sum = 0; for (const k in by) { const v = Math.round(by[k]) || 0; sum += v; S.xpBy[k] = (S.xpBy[k] || 0) + v; }
+  S.xp += sum; S.lastXp = sum; const ups = [];
   while (S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; ups.push(S.lvl); S.coins += 25 + S.lvl * 5; }
   return ups;
 }
+export const nextTitle = l => TITLES.find(t => t[0] > l);
 const TITLES = [[1, 'Apron Newbie'], [3, 'Cookie Cadet'], [5, 'Donut Dynamo'], [8, 'Pie Pro'], [11, 'Sundae Star'], [14, 'Pastry Prodigy'], [18, 'Bread Whisperer'], [22, 'Macaron Maven'], [27, 'Cake Architect'], [32, 'Sugar Sorceress'], [38, 'Frosting Royalty'], [44, 'Bakery Legend'], [50, 'Queen of Cherry Cakes'], [75, 'Grand Queen of Cherry Cakes']];
 export const title = l => TITLES.filter(t => t[0] <= l).pop()[1];
