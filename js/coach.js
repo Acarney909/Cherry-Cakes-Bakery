@@ -2,6 +2,7 @@
 import { S, save } from './store.js';
 import { ell, rr, curve, sprite, INK } from './draw.js';
 import { sfx } from './audio.js';
+import { CHALLENGES } from './challenges.js';
 
 export const TIPS = {
   ticket: ['This is the order', "I'm Pip! I'll show you around. Up here is the ticket: exactly what your customer wants, and how many of each."],
@@ -27,10 +28,11 @@ export const TIPS = {
   shop: ['You have coins!', 'Spend them here: more ovens, faster ovens, patient customers, and pretty things for the shop.'],
   rush4: ['Endless Rush is open', 'No closing time, and it keeps getting faster. How many can you serve before you lose three hearts?'],
   test: ['Your test kitchen', 'In the recipe book you can now build anything at all, as tall as you like, and put it on the menu.'],
-  contest: ['The baking contest', 'You have been invited! Build your own show cake against other bakers. Win a contest and its prize is yours.'],
-  stack: ['Build it up', 'Pick a sponge and tap when it is right above the cake. There is no limit, but a crooked tower falls!'],
-  brief: ['What the judges want', 'Each contest has a theme. Jars with a gold star fit it and score higher. Taste, looks, height and theme all count.'],
+  contest: ['The baking contest', 'You have been invited! Every contest is a different challenge with its own rules, and there are ' + CHALLENGES.length + ' of them. Win one and its prize is yours.'],
+  stack: ['Build it up', 'Pick a sponge and tap when it is right above the cake. Use Filling between the layers. There is no limit, but a crooked tower falls!'],
 };
+// every contest is new, so every contest is explained
+for (const C of CHALLENGES) TIPS['ch_' + C.id] = [C.name, `${C.rule}. ${typeof C.how === 'string' ? C.how + (/[.!?]$/.test(C.how) ? '' : '.') : 'They each love one flavor, and want something else besides. It is all on this card.'} The judges mark: ${C.marks.map(m => m[0]).join(', ')}.`];
 // the first time each kind of treat is made
 const HOW = {
   cookie: ['Cookies', 'Tap out balls of dough. More balls make a bigger cookie, so check the number on the ticket. Bake, then decorate.'], drink: ['Drinks', 'Choose a glass or a mug, hold to pour up to the pink line, then swirl on whipped cream.'],

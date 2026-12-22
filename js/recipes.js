@@ -47,6 +47,8 @@ export const TOPPINGS = {
   pretz: ['Pretzel bits', '#a9612b', 'nut'], seed: ['Seeds', '#f4e3b9', 'sprink1'],
   kiwi: ['Kiwi slices', '#9ccb4a', 'slice'], grape: ['Grapes', '#8a55b0', 'ball'], pop: ['Caramel popcorn', '#f3cf7a', 'mallow'], toff: ['Toffee bits', '#b5702f', 'cube'],
   cran: ['Cranberries', '#c9203f', 'ball'], bstar: ['Blue stars', '#6fb4ec', 'star'], daisy: ['Sugar daisies', '#fffaf0', 'flower'], ghost: ['Gummy hearts', '#8fd05c', 'heart'],
+  // for the silliest contest only: never on an order, never on a normal shelf
+  sock: ['Old socks', '#8c9bb0', 'sock', 1], fish: ['Fish bones', '#e6ecef', 'fish', 1], worm: ['Wiggly worms', '#d98a94', 'worm', 1], eye: ['Eyeballs', '#ffffff', 'eye', 1], slime: ['Green slime', '#8ccf3c', 'slime', 1], shroom: ['Soggy mushrooms', '#a98a6d', 'shroom', 1], onion: ['Raw onions', '#d9b3dd', 'onion', 1],
 };
 
 // bake = seconds in the oven (or fryer). How each one is made lives in kitchen.js.

@@ -60,7 +60,7 @@ function enter(mode, tier) {
   if (S.set.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return make(); cv.classList.remove('flip'); void cv.offsetWidth; cv.classList.add('flip'); play = null; setTimeout(make, 400); setTimeout(() => cv.classList.remove('flip'), 820);
 }
 function judged(c) {
-  if (play !== c) return; const res = c.results(), T = c.T, first = res[0].you, r = (S.contest[T.i] ||= {}), prize = first && !r.won ? { coins: T.coins, xp: T.xp } : null, mine = res.find(q => q.you).total; r.best = Math.max(r.best || 0, mine);
+  if (play !== c) return; const res = c.results(), T = c.T, first = res[0].you, r = (S.contest[T.id] ||= {}), prize = first && !r.won ? { coins: T.coins, xp: T.xp } : null, mine = res.find(q => q.you).total; r.best = Math.max(r.best || 0, mine);
   let ups = []; if (prize) { r.won = 1; S.coins += T.coins; S.total.coins += T.coins; ups = st.addXp({ contest: T.xp }); } save(); c.paused = true; ui.verdict(res, T, prize, (to, a) => (ups.length ? ui.levels(ups, () => go(to, a)) : go(to, a)));
 }
 function pause() { if (!play || play.paused || play.over || play.shift?.over || coaching() || document.querySelector('#ui .veil')) return; play.paused = true; play.up(); ui.pause(go, () => { wake(); play.paused = false; }, play.shift ? '' : play.mode); }

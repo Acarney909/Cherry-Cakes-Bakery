@@ -64,6 +64,13 @@ export function topping(c, key, x, y, s = 1, seed = 1) {
     case 'carrot': poly(c, [[-5, -4], [5, -4], [0, 12]], k); ell(c, 0, -4, 5, 3, k); line(c, [[-2, 1], [2, 0]], dark(k, 0.2), 1); for (const a of [-3, 0, 3]) line(c, [[0, -6], [a, -13]], '#5c9c45', 2.2); break;
     case 'bacon': for (const [b, q] of [[-3, k], [4, light(k, 0.12)]]) { line(c, [[-9, b], [-4, b - 3], [0, b], [5, b + 3], [9, b]], q, 5); line(c, [[-9, b], [-4, b - 3], [0, b], [5, b + 3], [9, b]], '#f1b79b', 1.5); } break;
     case 'dollop': ell(c, 0, 5, 10, 5, '#eadfd0'); ell(c, 0, 3.4, 9.4, 5, k); ell(c, 0, -1, 6.6, 4.4, '#fffdf8'); poly(c, [[-4, -3], [1, -11], [4.4, -3]], k); break;
+    case 'sock': poly(c, [[-5, -11], [4, -11], [4, 1], [10, 5], [8, 11], [-2, 10], [-6, 4]], k); rr(c, -6, -13, 11, 4.5, 2, '#fff'); line(c, [[-5, -5], [4, -5]], '#e0405b', 2); ell(c, 7, 7.6, 3, 2.6, '#6b7a8f'); for (const a of [-9, 9]) curve(c, a, -14, a + 3, -18, a, -22, 'rgba(120,150,60,.8)', 1.8); break;
+    case 'fish': line(c, [[-9, 0], [7, 0]], k, 2.4); for (const a of [-5, -1, 3]) line(c, [[a, -5], [a, 5]], k, 2); ell(c, 9, 0, 4.6, 4.4, k); ell(c, 10, -1, 1.2, 1.2, '#43121f'); poly(c, [[-8, 0], [-14, -5], [-14, 5]], k); break;
+    case 'worm': for (const [q, w] of [[dark(k, 0.25), 6.5], [k, 4.6]]) { c.beginPath(); c.moveTo(-10, 4); c.bezierCurveTo(-5, -11, 1, 13, 9, -4); c.strokeStyle = q; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); } ell(c, 9, -5, 1.1, 1.3, '#43121f'); break;
+    case 'eye': ell(c, 0, 0.8, 9.4, 9.2, '#d9c7cc'); ell(c, 0, 0, 8.8, 8.6, k); ell(c, 1, 0, 4.8, 4.8, '#4b9b6a'); ell(c, 1, 0, 2.5, 2.5, '#22131a'); ell(c, -0.6, -1.6, 1.2, 1.2, '#fff'); curve(c, -8, 1, -6, 2, -4, 4, '#e0405b', 0.9); curve(c, -6, -5, -4, -4, -3, -3, '#e0405b', 0.9); break;
+    case 'slime': ell(c, 0, 0, 11, 6, k); for (const [a, h] of [[-7, 9], [0, 14], [6, 7]]) { rr(c, a - 2.6, 0, 5.2, h, 2.6, k); } ell(c, -4, -2, 3.4, 1.6, light(k, 0.55)); ell(c, 5, -1, 1.5, 1.5, light(k, 0.55)); break;
+    case 'shroom': rr(c, -3, -1, 6, 10, 2.5, '#e9dcc8'); c.beginPath(); c.arc(0, 0, 9, Math.PI, 0); c.closePath(); c.fillStyle = k; c.fill(); for (const [a, b] of [[-4, -4], [2, -6], [5, -2]]) ell(c, a, b, 1.5, 1.3, dark(k, 0.3)); break;
+    case 'onion': for (const r of [9.5, 6.6, 3.6]) { ell(c, 0, 0, r, r * 0.92, '#fff'); c.strokeStyle = k; c.lineWidth = 1.8; c.stroke(); } break;
     case 'pumpkin': rr(c, -1.5, -10, 3, 5, 1, '#5c8a3a'); ell(c, -5, 1, 5, 7, dark(k, 0.12)); ell(c, 5, 1, 5, 7, dark(k, 0.12)); ell(c, 0, 1, 5, 7.5, k); break;
   }
   c.restore();
@@ -155,10 +162,11 @@ const DRAW = {
     tops(c, r, p, 'donut', 0.85);
   },
   pie(c, r, p) {
-    const cr = toast('#f3cf92', p.baked), k = p.baked > 1 ? toast(col(r.a), p.baked) : col(r.a);
+    const ck = r.crust && FLAVORS[r.crust] ? r.crust : '', cr = ck ? toast(light(col(ck), 0.08), 0.75) : toast('#f3cf92', p.baked), k = p.baked > 1 ? toast(col(r.a), p.baked) : col(r.a);
     ell(c, 0, 6, 49, 45, 'rgba(67,18,31,.16)'); ell(c, 0, 3, 48, 44, '#b72541'); ell(c, 0, 1, 48, 44, '#e6667b');
     for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ell(c, Math.cos(a) * 40.5, Math.sin(a) * 37, 6.6, 6.2, i % 2 ? cr : dark(cr, 0.1)); }
-    ell(c, 0, 0, 38, 34.5, dark(cr, 0.16));
+    if (ck) for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rnd(i) * 0.1, q = 1 + rnd(i * 3) * 0.12; ell(c, Math.cos(a) * 39.5 * q, Math.sin(a) * 36 * q, 2.2, 2, ck === 'choc' ? '#fbeed3' : '#4c2717'); }
+    ell(c, 0, 0, 38, 34.5, dark(cr, 0.16)); if (ck && !p.fill) for (let i = 0; i < 12; i++) ell(c, rnd(i + 4) * 50 - 25, rnd(i * 5) * 44 - 22, 2.4, 2.1, ck === 'choc' ? '#fbeed3' : '#4c2717');
     if (p.fill) { ell(c, 0, 0, 36 * Math.sqrt(p.fill), 32.5 * Math.sqrt(p.fill), dark(k, 0.12)); ell(c, 0, -1, 34 * Math.sqrt(p.fill), 30.5 * Math.sqrt(p.fill), k); for (let i = 0; i < 12; i++) { const a = rnd(i * 2) * TAU, q = Math.sqrt(rnd(i * 3 + 1)) * 28 * p.fill; ell(c, Math.cos(a) * q, Math.sin(a) * q * 0.9, 4.4, 4, light(k, 0.17)); } }
     stream(c, p, k, 0, 2, 13);
     if (p.cuts) {

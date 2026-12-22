@@ -6,7 +6,7 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - Mistakes matter: wrong orders lose tips, bad ones are sent back, hearts run out and the day starts over
 - 200 recipes in 10 categories, picky requests, and a test kitchen to build your own
 - Oven fires, catering calls, power cuts and a food critic, introduced one at a time after three lesson days
-- Baking contests from level 6 against three rival bakers. Each prize is won once
+- 24 baking contests from level 6 against three rival bakers. Every one is a different challenge with its own rules and marks: fewest ingredients, a cookie pie, the nastiest cake, from memory, in the dark and more. Each prize is won once
 - 170 regulars to befriend, plus your own family and pets
 - Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
 - 9 kitchen upgrades, 30 decorations, and a baker to dress up
@@ -34,7 +34,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `contest`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`).
 
 ## Where things are
 
@@ -43,7 +43,8 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/recipes.js`, `js/people.js` | The menu and the regulars. Add rows at the end |
 | `js/kitchen.js` | What a treat is, what an order is, and the judge that compares them |
 | `js/bench.js` | The workbench: jars and gestures |
-| `js/contest.js` | The baking contest and the test kitchen |
+| `js/contest.js` | The contest tent and the test kitchen |
+| `js/challenges.js` | The 24 contest challenges: rules, marks and what rivals bake. To add one, add an entry |
 | `js/coach.js` | Pip, who explains each new thing once |
 | `js/shift.js` | Rules of a working day: arrivals, patience, ovens, pay, fires, events, goals |
 | `js/play.js`, `js/scene.js`, `js/art-*.js` | Drawing |

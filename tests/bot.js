@@ -15,7 +15,7 @@ export class Bot {
       const i = s.park.findIndex(Boolean); if (i >= 0) { this.wait = r(); return this.tap(...p.plates[i]); } const it = want[0]; if (!it) return; B.sync(); const pl = plan(it.o, null), j = B.list.findIndex(k => k === pl.base + (pl.shape ? ':' + pl.shape : '')); this.wait = r() * 1.6; this.jar(j); this.next = it; if (s.bench) this.of.set(s.bench, it); return;
     }
     const d = s.bench; let it = this.of.get(d); if (!live(it)) { it = want.find(q => q.o.cat === d.cat && (!d.main || q.o.a === d.main) && (!d.r.shape || !q.o.shape || q.o.shape === d.r.shape)); if (!it) { this.wait = r(); return this.tap(...p.btn.bin); } this.of.set(d, it); }
-    const st = plan(it.o, d), b = p.btn; this.wait = r();
+    const st = plan(it.o, d, s.pantry[it.o.cat]?.mix), b = p.btn; this.wait = r();
     if (st.act === 'oven') { if (!s.ovens.some((q, i) => !q && !s.fires[i])) { const i = s.park.indexOf(null); if (i >= 0 && want.length) return this.tap(...p.plates[i]); return; } return this.tap(...b.bake); }
     if (st.act === 'bin') return this.tap(...b.bin); if (st.act === 'serve') { if (s.ticket !== it) { const q = p.bubbles(it.guest).list.find(v => v.it === it); return this.tap(q.x, q.y); } return this.tap(...b.serve); }
     if (B.tab !== st.tab) { const T = B.tabs(), i = T.findIndex(q => q.id === st.tab), w = Math.min(112, 374 / T.length); if (i < 0) return this.tap(...b.bin); this.wait = r() * 0.6; return this.tap(195 - T.length * w / 2 + (i + 0.5) * w, L.shelf - 14); }
