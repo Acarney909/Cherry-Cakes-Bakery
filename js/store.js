@@ -1,0 +1,113 @@
+// Everything that is remembered between visits, kept on the phone only.
+import { RECIPES, CATS } from './recipes.js';
+import { GUESTS, HAIR, SKIN } from './people.js';
+
+const KEY = 'cherry-cakes-v1';
+export const fresh = () => ({
+  v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, custom: [], lastGuests: [],
+  notes: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
+  set: { music: true, sfx: true, pace: 'lively', calm: false },
+  me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c' },
+  personal: null, giftHash: '', dates: {},
+});
+export let S = load();
+export function load() {
+  const base = fresh();
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.v === 1) return merge(base, d);
+  } catch { /* first visit, or storage is off */ }
+  return base;
+}
+function merge(base, d) {
+  for (const k in base) if (k in d && d[k] !== undefined) base[k] = base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? { ...base[k], ...d[k] } : d[k];
+  return base;
+}
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
+export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash; S = fresh(); if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
+
+// ---- codes: text people can copy, for backups and for the personal touches
+export const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const decode = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.trim().replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+export function restore(code) {
+  const d = decode(code);
+  if (!d || d.v !== 1 || typeof d.coins !== 'number' || typeof d.lvl !== 'number') throw new Error('not a save');
+  S = merge(fresh(), d); save();
+}
+const str = (v, n) => String(v ?? '').slice(0, n).trim();
+export function cleanPersonal(d) {
+  if (!d || typeof d !== 'object') return null;
+  const md = v => (/^\d\d-\d\d$/.test(v) ? v : '');
+  return {
+    her: str(d.her, 24), from: str(d.from, 24),
+    notes: (Array.isArray(d.notes) ? d.notes : []).map(n => str(n, 400)).filter(Boolean).slice(0, 200),
+    people: (Array.isArray(d.people) ? d.people : []).slice(0, 24).map(p => ({
+      name: str(p.name, 16), animal: str(p.animal, 10), skin: Math.max(0, Math.min(5, p.skin | 0)), hair: str(p.hair, 10) || 'short', hairC: HAIR[p.hairC] ? p.hairC : 'b',
+      cloth: /^#[0-9a-f]{6}$/i.test(p.cloth) ? p.cloth : '#d5304c', fur: /^#[0-9a-f]{6}$/i.test(p.fur) ? p.fur : '#d8a05c',
+      extra: str(p.extra, 12), fav: CATS[p.fav] ? p.fav : 'cupcake', line: str(p.line, 90),
+    })).filter(p => p.name),
+    dates: (Array.isArray(d.dates) ? d.dates : []).slice(0, 20).map(x => ({ md: md(x.md), label: str(x.label, 40), msg: str(x.msg, 300) })).filter(x => x.md && x.label),
+  };
+}
+
+// ---- derived facts
+export const recipesNow = () => RECIPES.filter(r => r.lvl <= S.lvl);
+export const recipeById = id => RECIPES.find(r => r.id === id) || S.custom.find(r => r.id === id);
+export const stars = id => { const p = S.rec[id]?.p || 0; return p >= 25 ? 5 : p >= 14 ? 4 : p >= 7 ? 3 : p >= 3 ? 2 : p >= 1 ? 1 : 0; };
+export const NEXT_STAR = [1, 3, 7, 14, 25];
+export const hearts = id => { const v = S.met[id]?.v || 0; return v >= 20 ? 5 : v >= 12 ? 4 : v >= 7 ? 3 : v >= 3 ? 2 : v >= 1 ? 1 : 0; };
+export const xpNeed = l => 60 + l * 28;
+export function family() {
+  return (S.personal?.people || []).map((p, i) => ({
+    id: 'f' + i, rev: JSON.stringify(p).length + p.name + p.cloth + p.hair + p.hairC + p.skin + p.fur + p.extra, name: p.name, animal: p.animal || undefined, skin: SKIN[p.skin], hair: p.hair,
+    hairC: HAIR[p.hairC], cloth: p.cloth, fur: p.fur, extra: p.extra ? [p.extra] : [], fav: p.fav, trait: 'sweet', line: p.line || 'My favorite baker!', family: true, lvl: 1,
+  }));
+}
+export const guestsNow = () => [...family(), ...GUESTS.filter(g => g.lvl <= S.lvl)];
+
+export const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+export function occasion(date = today()) {
+  const md = date.slice(5), mine = (S.personal?.dates || []).find(d => d.md === md);
+  if (mine) return { id: 'mine-' + md, name: mine.label, msg: mine.msg, look: 'hearts', own: true };
+  const [y, m, d] = date.split('-').map(Number), dow = new Date(y, m - 1, d).getDay();
+  if (m === 12 && d >= 10 && d <= 26) return { id: 'xmas', name: d === 25 ? 'Merry Christmas!' : d === 24 ? 'Christmas Eve' : 'Holiday market', look: 'snow' };
+  if ((m === 12 && d === 31) || (m === 1 && d === 1)) return { id: 'ny', name: 'Happy New Year!', look: 'confetti' };
+  if (m === 2 && d >= 10 && d <= 14) return { id: 'val', name: "Valentine's week", look: 'hearts' };
+  if (m === 7 && d === 4) return { id: 'july4', name: 'Fourth of July', look: 'confetti' };
+  if (m === 10 && d >= 24) return { id: 'hall', name: 'Spooky season', look: 'leaves' };
+  if (m === 11 && dow === 4 && d >= 22 && d <= 28) return { id: 'thanks', name: 'Happy Thanksgiving!', look: 'leaves' };
+  if (m === 5 && dow === 0 && d >= 8 && d <= 14) return { id: 'mom', name: "Mother's Day", look: 'petals' };
+  return null;
+}
+export function season() { const m = new Date().getMonth(); return m === 11 || m < 2 ? 'snow' : m < 5 ? 'petals' : m < 8 ? '' : 'leaves'; }
+
+// ---- the shop
+export const UPGRADES = [
+  { id: 'oven', name: 'Extra oven', text: 'Bake one more thing at once', cost: [120, 1100, 6760], icon: 'oven' },
+  { id: 'counter', name: 'Longer counter', text: 'Room for one more customer', cost: [200, 3640], icon: 'counter' },
+  { id: 'heat', name: 'Faster ovens', text: 'Everything bakes 10% quicker', cost: [100, 340, 1020, 2650, 6240], icon: 'heat' },
+  { id: 'bell', name: 'Golden timer', text: 'Bakes stay golden longer', cost: [80, 290, 940, 2450, 5720], icon: 'bell' },
+  { id: 'hands', name: 'Steady hands', text: 'Perfects are easier to land', cost: [90, 310, 1000, 2650, 6240], icon: 'hands' },
+  { id: 'chairs', name: 'Comfy chairs', text: 'Customers wait 8% longer', cost: [70, 260, 880, 2350, 5460], icon: 'chairs' },
+  { id: 'jar', name: 'Tip jar', text: 'Tips are 10% bigger', cost: [110, 380, 1170, 3060, 7280], icon: 'jar' },
+  { id: 'sign', name: 'Street sign', text: 'More customers every day', cost: [150, 500, 1410, 3470, 7800], icon: 'sign' },
+  { id: 'helper', name: 'Kitchen helper', text: 'Sometimes lifts a bake just in time', cost: [500, 1880, 6760], icon: 'helper' },
+];
+export const up = id => S.up[id] || 0;
+export const DECO = {
+  wall: { name: 'Wallpaper', list: [['Blush stripes', 0], ['Cherry print', 180], ['Mint gingham', 260], ['Sky polka dots', 380], ['Lavender hearts', 520], ['Midnight stars', 2500]] },
+  awning: { name: 'Awning', list: [['Cherry red', 0], ['Pistachio', 160], ['Sunshine', 240], ['Blueberry', 340], ['Lilac', 480], ['Rainbow', 3000]] },
+  counter: { name: 'Counter', list: [['Rosewood', 0], ['White marble', 220], ['Teal tile', 320], ['Butter yellow', 420], ['Chocolate bar', 1400], ['Royal gold', 6000]] },
+  lights: { name: 'Lights', list: [['Paper lamps', 0], ['Fairy lights', 200], ['Heart lamps', 360], ['Cherry lamps', 540], ['Star garland', 1500], ['Crystal drops', 4000]] },
+  plant: { name: 'Shelf corner', list: [['Bread basket', 0], ['Tulips', 140], ['Cookie jars', 260], ['Gumball machine', 440], ['Teapots', 600], ['Sleeping cat', 3500]] },
+};
+export const charm = () => Object.values(S.own).reduce((n, a) => n + Object.keys(a).length, 0);
+export const eq = slot => S.deco[slot] || 0;
+
+export function addXp(n) {
+  S.xp += Math.round(n); const ups = [];
+  while (S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; ups.push(S.lvl); S.coins += 25 + S.lvl * 5; }
+  return ups;
+}
+const TITLES = [[1, 'Apron Newbie'], [3, 'Cookie Cadet'], [5, 'Donut Dynamo'], [8, 'Pie Pro'], [11, 'Sundae Star'], [14, 'Pastry Prodigy'], [18, 'Bread Whisperer'], [22, 'Macaron Maven'], [27, 'Cake Architect'], [32, 'Sugar Sorceress'], [38, 'Frosting Royalty'], [44, 'Bakery Legend'], [50, 'Queen of Cherry Cakes'], [75, 'Grand Queen of Cherry Cakes']];
+export const title = l => TITLES.filter(t => t[0] <= l).pop()[1];
