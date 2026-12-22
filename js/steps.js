@@ -119,7 +119,8 @@ export class Step {
     const { env, kind, r, p, t } = this, g = env.G, sh = this.shake ? Math.sin(this.t * 60) * 5 * this.shake / 0.3 : 0;
     let dy = 0; if (kind === 'dunk') dy = clamp(this.prog) * 16;
     if (kind === 'dunk') { const k = FLAVORS[r.b][1]; ell(c, g.cx, g.cy + 34, 104, 62, '#c3dfeb'); ell(c, g.cx, g.cy + 28, 98, 56, mix(k, '#3a0d1c', 0.12)); ell(c, g.cx, g.cy + 24, 92, 51, k); }
-    c.save(); c.translate(g.cx + (kind === 'pick' ? 0 : sh), g.cy + dy); c.scale(1 + squish * 0.09, 1 - squish * 0.09); food(c, r, p, 0, 0, g.s * (kind === 'dunk' ? 0.74 : 1)); c.restore();
+    p.pour = kind === 'pour' && this.hold && !this.done ? { top: (g.top + 20 - g.cy) / g.s, t } : null;
+    c.save(); c.translate(g.cx + (kind === 'pick' ? 0 : sh), g.cy + dy); c.scale(1 + squish * 0.09, 1 - squish * 0.09); food(c, r, p, 0, 0, g.s * (kind === 'dunk' ? 0.74 : 1)); c.restore(); delete p.pour;
     if (kind === 'dunk') { c.beginPath(); c.ellipse(g.cx, g.cy + 24, 92, 51, 0, 0, Math.PI); c.ellipse(g.cx, g.cy + 24, 92, 51 * (0.8 - 0.62 * clamp(this.prog)), 0, Math.PI, 0, true); c.closePath(); c.fillStyle = FLAVORS[r.b][1]; c.fill(); }
     if (kind === 'pick') {
       for (const j of this.jars()) {
@@ -140,7 +141,6 @@ export class Step {
       rr(c, x - 11, lv(0.86 + tol), 22, lv(0.86 - tol) - lv(0.86 + tol), 5, '#ff6f91');
       if (this.prog > 0.02) { c.globalAlpha = 0.9; rr(c, x - 7, lv(this.prog), 14, y0 - lv(this.prog), 7, k); c.globalAlpha = 1; }
       line(c, [[x - 20, lv(this.prog)], [x + 20, lv(this.prog)]], INK, 3.5);
-      if (kind === 'pour' && this.hold && !this.done) { const b = g.cy + 20 * g.s; line(c, [[g.cx, g.top + 12], [g.cx + Math.sin(t * 20) * 1.5, b]], k, 11); line(c, [[g.cx - 2, g.top + 12], [g.cx - 2, b - 6]], light(k, 0.4), 3); }
     }
     if (TAPS.includes(kind) && this.n < this.spots.length) { const [x, y] = this.spot(this.n), q = 0.5 + 0.5 * Math.sin(t * 7); c.beginPath(); c.arc(x, y, 17 + q * 6, 0, TAU); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); c.strokeStyle = '#e0405b'; c.lineWidth = 3; c.stroke(); if (kind === 'place') { c.globalAlpha = 0.6; topping(c, r.t, x, y, g.s * 0.8, 3); c.globalAlpha = 1; } }
     if (kind === 'stamp') { const x = g.cx + this.sway() * 92; for (const [rad, k, w] of [[78, '#fff', 11], [78, '#aab3c0', 6]]) { c.beginPath(); c.ellipse(x, g.cy, rad, rad * 0.88, 0, 0, TAU); c.strokeStyle = k; c.lineWidth = w; c.stroke(); } c.beginPath(); c.arc(x, g.cy, 21, 0, TAU); c.stroke(); }

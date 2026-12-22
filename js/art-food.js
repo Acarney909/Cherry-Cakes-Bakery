@@ -73,13 +73,20 @@ function tops(c, r, p, cat, s = 1) {
 }
 const shadow = (c, y = 44, w = 40) => ell(c, 0, y, w, 6, 'rgba(67,18,31,.16)');
 
+// a ribbon of batter from above, landing at y with a soft ring where it meets the surface
+function stream(c, p, k, x, y, ring = 10) {
+  if (!p.pour) return; const { top, t } = p.pour, w = Math.sin(t * 20) * 0.7;
+  if (ring) { const q = (t * 2.4) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.ellipse(x, y, ring * (0.5 + q), ring * (0.5 + q) * 0.3, 0, 0, TAU); c.strokeStyle = light(k, 0.5); c.lineWidth = 1.6; c.stroke(); c.globalAlpha = 1; ell(c, x, y, 5.4, 2, light(k, 0.22)); }
+  line(c, [[x, top], [x + w, y - 1]], dark(k, 0.1), 7); line(c, [[x, top], [x + w, y - 1]], k, 5.6); line(c, [[x - 1.3, top], [x - 1.3 + w, y - 3]], light(k, 0.42), 1.6);
+}
 const DRAW = {
   cupcake(c, r, p) {
     shadow(c, 46, 28);
     const cake = toast(col(r.a), p.baked);
     if (p.baked) { ell(c, 0, 4, 34, 17, dark(cake, 0.12)); ell(c, 0, 1, 33, 17, cake); ell(c, -10, -6, 10, 4, light(cake, 0.22), -0.3); }
     const w = light(col(r.b || r.a), 0.35);
-    poly(c, [[-31, 6], [31, 6], [23, 46], [-23, 46]], w);
+    if (!p.baked) { ell(c, 0, 6, 31, 7.5, dark(w, 0.24)); if (p.fill) ell(c, 0, 6 + 6 * (1 - p.fill), 29 * (0.6 + 0.4 * p.fill), 6.2, dark(col(r.a), 0.06)); stream(c, p, col(r.a), 0, 14, 0); }
+    poly(c, [[-31, 6], [31, 6], [23, 46], [-23, 46]], w); if (!p.baked) { c.beginPath(); c.moveTo(-31, 5.5); c.quadraticCurveTo(0, 16, 31, 5.5); c.lineTo(31, 9); c.quadraticCurveTo(0, 19, -31, 9); c.fillStyle = light(w, 0.3); }
     if (!p.baked && p.fill) { c.save(); poly(c, [[-31, 6], [31, 6], [23, 46], [-23, 46]]); c.clip(); c.fillStyle = col(r.a); const y = 46 - 40 * p.fill; c.fillRect(-40, y, 80, 60); ell(c, 0, y, 40, 3, light(col(r.a), 0.3)); c.restore(); }
     for (let i = 0; i < 7; i++) { const x = -27 + i * 9; line(c, [[x, 8], [x * 0.76, 45]], dark(w, 0.13), 1.6); }
     for (let i = 0; i < 9; i++) ell(c, -28 + i * 7, 6, 3.6, 2.6, i % 2 ? w : dark(w, 0.06));
@@ -115,12 +122,13 @@ const DRAW = {
       rr(c, -36, -22, 68, 68, 16, '#b72541'); rr(c, -36, -22, 64, 66, 16, '#e0405b'); heart(c, -3, 16, 11, '#ffe1e6'); rr(c, -30, -14, 6, 40, 3, '#f47d90');
       ell(c, -2, -22, 34, 10, '#ffeef0'); ell(c, -2, -21, 30, 8, '#8d1b32');
       if (p.fill) ell(c, -2, -21 + (1 - p.fill) * 5, 30 * (0.75 + 0.25 * p.fill), 8 * p.fill, k);
+      if (p.pour) { c.save(); c.beginPath(); c.rect(-60, p.pour.top - 5, 120, -21 - p.pour.top + 5); c.ellipse(-2, -21, 30, 8, 0, 0, TAU); c.clip(); stream(c, p, k, -2, -20 + (1 - (p.fill || 0)) * 5, 9); c.restore(); }
     } else {
       const P = [[-30, -30], [30, -30], [21, 45], [-21, 45]];
-      poly(c, P, 'rgba(226,244,250,.85)');
+      poly(c, P, 'rgba(226,244,250,.85)'); ell(c, 0, -30, 30, 6, 'rgba(255,255,255,.55)'); stream(c, p, k, 0, 42 - 68 * (p.fill || 0), 9);
       if (p.fill) { c.save(); poly(c, [[-27, -30], [27, -30], [18.5, 42], [-18.5, 42]]); c.clip(); const y = 42 - 68 * p.fill; c.fillStyle = k; c.fillRect(-40, y, 80, 90); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-40, y, 80, 9); for (let i = 0; i < 7; i++) ell(c, rnd(i) * 40 - 20, y + 14 + rnd(i * 5) * 46, 2, 2, 'rgba(255,255,255,.4)'); c.restore(); }
       line(c, [[-22, -22], [-16, 34]], 'rgba(255,255,255,.75)', 4);
-      ell(c, 0, -30, 30, 6, 'rgba(255,255,255,.55)');
+      if (p.pour) { c.beginPath(); c.ellipse(0, -30, 30, 6, 0, 0, Math.PI); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.stroke(); }
     }
     if (p.frost > 0) {
       const f = '#fffaf2', q = p.frost, ox = mug ? -2 : 0;
@@ -148,6 +156,7 @@ const DRAW = {
     for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ell(c, Math.cos(a) * 40.5, Math.sin(a) * 37, 6.6, 6.2, i % 2 ? cr : dark(cr, 0.1)); }
     ell(c, 0, 0, 38, 34.5, dark(cr, 0.16));
     if (p.fill) { ell(c, 0, 0, 36 * Math.sqrt(p.fill), 32.5 * Math.sqrt(p.fill), dark(k, 0.12)); ell(c, 0, -1, 34 * Math.sqrt(p.fill), 30.5 * Math.sqrt(p.fill), k); for (let i = 0; i < 12; i++) { const a = rnd(i * 2) * TAU, q = Math.sqrt(rnd(i * 3 + 1)) * 28 * p.fill; ell(c, Math.cos(a) * q, Math.sin(a) * q * 0.9, 4.4, 4, light(k, 0.17)); } }
+    stream(c, p, k, 0, 2, 13);
     if (p.cuts) {
       c.save(); ell(c, 0, 0, 37, 33.5); c.clip();
       const S = [[[-16, -40], [-16, 40]], [[16, -40], [16, 40]], [[-44, -14], [44, -14]], [[-44, 14], [44, 14]]];
@@ -238,7 +247,7 @@ const DRAW = {
     const k = toast(col(r.a), p.baked), f = r.b ? col(r.b) : '#fff', q = p.frost || 0;
     ell(c, 0, 44, 48, 6, 'rgba(67,18,31,.16)'); ell(c, 0, 42, 47, 7, '#cfa8b2'); ell(c, 0, 39.5, 47, 7, '#fbe3e8');
     if (!p.baked) {
-      const P = [[-38, 0], [38, 0], [36, 38], [-36, 38]]; poly(c, P, '#aab3c0');
+      const P = [[-38, 0], [38, 0], [36, 38], [-36, 38]]; ell(c, 0, 0, 38, 7.5, '#7f8896'); if (p.fill) ell(c, 0, 5 * (1 - p.fill), 36 * (0.7 + 0.3 * p.fill), 6, dark(col(r.a), 0.06)); stream(c, p, col(r.a), 0, 9, 0); poly(c, P, '#aab3c0');
       if (p.fill) { c.save(); poly(c, P); c.clip(); const y = 38 - 38 * p.fill; c.fillStyle = col(r.a); c.fillRect(-50, y, 100, 60); ell(c, 0, y, 40, 3, light(col(r.a), 0.35)); c.restore(); }
       line(c, [[-38, 0], [38, 0]], '#dfe5ec', 4); line(c, [[-30, 7], [-29, 31]], 'rgba(255,255,255,.6)', 4); return;
     }

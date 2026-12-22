@@ -63,6 +63,8 @@ export class Shift {
         const busy = g.items.some(i => i.status !== 'wait'); g.pat -= dt * (busy ? 0.72 : 1) / g.max;
         if (this.cozy || this.teach) g.pat = Math.max(0.12, g.pat);
         if (g.pat <= 0) this.walkout(g);
+        // two warnings: a grumble when the bar turns low, a crosser one when it is nearly gone. Never two people at once.
+        else if (!this.cozy && !this.teach && this.t - (this.grumbled ?? -9) > 1.3) { const n = g.pat < 0.22 ? 2 : g.pat < 0.48 ? 1 : 0; if (n > (g.warned || 0)) { g.warned = n; this.grumbled = this.t; this.emit('grumble', g, n - 1); } }
       } else if (g.state === 'leave' && g.t > 1.15) this.guests.splice(this.guests.indexOf(g), 1);
     }
     for (let i = 0; i < this.ovens.length; i++) {

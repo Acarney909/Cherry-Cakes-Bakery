@@ -22,6 +22,9 @@ export const FLAVORS = {
   garlic: ['Garlic butter', '#f3d36d'], olive: ['Olive and herb', '#a3a35a'], raisin: ['Cinnamon raisin', '#b77a4a'],
   jala: ['Jalapeño', '#8cbc4e'], sour: ['Sourdough', '#e6c793'], melon: ['Watermelon', '#ff6b74'],
   mango: ['Mango', '#ffb52e'], hibi: ['Hibiscus', '#c42c5e'], fudge: ['Hot fudge', '#4a2416'],
+  toffee: ['Toffee', '#b5702f'], guava: ['Guava', '#ff8f8a'], passion: ['Passion fruit', '#f6b93b'], grape: ['Grape', '#7b4aa0'],
+  fig: ['Fig', '#7a3f5e'], churro: ['Churro', '#d99a52'], tres: ['Three milks', '#fff1d8'], kiwi: ['Kiwi', '#9ccb4a'],
+  bubble: ['Bubblegum', '#ff9ac9'], cran: ['Cranberry', '#b81f3c'], sesame: ['Black sesame', '#6b6670'], potato: ['Sweet potato', '#e8853a'],
 };
 
 // name, colour, shape drawn by art-food.js
@@ -42,6 +45,8 @@ export const TOPPINGS = {
   bacon: ['Candied bacon', '#a93c2b', 'bacon'], cream: ['Cream puffs', '#fffaf0', 'dollop'],
   gold: ['Gold leaf', '#f5c542', 'star'], pump: ['Candy pumpkins', '#f07f24', 'pumpkin'],
   pretz: ['Pretzel bits', '#a9612b', 'nut'], seed: ['Seeds', '#f4e3b9', 'sprink1'],
+  kiwi: ['Kiwi slices', '#9ccb4a', 'slice'], grape: ['Grapes', '#8a55b0', 'ball'], pop: ['Caramel popcorn', '#f3cf7a', 'mallow'], toff: ['Toffee bits', '#b5702f', 'cube'],
+  cran: ['Cranberries', '#c9203f', 'ball'], bstar: ['Blue stars', '#6fb4ec', 'star'], daisy: ['Sugar daisies', '#fffaf0', 'flower'], ghost: ['Gummy hearts', '#8fd05c', 'heart'],
 };
 
 // steps: [kind, options]. Kinds live in steps.js. "bake" steps run in an oven on their own.
@@ -78,7 +83,8 @@ const ROWS = {
     ['Mint Chip Cupcake', 'choc', 'mint', 'chip'], ['Coconut Snowball Cupcake', 'coco', 'coco', 'coco'],
     ['Salted Caramel Cupcake', 'caramel', 'caramel', 'cara'], ['Lavender Honey Cupcake', 'honey', 'lav', 'flower'],
     ['Matcha Raspberry Cupcake', 'match', 'rasp', 'rasp'], ['Pumpkin Patch Cupcake', 'pump', 'cheese', 'pump'],
-    ['Midnight Ube Cupcake', 'ube', 'ube', 'star']],
+    ['Midnight Ube Cupcake', 'ube', 'ube', 'star'],
+    ['Bubblegum Pop Cupcake', 'bubble', 'bubble', 'rain'], ['Churro Cupcake', 'churro', 'caramel', 'cinn'], ['Passion Sunrise Cupcake', 'passion', 'orange', 'orange'], ['Toffee Crunch Cupcake', 'toffee', 'cream', 'toff'], ['Movie Night Cupcake', 'choc', 'caramel', 'pop']],
   cookie: [
     ['Chocolate Chip Cookie', 'van', '', 'chip'], ['Rainbow Sugar Cookie', 'sugar', '', 'rain'],
     ['Cherry Almond Cookie', 'almond', '', 'cherry'], ['Peanut Butter Cookie', 'pb', '', 'nut'],
@@ -87,7 +93,8 @@ const ROWS = {
     ['Gingerbread Cookie', 'ginger', '', 'star'], ["S'mores Cookie", 'choc', '', 'mallow'],
     ['Maple Pecan Cookie', 'maple', '', 'pecan'], ['Red Velvet Heart Cookie', 'velvet', '', 'heart'],
     ['Matcha White Chip Cookie', 'match', '', 'wchip'], ['Peppermint Mocha Cookie', 'coffee', '', 'cane'],
-    ['Cookies and Cream Cookie', 'coco', '', 'cookie']],
+    ['Cookies and Cream Cookie', 'coco', '', 'cookie'],
+    ['Cranberry Orange Cookie', 'orange', '', 'cran'], ['Black Sesame Cookie', 'sesame', '', 'seed'], ['Toffee Crunch Cookie', 'toffee', '', 'toff'], ['Daisy Garden Cookie', 'lav', '', 'daisy'], ['Candied Bacon Cookie', 'maple', '', 'bacon']],
   drink: [
     ['Cherry Soda', 'cherry', '', 'cherry', 'glass'], ['Hot Chocolate', 'choc', '', 'mallow', 'mug'],
     ['Pink Lemonade', 'straw', '', 'lemon', 'glass'], ['Vanilla Latte', 'coffee', '', 'cinn', 'mug'],
@@ -96,7 +103,8 @@ const ROWS = {
     ['Orange Creamsicle', 'orange', '', 'orange', 'glass'], ['Peppermint Mocha', 'fudge', '', 'cane', 'mug'],
     ['Mango Smoothie', 'mango', '', 'mint', 'glass'], ['Pumpkin Spice Latte', 'pump', '', 'cinn', 'mug'],
     ['Watermelon Cooler', 'melon', '', 'lime', 'glass'], ['Lavender Milk Tea', 'lav', '', 'flower', 'mug'],
-    ['Cherry Cola Float', 'cola', '', 'cream', 'glass']],
+    ['Cherry Cola Float', 'cola', '', 'cream', 'glass'],
+    ['Kiwi Cooler', 'kiwi', '', 'kiwi', 'glass'], ['Guava Splash', 'guava', '', 'mint', 'glass'], ['Toffee Nut Latte', 'toffee', '', 'nut', 'mug'], ['Grape Soda Pop', 'grape', '', 'grape', 'glass'], ['Ube Latte', 'ube', '', 'star', 'mug']],
   donut: [
     ['Cherry Glazed Donut', '', 'cherry', 'wchip'], ['Sprinkle Party Donut', '', 'straw', 'rain'],
     ['Chocolate Frosted Donut', '', 'choc', 'csprink'], ['Lemon Zinger Donut', '', 'lemon', 'dust'],
@@ -105,7 +113,8 @@ const ROWS = {
     ['Coconut Cloud Donut', '', 'coco', 'coco'], ['Starry Night Donut', '', 'ube', 'star'],
     ['Mint Garden Donut', '', 'mint', 'flower'], ['Caramel Crunch Donut', '', 'caramel', 'pretz'],
     ['Sweetheart Donut', '', 'rose', 'heart'], ['Orange Sunrise Donut', '', 'orange', 'orange'],
-    ['Cotton Candy Donut', '', 'cotton', 'mallow']],
+    ['Cotton Candy Donut', '', 'cotton', 'mallow'],
+    ['Passion Fruit Donut', '', 'passion', 'daisy'], ['Bubblegum Donut', '', 'bubble', 'rain'], ['Movie Theater Donut', '', 'caramel', 'pop'], ['Kiwi Lime Donut', '', 'lime', 'kiwi'], ['Raspberry Rose Donut', '', 'rasp', 'rasp']],
   pie: [
     ['Classic Cherry Pie', 'cherry', '', 'cherry'], ['Grandma Apple Pie', 'apple', '', 'cinn'],
     ['Wild Blueberry Pie', 'blue', '', 'blue'], ['Pumpkin Pie', 'pump', '', 'cream'],
@@ -114,7 +123,8 @@ const ROWS = {
     ['Lemon Meringue Pie', 'lemon', '', 'cream'], ['Blackberry Pie', 'black', '', 'black'],
     ['Chocolate Silk Pie', 'choc', '', 'cream'], ['Coconut Cream Pie', 'coco', '', 'coco'],
     ['Banana Cream Pie', 'banana', '', 'dust'], ['Raspberry Heart Pie', 'rasp', '', 'heart'],
-    ['Peanut Butter Cup Pie', 'pb', '', 'chip']],
+    ['Peanut Butter Cup Pie', 'pb', '', 'chip'],
+    ['Sweet Potato Pie', 'potato', '', 'mallow'], ['Cranberry Pie', 'cran', '', 'cran'], ['Fig and Honey Pie', 'fig', '', 'nut'], ['Passion Fruit Pie', 'passion', '', 'cream'], ['Concord Grape Pie', 'grape', '', 'grape']],
   sundae: [
     ['Cherry on Top Sundae', 'van', 'fudge', 'cherry'], ['Strawberry Sundae', 'straw', 'straw', 'straw'],
     ['Brownie Batter Sundae', 'choc', 'fudge', 'cookie'], ['Banana Split', 'banana', 'choc', 'cherry'],
@@ -123,7 +133,8 @@ const ROWS = {
     ['Peach Melba Sundae', 'peach', 'rasp', 'rasp'], ['Coffee Crunch Sundae', 'coffee', 'caramel', 'nut'],
     ['Tropical Sundae', 'mango', 'coco', 'coco'], ['Pistachio Rose Sundae', 'pist', 'rose', 'flower'],
     ['Campfire Sundae', 'hazel', 'fudge', 'mallow'], ['Citrus Burst Sundae', 'orange', 'lemon', 'orange'],
-    ['Galaxy Sundae', 'ube', 'white', 'star']],
+    ['Galaxy Sundae', 'ube', 'white', 'star'],
+    ['Bubblegum Sundae', 'bubble', 'white', 'ghost'], ['Churro Sundae', 'churro', 'caramel', 'cinn'], ['Black Sesame Sundae', 'sesame', 'honey', 'seed'], ['Guava Paradise Sundae', 'guava', 'passion', 'kiwi'], ['Movie Night Sundae', 'van', 'caramel', 'pop']],
   pastry: [
     ['Butter Croissant', 'plain', 'honey', '', 'croissant'], ['Cherry Danish', 'cherry', 'white', '', 'danish'],
     ['Cinnamon Roll', 'snick', 'cheese', '', 'roll'], ['Chocolate Croissant', 'choc', 'choc', '', 'croissant'],
@@ -132,7 +143,8 @@ const ROWS = {
     ['Strawberry Eclair', 'straw', 'rose', '', 'eclair'], ['Orange Morning Roll', 'orange', 'orange', '', 'roll'],
     ['Peach Turnover', 'peach', 'honey', '', 'turnover'], ['Lemon Curd Danish', 'lemon', 'lemon', '', 'danish'],
     ['Pecan Sticky Bun', 'pecan', 'maple', '', 'roll'], ['Matcha Eclair', 'match', 'match', '', 'eclair'],
-    ['Raspberry Turnover', 'rasp', 'white', '', 'turnover']],
+    ['Raspberry Turnover', 'rasp', 'white', '', 'turnover'],
+    ['Guava Danish', 'guava', 'cheese', '', 'danish'], ['Fig Croissant', 'fig', 'honey', '', 'croissant'], ['Cranberry Morning Bun', 'cran', 'orange', '', 'roll'], ['Pistachio Eclair', 'pist', 'pist', '', 'eclair'], ['Pumpkin Turnover', 'pump', 'maple', '', 'turnover']],
   bread: [
     ['Country Loaf', 'plain', '', '', 'loaf'], ['French Baguette', 'sour', '', '', 'baguette'],
     ['Banana Bread', 'banana', '', '', 'loaf'], ['Sourdough Round', 'sour', '', '', 'round'],
@@ -141,7 +153,8 @@ const ROWS = {
     ['Pumpkin Bread', 'pump', '', '', 'loaf'], ['Dark Rye Round', 'rye', '', '', 'round'],
     ['Jalapeño Cheddar Round', 'jala', '', '', 'round'], ['Spinach Feta Baguette', 'spin', '', '', 'baguette'],
     ['Cherry Chocolate Loaf', 'cherry', '', '', 'loaf'], ['Lemon Blueberry Loaf', 'blue', '', '', 'loaf'],
-    ['Ham and Cheese Baguette', 'ham', '', '', 'baguette']],
+    ['Ham and Cheese Baguette', 'ham', '', '', 'baguette'],
+    ['Cranberry Walnut Round', 'cran', '', '', 'round'], ['Sweet Potato Loaf', 'potato', '', '', 'loaf'], ['Fig Baguette', 'fig', '', '', 'baguette'], ['Black Sesame Loaf', 'sesame', '', '', 'loaf'], ['Maple Oat Round', 'oat', '', '', 'round']],
   macaron: [
     ['Cherry Blossom Macaron', 'rose', 'cherry', ''], ['Vanilla Bean Macaron', 'van', 'cream', ''],
     ['Pistachio Macaron', 'pist', 'white', ''], ['Raspberry Macaron', 'rasp', 'rasp', ''],
@@ -150,7 +163,8 @@ const ROWS = {
     ['Mint Chocolate Macaron', 'mint', 'choc', ''], ['Coffee Macaron', 'coffee', 'hazel', ''],
     ['Matcha Macaron', 'match', 'straw', ''], ['Coconut Lime Macaron', 'coco', 'lime', ''],
     ['Ube Macaron', 'ube', 'coco', ''], ['Orange Blossom Macaron', 'orange', 'honey', ''],
-    ['Cotton Candy Macaron', 'cotton', 'mint', '']],
+    ['Cotton Candy Macaron', 'cotton', 'mint', ''],
+    ['Passion Fruit Macaron', 'passion', 'choc', ''], ['Bubblegum Macaron', 'bubble', 'cream', ''], ['Black Sesame Macaron', 'sesame', 'white', ''], ['Guava Cream Macaron', 'guava', 'cheese', ''], ['Churro Macaron', 'churro', 'fudge', '']],
   layer: [
     ['The Cherry Cake', 'van', 'cherry', 'cherry'], ['Black Forest Cake', 'choc', 'cream', 'cherry'],
     ['Birthday Layer Cake', 'van', 'cotton', 'rain'], ['Strawberry Shortcake', 'van', 'cream', 'straw'],
@@ -159,7 +173,8 @@ const ROWS = {
     ['Coconut Dream Cake', 'coco', 'coco', 'coco'], ['Hummingbird Cake', 'banana', 'cheese', 'pecan'],
     ['Lavender Garden Cake', 'lav', 'lav', 'flower'], ['Tiramisu Cake', 'coffee', 'cream', 'cinn'],
     ['Peppermint Winter Cake', 'choc', 'mint', 'cane'], ['Sweetheart Cake', 'straw', 'rose', 'heart'],
-    ['Royal Wedding Cake', 'white', 'white', 'gold']],
+    ['Royal Wedding Cake', 'white', 'white', 'gold'],
+    ['Tres Leches Cake', 'tres', 'cream', 'cinn'], ['Bubblegum Party Cake', 'bubble', 'bubble', 'bstar'], ['Sticky Toffee Cake', 'toffee', 'toffee', 'toff'], ['Daisy Chain Cake', 'lemon', 'mint', 'daisy'], ['Fig and Honey Cake', 'honey', 'cheese', 'pecan']],
 };
 
 export const CAT_IDS = Object.keys(CATS);
@@ -168,13 +183,13 @@ for (const cat of CAT_IDS) ROWS[cat].forEach(([name, a, b, t, shape], i) => {
   RECIPES.push({ id: cat + i, cat, name, a, b, t, shape, price: Math.round(CATS[cat].price * (1 + i * 0.045)) });
 });
 
-// Unlock order: six to start, then three each level. A new category arrives with its first three.
+// Unlock order: six to start, then three each level, and four from level 10. A new category arrives with its first three.
 export const START = 6, PER_LEVEL = 3;
 (function setLevels() {
   const left = Object.fromEntries(CAT_IDS.map(c => [c, RECIPES.filter(r => r.cat === c)]));
   let lvl = 1;
   while (CAT_IDS.some(c => left[c].length)) {
-    let n = lvl === 1 ? START : PER_LEVEL;
+    let n = lvl === 1 ? START : lvl < 10 ? PER_LEVEL : PER_LEVEL + 1;
     const fresh = CAT_IDS.filter(c => CATS[c].lvl === lvl);
     while (n > 0) {
       const open = CAT_IDS.filter(c => CATS[c].lvl <= lvl && left[c].length);

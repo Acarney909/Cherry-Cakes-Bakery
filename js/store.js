@@ -29,7 +29,7 @@ function merge(base, d) {
   return base;
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
-export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash; S = fresh(); if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
+export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
 
 // ---- codes: text people can copy, for backups and for the personal touches
 export const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -49,7 +49,7 @@ export function cleanPersonal(d) {
     notes: (Array.isArray(d.notes) ? d.notes : []).map(n => str(n, 4000)).filter(Boolean).slice(0, 200),
     people: (Array.isArray(d.people) ? d.people : []).slice(0, 24).map((p, i) => ({
       id: uid(p.id, i), name: str(p.name, 16), animal: str(p.animal, 10), skin: Math.max(0, Math.min(5, p.skin | 0)), hair: str(p.hair, 10) || 'short', hairC: HAIR[p.hairC] ? p.hairC : 'b',
-      cloth: /^#[0-9a-f]{6}$/i.test(p.cloth) ? p.cloth : '#d5304c', fur: /^#[0-9a-f]{6}$/i.test(p.fur) ? p.fur : '#d8a05c',
+      voice: ['f', 'm'].includes(p.voice) ? p.voice : '', cloth: /^#[0-9a-f]{6}$/i.test(p.cloth) ? p.cloth : '#d5304c', fur: /^#[0-9a-f]{6}$/i.test(p.fur) ? p.fur : '#d8a05c',
       extra: str(p.extra, 12), fav: CATS[p.fav] ? p.fav : 'cupcake', line: str(p.line, 90),
     })).filter(p => p.name),
     dates: (Array.isArray(d.dates) ? d.dates : []).slice(0, 20).map(x => ({ md: md(x.md), label: str(x.label, 40) || 'A special day', msg: str(x.msg, 300) })).filter(x => x.md),

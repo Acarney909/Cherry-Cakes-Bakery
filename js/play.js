@@ -7,13 +7,14 @@ import { S } from './store.js';
 import { icon, food } from './art-food.js';
 import { person } from './art-people.js';
 import { shopBack, counterFront, valance, lights, Drift, RAINBOW } from './scene.js';
-import { sfx, setRush } from './audio.js';
+import { sfx, setTune, grumble } from './audio.js';
+import { says } from './synth.js';
 
 const W = 390;
 export class Play {
   constructor(view, opts) {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false;
-    this.shift = new Shift({ ...opts, emit: (e, a, b) => this.on(e, a, b) }); this.drift = new Drift(opts.look, 14); this.layout(); setRush(false);
+    this.shift = new Shift({ ...opts, emit: (e, a, b) => this.on(e, a, b) }); this.drift = new Drift(opts.look, 14); this.layout(); setTune('shift');
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.42, 286, 372), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.bh = bh;
@@ -49,7 +50,7 @@ export class Play {
   word(s, x, y, k, size = 26) { this.words.push({ s, x, y, k, size, t: 0 }); }
   burst(x, y, k, n = 8, v = 110) { if (S.set.calm) n = Math.ceil(n / 3); if (this.fx.length < 260) for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (0.4 + Math.random() * 0.8); this.fx.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 50, k: Array.isArray(k) ? k[i % k.length] : k, r: 2 + Math.random() * 3.4, t: 0, l: 0.45 + Math.random() * 0.4 }); } }
   on(e, a, b) {
-    const s = this.shift, G = this.G;
+    const s = this.shift, G = this.G, L = this.L;
     if (e === 'step') {
       const it = a, self = this;
       const env = { get G() { return !it.cur || it.cur.kind === 'pick' ? self.G : self.G2; }, tol: s.tol, teach: (S.rec[it.r.id]?.n || 0) < 2, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, finish: (st, sc) => { if (it.cur === st && it.status !== 'void' && !s.over) s.stepDone(it, sc); } };
@@ -68,10 +69,11 @@ export class Play {
     if (e === 'ovenfull') this.word('Ovens full', 195, this.L.rail - 10, '#7a6470', 19);
     if (e === 'plate') { sfx('serve'); const g = a.guest, q = this.bubbles(g).list.find(z => z.it === a); this.fly.push({ r: a.r, p: a.p, x: G.cx, y: G.cy, tx: q.x, ty: q.y, t: 0 }); }
     if (e === 'pay') { const x = this.slotX(a.slot), y = this.L.counter - this.ph; setTimeout(() => { sfx('coin'); this.word('+' + (a.pay + a.tip), x, y - 6, '#c07d12', 27); for (let i = 0; i < 7; i++) this.fly.push({ coin: 1, x: x + Math.random() * 30 - 15, y: y + 20 + Math.random() * 20, tx: 34, ty: this.L.top - 26, t: -i * 0.05 }); if (a.mood === 2) this.burst(x, y + 20, ['#ff6f91', '#ffb3c8'], 10); if (a.heartUp) this.word('Friendship up!', x, y - 34, '#e0405b', 17); }, 260); }
+    if (e === 'grumble') { const v = grumble(a.g, b); a.huff = 0.5; this.word(says(a.g, v), this.slotX(a.slot) + (a.slot < s.slots / 2 ? 26 : -26), L.counter - this.ph * 0.98, b ? '#c22240' : '#a0561c', 19); }
     if (e === 'walkout') { sfx('sad'); this.word(this.shift.mode === 'rush' ? 'Lost one!' : 'Maybe next time', this.slotX(a.slot), this.L.counter - this.ph - 6, '#7a6470', 17); this.shakeT = 0.3; }
-    if (e === 'rush') { setRush(a); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); } }
+    if (e === 'rush') { setTune(a ? 'rush' : 'shift'); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); } }
     if (e === 'closing') this.banner = { s: 'Last orders!', t: 0 };
-    if (e === 'over') { setRush(false); setTimeout(() => this.opts.onOver(this.shift), 700); }
+    if (e === 'over') { setTimeout(() => this.opts.onOver(this.shift), 700); }
   }
 
   frame(c, dt) {
@@ -80,7 +82,7 @@ export class Play {
     this.squish = Math.max(0, this.squish - dt * 6); this.shakeT = Math.max(0, this.shakeT - dt); this.comboPop = Math.max(0, (this.comboPop || 0) - dt * 4);
     c.save(); if (this.shakeT && !S.set.calm) c.translate(Math.sin(t * 70) * 4 * this.shakeT / 0.3, 0);
     c.drawImage(this.back, 0, 0, this.back.w, this.back.h); if (this.opts.look) { c.save(); c.beginPath(); c.rect(0, L.top, W, L.counter - L.top); c.clip(); this.drift.draw(c, dt, L.counter, t); c.restore(); } lights(c, L.top + 14, W, t);
-    for (const g of s.guests) { const m = g.state === 'leave' ? g.mood : g.pat > 0.55 ? 1 : g.pat > 0.25 ? 0 : -1, jit = m < 0 && g.state === 'wait' ? Math.sin(t * 30) * 1.2 : 0; person(c, g.g, this.gx(g) + jit, L.counter + 8, this.ph * (g.g.kid ? 0.88 : 1), m, t, 1); }
+    for (const g of s.guests) { const m = g.state === 'leave' ? g.mood : g.pat > 0.55 ? 1 : g.pat > 0.25 ? 0 : -1, jit = m < 0 && g.state === 'wait' ? Math.sin(t * 30) * 1.2 : 0, hf = (g.huff = Math.max(0, (g.huff || 0) - dt)), puff = hf ? Math.sin((0.5 - hf) * 6.28) : 0; person(c, g.g, this.gx(g) + jit + puff * Math.sin(t * 42) * 2, L.counter + 8 - Math.max(0, puff) * 6, this.ph * (g.g.kid ? 0.88 : 1), m, t, 1); }
     counterFront(c, L.counter, W, 90); valance(c, L.top, W); this.hud(c, t);
     for (const g of s.guests) if (g.state === 'wait' || (g.state === 'come' && g.t > 0.4) || (g.state === 'leave' && g.t < 0.35 && !g.left)) this.bubble(c, g, t);
     this.rail(c, t); this.workbench(c, t); this.effects(c, dt); c.restore();

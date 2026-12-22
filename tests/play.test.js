@@ -50,6 +50,25 @@ const URL = process.env.URL || 'http://localhost:8123/';
     // opens with no connection once installed
     await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await reload(); await p.context().setOffline(true); await reload(); assert(await p.evaluate(() => document.fonts.check('20px "Lilita One"'))); console.log('fixes and offline ok');
   };
-  const want = process.argv[2]; const jobs = { every, saves, fixes, rush, sharp: () => career(0.9, 0.28, 'lively'), casual: () => career(0.7, 0.5, 'lively'), frenzy: () => career(0.9, 0.28, 'frenzy') };
+  const sound = async () => {
+    const p = await open(), until = (f, ms = 15000) => p.waitForFunction(f, null, { timeout: ms }); p.setDefaultTimeout(20000);
+    await p.evaluate(async () => { window.A = await import('/js/audio.js'); }); await p.locator('.card [data-n]').first().click(); await until(() => A.musicState().playing === 'home');
+    await p.evaluate(() => { CCB.S.seen.hello = 1; CCB.go('day'); }); await until(() => A.musicState().playing === 'shift'); await p.evaluate(() => A.setTune('rush')); await until(() => A.musicState().playing === 'rush');
+    // the phone takes the sound away: it comes back without a touch, and keeps the right tune
+    await p.evaluate(() => A.musicState().ctx.suspend()); await until(() => A.musicState().state === 'running' && A.musicState().playing === 'rush', 5000);
+    // the player dies while claiming to run: a new one replaces it
+    await p.evaluate(() => { const c = A.musicState().ctx; window.dead = c; const now = c.currentTime; Object.defineProperty(c, 'currentTime', { get: () => now }); }); await until(() => A.musicState().ctx !== dead && A.musicState().state === 'running' && A.musicState().playing, 9000);
+    await p.evaluate(() => { A.musicState().ctx.close(); }); await p.evaluate(() => A.wake()); await until(() => A.musicState().state === 'running' && A.musicState().playing, 5000);
+    await p.evaluate(() => A.setMusic(false)); assert.strictEqual(await p.evaluate(() => A.musicState().playing), null); await p.evaluate(() => A.setMusic(true)); await until(() => A.musicState().playing === 'rush');
+    // impatient customers: two warnings each, the second crosser, none in Cozy, and no repeats back to back
+    const g = await p.evaluate(async () => { const { Shift } = await import('/js/shift.js'), { GUESTS } = await import('/js/people.js'), out = []; const run = pace => { CCB.S.set.pace = pace; const log = []; CCB.S.day = 9; const s = new Shift({ mode: 'day', emit: (e, a, b) => { if (e === 'grumble') log.push(b); } }); s.arrive(); s.guests[0].pat = 0.6; for (let i = 0; i < 1500 && s.guests.length; i++) { s.guests.length = 1; s.update(1 / 30); } return log.slice(0, 2); };
+      const names = GUESTS.map(x => [A.grumble(x), A.grumble(x)]).every(([a, b]) => a !== b); return [run('lively'), run('cozy'), names]; }); assert.deepStrictEqual(g, [[0, 1], [], true]);
+    // reset asks first, then wipes progress and keeps the personal touches
+    const r = await p.evaluate(async () => { const st = await import('/js/store.js'); st.S.personal = st.cleanPersonal({ her: 'Sample', notes: ['hi'] }); st.S.lvl = 12; st.S.coins = 900; CCB.go('home'); document.querySelector('[data-set]').click(); document.querySelector('[data-reset]').click(); document.querySelector('.veil:last-child [data-n]').click(); const kept = st.S.lvl; document.querySelector('[data-reset]').click(); document.querySelector('.veil:last-child [data-y]').click(); return [kept, st.S.lvl, st.S.coins, st.S.personal.her]; }); assert.deepStrictEqual(r, [12, 1, 40, 'Sample']);
+    console.log('sound, grumbles and reset ok');
+    // hosts that forbid background workers still get music
+    const q = await open(); await q.addInitScript(() => { window.Worker = class { constructor() { throw new Error('no'); } }; }); await q.reload(); await q.evaluate(async () => { window.A = await import('/js/audio.js'); A.wake(); }); await q.waitForFunction(() => A.musicState().playing === 'home', null, { timeout: 15000 }); console.log('no-worker fallback ok');
+  };
+  const want = process.argv[2]; const jobs = { every, saves, fixes, sound, rush, sharp: () => career(0.9, 0.28, 'lively'), casual: () => career(0.7, 0.5, 'lively'), frenzy: () => career(0.9, 0.28, 'frenzy') };
   try { await Promise.all((want ? [want] : Object.keys(jobs)).map(k => jobs[k]())); assert.deepStrictEqual(errs, []); console.log('\nall good'); } catch (e) { console.error('FAILED', e.message, errs); process.exitCode = 1; } finally { await b.close(); }
 })();

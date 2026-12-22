@@ -98,6 +98,46 @@ Jax|2|buzz|t|k|nosering|donut|quick|Band practice! Loud and hungry!
 Marguerite|5|bob|k|p|beret+earrings|macaron|sweet|Exquisite. Wrap one for my driver.
 Tobias|0|curly|y|b|bow|layer||I am proposing tonight. Wish me luck!
 The Mayor|4|short|g|n|hat+mustache|layer|sweet|This bakery is on the town flag now.
+Skipper Dale|1|messy|g|n|cap+beard|bread|hungry|Ship leaves at dawn. Fill the hold!
+Anika|3|wavy|k|p|earrings|macaron||I match my nail polish to your macarons.
+Bodhi|2|long|b|g|beard|drink|calm|Breathe in. Smell that? Breathe out.
+Mrs. Park|1|curly|k|v|glasses|pastry|sweet|My choir voted. You won.
+Darnell|5|afro|k|r|headphones|cupcake|quick|DJ set in twenty. Need sugar!
+Elsie|0|pigtail|y|p|bow|sundae||I am a princess on weekdays.
+Vikram|3|short|k|k|mustache|layer||It is our tenth anniversary. No pressure.
+Rowan|0|pixie|o|t|nosering|cookie||I knit. You bake. Let us trade.
+Nurse Carla|3|bun|b|t||donut|quick|Night shift runs on these.
+Old Man Percy|0|bald|w|g|mustache+hat|pie|calm|Back in my day, pie was also excellent.
+Zuri|5|braid|k|y|earrings|sundae|sweet|I painted your shop. It is my best one.
+Felix|1|spiky|o|b|glasses|donut||I have calculated the ideal glaze ratio.
+Hanna|0|braid|y|r|flower|bread||Bread first, everything else second.
+Tito Ramon|3|short|g|o|hat|pastry|hungry|The whole block sent me with a list.
+Clementine|1|curly|o|o|bow|layer||Guess my favorite color.
+Amir|3|curly|k|n|beard|bread|sweet|My restaurant serves only your loaves.
+Poppy|0|bob|r|g|glasses|cupcake|quick|The school bell is about to ring!
+Leilani|2|long|k|c|flower|drink||Something sunny in a glass, please.
+Mr. Novak|1|short|g|k|glasses|macaron|calm|I repair clocks. I have time.
+Shanice|4|bun|k|p|headphones|cookie||One bite and I started singing.
+Teddy|1|messy|b|r||pie|hungry|I can eat a whole one. Watch me.
+Ximena|3|bob|k|t|earrings|layer||My quince cake must have three layers!
+Gunnar|0|long|o|n|beard|donut|hungry|In my village, donut is a unit of time.
+Priscilla|0|wavy|w|v|hat+earrings|macaron|sweet|Darling, box them all.
+Deshawn|5|buzz|k|b|cap|sundae|quick|Halftime! Go go go!
+Miriam|1|scarf|b|y|glasses|bread|calm|I will sit with my book a while.
+Ozzy|1|long|k|k|nosering|cupcake||Heavy metal. Light frosting.
+Bao|1|buzz|k|g|glasses|pastry||Flaky is the highest compliment.
+Tallulah|2|curly|p|t|bow|donut||I roller-skated here. I cannot stop!
+Coral|4|pony|k|o|flower|drink|quick|The surf is perfect right now!
+Ernest|4|bald|g|v|glasses+beard|cookie|sweet|I write children's books. You are in one.
+Wilhelmina|0|bun|g|n|earrings|pastry||Straighten the tray, dear. Lovely.
+Rafael|2|wavy|k|r|beard|layer||I drew the plans for this cake myself.
+Nia|5|pigtail|k|v|glasses|cupcake||Can it have two cherries? Three?
+Captain Yves|1|short|w|b|cap+mustache|pie|calm|Clear skies, smooth landing, warm pie.
+Lark|0|pixie|t|y|headphones|macaron||I heard these hum if you listen.
+Samira|3|scarf|c|p|earrings|sundae|sweet|My treat today. For the whole line!
+Benji|1|curly|y|g|cap|cookie|hungry|I already ate one on the way in.
+Odette|4|long|k|w|flower|layer||I dance the swan. I eat the cake.
+Judge Harlow|5|bob|g|k|glasses+earrings|pie||The verdict is: delicious.
 `.trim().split('\n');
 
 // name | animal | fur | outfit | favourite | trait | line
@@ -126,18 +166,31 @@ Copper|fox|c9562a|n|bread|calm|Waits by the door like a gentleman.
 Waddles|duck|ffffff|r|macaron||Formal walk. Formal order.
 Nutmeg|hamster|c78e5b|c|layer||Is planning to live inside the cake.
 Old Hootie|owl|c9b28f|g|cookie|sweet|He tips in very good advice, and money.
+Bamboo|panda|ffffff|g|bread|calm|Sat down. May never get up.
+Captain Flap|penguin|3d4663|r|sundae|quick|Dressed up. Slid here on his belly.
+Eucalyptus|koala|a9adb8|p|drink|calm|Ordered, then fell asleep in line.
+Dumpling|panda|fdf3ea|c|pastry|hungry|Rolls in. Rolls out rounder.
+Pebble|penguin|59627e|y|cookie|sweet|Pays with her very best pebble.
+Peanut|dog|c98a4b|t|cookie||Sits. Stays. Drools.
+Socks|cat|7d7a86|c|cupcake|quick|Knocked one thing off the counter. On purpose.
+Thistle|bunny|a39a94|v|donut|sweet|Thumps twice for more sprinkles.
+Maple|bear|7d4b2a|r|pie|hungry|Woke up from winter just for this.
+Gumbo|frog|5fa06a|o|sundae||Sings bass in the pond choir.
 `.trim().split('\n');
 
 export const SKIN = ['#fbd9c2', '#f2c19c', '#dfa277', '#c4865a', '#96603d', '#6b422b'];
 export const HAIR = { k: '#2a1f24', b: '#6e4329', o: '#b8562a', y: '#e9bf62', g: '#c9c6c8', r: '#b5262e', t: '#2f9c95', v: '#8d63b5', p: '#e87fa5', c: '#c4344f', w: '#f1ecea' };
 export const CLOTH = { c: '#d5304c', n: '#33406b', y: '#f2b632', p: '#f08fb0', g: '#5d9a63', v: '#8f6cc0', r: '#b3303a', t: '#34a39a', b: '#4b83c4', o: '#e5803a', w: '#f7efe6', k: '#3b3340' };
 export const HAIRS = ['long', 'bob', 'wavy', 'curly', 'bun', 'pony', 'braid', 'afro', 'pixie', 'short', 'messy', 'spiky', 'buzz', 'pigtail', 'scarf', 'bald'];
-export const ANIMALS = ['dog', 'cat', 'bunny', 'bear', 'fox', 'hamster', 'duck', 'owl', 'frog', 'pig', 'raccoon'];
+export const ANIMALS = ['dog', 'cat', 'bunny', 'bear', 'fox', 'hamster', 'duck', 'owl', 'frog', 'pig', 'raccoon', 'panda', 'penguin', 'koala'];
 
-const KIDS = new Set(['Beckett', 'Lottie', 'Leo', 'Tilly', 'Birdie', 'Milo', 'Harper', 'Calvin', 'Quincy']);
+const KIDS = new Set(['Beckett', 'Lottie', 'Leo', 'Tilly', 'Birdie', 'Milo', 'Harper', 'Calvin', 'Quincy', 'Elsie', 'Poppy', 'Teddy', 'Nia', 'Benji']);
+// Voices for impatient noises, in the order of the list above: f or m. Children use the same letters and sound younger.
+const VOICE = ('fmffmfmmfm' + 'fmfmfmffmf' + 'mfmfmfmfmf' + 'mfmfmfmfmf' + 'mfmfmfmmff' + 'mfmfmfmfmf' + 'mfmfmffmfm' + 'ffmfmfmfmf'
+  + 'mfmfmfmfmf' + 'mfmfmm' + 'mfmfmfmffm' + 'fmfmfmffmf' + 'mfmfmfmmff' + 'mfmfmffmff').split('');
 const people = P.map((row, i) => {
   const [name, skin, hair, hc, cloth, extra, fav, trait, line] = row.split('|');
-  return { id: 'p' + i, name, skin: SKIN[skin], hair, hairC: HAIR[hc], cloth: CLOTH[cloth], extra: extra ? extra.split('+') : [], fav, trait, line, kid: KIDS.has(name) };
+  return { id: 'p' + i, name, skin: SKIN[skin], hair, hairC: HAIR[hc], cloth: CLOTH[cloth], extra: extra ? extra.split('+') : [], fav, trait, line, kid: KIDS.has(name), voice: VOICE[i] };
 });
 const critters = C.map((row, i) => {
   const [name, animal, fur, cloth, fav, trait, line] = row.split('|');

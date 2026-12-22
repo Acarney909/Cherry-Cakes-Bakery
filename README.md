@@ -2,8 +2,8 @@
 
 A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate, juggle the ovens through rush hour, and grow the shop.
 
-- 150 recipes in 10 categories, plus an "invent your own recipe" kitchen
-- 120 regulars to befriend, plus your own family and pets
+- 200 recipes in 10 categories, plus an "invent your own recipe" kitchen
+- 170 regulars to befriend, plus your own family and pets
 - Three speeds (Cozy, Lively, Frenzy), day events, daily goals, and Endless Rush
 - 9 kitchen upgrades, 30 decorations, and a baker to dress up
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
@@ -30,7 +30,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several 40-day careers. Run one part with `node tests/play.test.js every` (or `saves`, `rush`, `sharp`, `casual`, `frenzy`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several 40-day careers. Run one part with `node tests/play.test.js every` (or `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `frenzy`).
 
 ## Where things are
 
@@ -42,7 +42,8 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/play.js`, `js/scene.js`, `js/art-*.js` | Drawing |
 | `js/ui.js`, `css/style.css` | Menus |
 | `js/store.js` | Saves, levels, shop prices, holidays |
-| `js/audio.js` | Music and sound |
+| `js/audio.js` | Plays music and sound |
+| `js/synth.js` | Composes the two soundtracks and the impatient noises |
 
 After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
 

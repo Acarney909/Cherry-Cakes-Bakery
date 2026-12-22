@@ -7,7 +7,7 @@ import { GUESTS } from './people.js';
 import { facade, halfDoor, Drift, sky } from './scene.js';
 import { person, flushPeople } from './art-people.js';
 import { rnd } from './draw.js';
-import { wake, rest, setRush } from './audio.js';
+import { wake, rest, setTune } from './audio.js';
 
 const stage = document.getElementById('stage'), cv = document.getElementById('game'), c = cv.getContext('2d'), probe = document.getElementById('probe');
 const view = { W: 390, H: 844, st: 0, sb: 0, scale: 2, k: 1 };
@@ -38,7 +38,7 @@ function hold() { if (play && !play.banked) { const { coins, by, served, perfect
 function bank() { const q = S.pending; if (!q) return; S.pending = null; if (q.coins > 0) { S.coins += q.coins; st.addXp(q.by || { bake: q.xp }); S.total.served += q.served; S.total.perfect += q.perfect; S.total.coins += q.coins; S.total.combo = Math.max(S.total.combo, q.bestCombo); if (q.mode === 'rush') S.best = Math.max(S.best, q.served); ui.toast(`Your last ${q.coins} coins are safe in the till`); } save(); }
 
 function over(shift, quit) {
-  setRush(false); if (play) play.banked = true; S.pending = null;
+  setTune('home'); if (play) play.banked = true; S.pending = null;
   const s = shift.stat, day = shift.mode === 'day', goal = shift.plan.goal, goalHit = day && !quit && s[goal.id] >= goal.n, q = s.items ? s.quality / s.items : 0, all = s.served + s.lost;
   const stars3 = !day || !s.served ? 0 : 1 + (s.served / all >= 0.8 && q >= 0.72 ? 1 : 0) + (s.served / all >= 0.95 && q >= 0.88 ? 1 : 0);
   S.coins += s.coins + (goalHit ? goal.pay : 0); const ups = st.addXp({ ...s.by, goal: goalHit ? 15 : 0, stars: stars3 * 8 });
@@ -75,7 +75,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (e.pointerId !== finger || !play) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) play.move(...at(q)); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === finger) { finger = null; play?.up(); } });
-document.addEventListener('pointerup', wake); for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
+for (const n of ['pointerup', 'touchend', 'click']) document.addEventListener(n, wake); addEventListener('pageshow', () => wake()); addEventListener('focus', () => wake()); for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); hold(); rest(); } else { wake(); if (!play && homeKey !== dayKey() && !document.querySelector('#ui .page, #ui .veil')) go('home'); } });
 addEventListener('pagehide', hold); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 200));
 

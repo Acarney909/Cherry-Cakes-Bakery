@@ -88,6 +88,8 @@ function animal(c, g) {
   body(c, g.cloth);
   if (a === 'bunny') for (const [x, r] of [[34, -0.16], [66, 0.16]]) { ell(c, x, 8, 10, 28, k, r); ell(c, x, 10, 5, 20, pink, r); }
   if (a === 'cat' || a === 'fox' || a === 'raccoon') for (const s of [-1, 1]) { const x = 50 + s * 23; poly(c, [[x - 14, 34], [x + s * 5, 2], [x + 14, 34]], a === 'raccoon' ? d : k); poly(c, [[x - 7, 31], [x + s * 4, 12], [x + 7, 31]], a === 'fox' ? '#3a1822' : pink); }
+  if (a === 'panda') for (const x of [24, 76]) ell(c, x, 26, 13, 13, '#3a3038');
+  if (a === 'koala') for (const x of [15, 85]) { ell(c, x, 38, 19, 19, k); ell(c, x, 39, 12, 12, '#f4d9de'); }
   if (a === 'bear' || a === 'hamster') for (const x of [24, 76]) { ell(c, x, 26, 12, 12, k); ell(c, x, 27, 6.5, 6.5, a === 'bear' ? pale : pink); }
   if (a === 'pig') for (const s of [-1, 1]) poly(c, [[50 + s * 14, 26], [50 + s * 36, 10], [50 + s * 32, 38]], d);
   if (a === 'owl') for (const s of [-1, 1]) poly(c, [[50 + s * 12, 24], [50 + s * 34, 6], [50 + s * 32, 38]], d);
@@ -103,6 +105,9 @@ function animal(c, g) {
   if (a === 'hamster') { ell(c, 25, 68, 12, 11, pale); ell(c, 75, 68, 12, 11, pale); ell(c, 50, 70, 12, 9, pale); ell(c, 50, 62.5, 3.6, 2.8, pink); }
   if (a === 'pig') { ell(c, 50, 65, 13, 9.6, d); ell(c, 45, 65, 2.4, 3.6, dark(k, 0.55)); ell(c, 55, 65, 2.4, 3.6, dark(k, 0.55)); }
   if (a === 'owl') { for (const x of [36, 64]) { ell(c, x, 54, 15, 15, pale); } poly(c, [[44, 59], [56, 59], [50, 70]], '#f2a02c'); }
+  if (a === 'panda') { ell(c, 35, 54, 11, 13, '#3a3038', 0.5); ell(c, 65, 54, 11, 13, '#3a3038', -0.5); ell(c, 37, 54, 6.4, 7.2, '#fff'); ell(c, 63, 54, 6.4, 7.2, '#fff'); ell(c, 50, 65, 6, 4.2, '#3a1822'); }
+  if (a === 'koala') { rr(c, 43, 54, 14, 19, 7, '#4a4048'); ell(c, 47, 59, 2.4, 3.6, '#8a7f88'); }
+  if (a === 'penguin') { ell(c, 36, 60, 18, 20, '#fff'); ell(c, 64, 60, 18, 20, '#fff'); ell(c, 50, 74, 22, 13, '#fff'); poly(c, [[41, 63], [59, 63], [50, 74]], '#f39a2b'); }
   if (a === 'duck') { ell(c, 50, 68, 19, 9, '#f39a2b'); line(c, [[34, 69], [66, 69]], '#c06f14', 2); curve(c, 50, 26, 46, 14, 56, 12, k, 6); }
   if (a === 'frog') { for (const x of [32, 68]) { ell(c, x, 27, 9.5, 9.5, '#fff'); } ell(c, 50, 74, 26, 13, light(k, 0.35)); }
   ell(c, 24, 66, 6, 4, 'rgba(240,80,100,.3)'); ell(c, 76, 66, 6, 4, 'rgba(240,80,100,.3)');
@@ -122,7 +127,7 @@ export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1) {
   c.scale(s, s); c.translate(-50, -150);
   const [dy, w] = FACE_Y[g.animal] || [0, 0], blink = (t + x * 0.13) % 4.2 < 0.13;
   face(c, mood, blink, dy, w);
-  if (!['duck', 'owl'].includes(g.animal)) mouth(c, mood, g.animal ? (g.animal === 'pig' ? 7 : 3) : 0);
+  if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal ? (g.animal === 'pig' || g.animal === 'koala' ? 8 : 3) : 0);
   c.restore();
 }
 export function portrait(g, size = 72, mood = 1) {

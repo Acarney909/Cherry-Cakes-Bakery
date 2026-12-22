@@ -1,0 +1,106 @@
+// Composes sound as plain numbers. Runs in a background worker so the game never stutters, and in node for tests.
+// Two soundtracks: a music box tune for the shopfront and a bouncy cafe tune for the kitchen (with a quicker rush hour version).
+// Each is a perfect loop: anything still ringing at the end is folded back into the start.
+export const RATE = 32000;
+const TAU = Math.PI * 2, hz = n => 440 * 2 ** ((n - 69) / 12);
+const CH = {
+  C: [48, 55, 64, 67], G: [43, 55, 59, 65], Am: [45, 57, 60, 64], F: [41, 53, 60, 65], Em: [40, 55, 59, 64], Dm: [50, 57, 62, 65], C7: [48, 58, 64, 67], Fm: [41, 56, 60, 65],
+  FM: [41, 57, 60, 64], D7m: [38, 57, 60, 65], Gm: [43, 58, 62, 65], C9: [36, 58, 62, 64], Bb: [46, 57, 62, 65], A7m: [45, 55, 60, 64], D7: [38, 54, 60, 66], F6: [41, 57, 60, 62],
+};
+const HOME = {
+  bpm: 104, bars: 'C Em F G C Am Dm G C Em F Fm C G C C7 F G Em Am F G C C7 F G Em Am Dm Fm G G'.split(' '),
+  mel: [[76, 0, 79, 0, 84, 0, 83, 79], [76, 0, 0, 74, 76, 0, 0, 0], [77, 0, 81, 0, 84, 0, 81, 77], [79, 0, 0, 0, 0, 0, 74, 76], [79, 0, 76, 0, 72, 0, 74, 76], [81, 0, 0, 79, 76, 0, 0, 0], [77, 0, 76, 74, 0, 0, 77, 0], [74, 0, 0, 0, 0, 0, 0, 0],
+    [76, 0, 79, 0, 84, 0, 83, 79], [76, 0, 0, 74, 76, 0, 79, 0], [81, 0, 84, 0, 86, 0, 84, 81], [80, 0, 0, 0, 84, 0, 0, 0], [79, 0, 76, 0, 79, 0, 84, 0], [83, 0, 0, 81, 79, 0, 77, 74], [72, 0, 0, 0, 76, 0, 79, 0], [84, 0, 0, 0, 0, 0, 0, 0],
+    [81, 0, 0, 84, 81, 0, 77, 0], [79, 0, 0, 83, 79, 0, 74, 0], [76, 0, 79, 0, 83, 0, 79, 0], [81, 0, 0, 0, 76, 0, 0, 0], [77, 0, 81, 0, 84, 0, 88, 0], [86, 0, 0, 83, 79, 0, 0, 0], [84, 0, 79, 0, 76, 0, 79, 0], [82, 0, 0, 0, 0, 0, 79, 0],
+    [81, 0, 0, 84, 81, 0, 77, 0], [79, 0, 0, 83, 79, 0, 86, 0], [88, 0, 86, 0, 83, 0, 79, 0], [84, 0, 0, 81, 0, 0, 0, 0], [77, 0, 81, 0, 86, 0, 84, 0], [80, 0, 84, 0, 87, 0, 84, 0], [83, 0, 0, 0, 79, 0, 81, 0], [83, 0, 0, 86, 0, 0, 79, 0]],
+};
+const TUNE = [[72, 0, 74, 72, 0, 69, 0, 65], [67, 0, 69, 0, 65, 0, 0, 0], [70, 0, 72, 70, 0, 67, 0, 62], [64, 0, 67, 0, 72, 0, 0, 0], [72, 0, 74, 72, 0, 69, 0, 72], [77, 0, 0, 74, 0, 69, 0, 0], [70, 0, 74, 0, 77, 0, 76, 74], [72, 0, 0, 0, 0, 67, 69, 70],
+  [74, 0, 0, 77, 0, 74, 0, 70], [72, 0, 0, 76, 0, 72, 0, 69], [70, 0, 74, 0, 72, 0, 70, 0], [67, 0, 0, 0, 0, 67, 69, 70], [72, 0, 74, 72, 0, 69, 0, 65], [74, 0, 78, 0, 81, 0, 78, 74], [79, 0, 77, 0, 74, 0, 70, 0], [72, 0, 69, 67, 65, 0, 0, 0]];
+const PROG = 'FM D7m Gm C9 FM D7m Gm C9 Bb A7m Gm C9 FM D7 C9 F6'.split(' ');
+const SHIFT = { bpm: 112, swing: 0.17, bars: [...PROG, ...PROG], mel: [...TUNE, ...TUNE] };
+
+export function track(name) {
+  const rush = name === 'rush', song = name === 'home' ? HOME : SHIFT, e = 60 / (rush ? 138 : song.bpm) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
+  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+  // a note is a few sine partials with a soft attack and a natural decay
+  const note = (buf, n, t, len, vol, parts, attack = 0.006, send = 0) => {
+    const f = hz(n), s0 = Math.round(t * RATE), L = Math.round(len * RATE), k = 5.5 / L, A = attack * RATE;
+    for (const [mul, amp, dec] of parts) {
+      const w = TAU * f * mul / RATE, c2 = 2 * Math.cos(w); let y1 = -Math.sin(w), y2 = -Math.sin(2 * w), env = vol * amp; const d = Math.exp(-k * dec);
+      for (let i = 0; i < L; i++) { const y = c2 * y1 - y2; y2 = y1; y1 = y; env *= d; const v = y * env * (i < A ? i / A : 1) * (i > L - 200 ? (L - i) / 200 : 1), j = (s0 + i) % N; buf[j] += v; if (send) wet[j] += v * send; }
+    }
+  };
+  const brush = (t, len, vol, bright) => { const s0 = Math.round(t * RATE), L = Math.round(len * RATE); let a = 0, b = 0; for (let i = 0; i < L; i++) { const x = rand(); a += (x - a) * bright; b += (a - b) * 0.12; dry[(s0 + i) % N] += (a - b) * vol * Math.exp(-6 * i / L) * Math.min(1, i / 40); } };
+  const BOX = [[1, 1, 1], [2, 0.22, 1.7], [3, 0.1, 2.6], [5.4, 0.035, 5]], MARIMBA = [[1, 1, 1.25], [3.93, 0.2, 4], [9.2, 0.05, 9]], KEYS = [[1, 1, 0.55], [2, 0.32, 0.9], [3, 0.1, 1.4]], BASS = [[1, 1, 0.8], [2, 0.28, 1.3], [3, 0.06, 2]], FLUTE = [[1, 1, 0.35], [2, 0.12, 0.6]];
+  for (let bar = 0; bar < song.bars.length; bar++) for (let step = 0; step < 8; step++) {
+    const ch = CH[song.bars[bar]], t = (bar * 8 + step + (step % 2 ? (song.swing || 0.12) : 0)) * e, m = song.mel[bar][step], second = bar >= 16;
+    if (name === 'home') {
+      if (m) note(dry, m, t, 1.5, 0.2, BOX, 0.004, 0.55);
+      if (step === 0 || step === 5) note(dry, ch[0] - (ch[0] > 47 ? 12 : 0), t, 0.7, 0.24, BASS, 0.01);
+      if (step === 0) for (const n of ch.slice(1)) note(dry, n, t, e * 9, 0.05, KEYS, 0.18);
+      if (step % 2 === 1 || step === 4) note(dry, ch[1 + (step * 3 + bar) % 3] + 12, t, 0.45, 0.05, BOX, 0.004, 0.5);
+      if (step === 2 || step === 6) brush(t, 0.09, 0.1, 0.35);
+    } else {
+      if (m) { note(dry, m, t, 0.75, 0.24, MARIMBA, 0.003, 0.35); if (second) note(dry, m + 12, t, 0.9, 0.055, BOX, 0.004, 0.6); }
+      // a slow second voice joins the second time around
+      if (second && step === 0) note(dry, ch[2 + bar % 2] + 12, t, e * 7.6, 0.06, FLUTE, 0.09, 0.5);
+      if (step === 0 || step === 3 || step === 4 || step === 7) { const root = ch[0] + (ch[0] < 40 ? 0 : 0), n = step === 3 || step === 7 ? root + 7 : root; note(dry, n, t, step % 4 ? 0.28 : 0.5, step % 4 ? 0.17 : 0.27, BASS, 0.008); }
+      if (step === 2 || step === 5 || (step === 7 && bar % 2)) for (const n of ch.slice(1)) note(dry, n, t, 0.42, 0.07, KEYS, 0.006, 0.12);
+      if (step === 2 || step === 6) brush(t, 0.12, 0.2, 0.4);
+      brush(t, 0.045, step % 2 ? 0.05 : 0.08, 0.85); if (rush && step % 2 === 0) brush(t + e / 2, 0.03, 0.05, 0.9);
+    }
+  }
+  // warm echo, run twice around so the loop point is seamless
+  const D = Math.round(e * 3 * RATE), echo = new Float32Array(N); let lp = 0;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) { const j = (i - D + N) % N; lp += (wet[j] + echo[j] * 0.36 - lp) * 0.38; echo[i] = lp; }
+  let peak = 0; for (let i = 0; i < N; i++) { dry[i] += echo[i] * 0.55; peak = Math.max(peak, Math.abs(dry[i])); }
+  const g = 0.8 / peak; for (let i = 0; i < N; i++) dry[i] *= g;
+  return dry;
+}
+
+// ---- impatient noises: a buzzing voice shaped by mouth resonances, plus breath
+const V = { uh: [640, 1190, 2400], mm: [260, 1050, 2200], er: [470, 1250, 1700], eh: [560, 1750, 2500], oo: [340, 900, 2250] };
+// each version is a list of pieces: [mouth, seconds, pitch from, pitch to, loudness, breath, growl]
+export const GRUNTS = [
+  { say: 'Hmph!', p: [['mm', 0.15, 1.12, 0.92, 1, 0.05, 0], ['oo', 0.13, 0.9, 0.8, 0.06, 0.9, 0]] },
+  { say: 'Ugh!', p: [['uh', 0.24, 1.18, 0.82, 1, 0.12, 0.25], ['er', 0.1, 0.8, 0.72, 0.35, 0.25, 0.4]] },
+  { say: 'Hrrm', p: [['mm', 0.12, 0.95, 0.9, 0.7, 0.05, 0.6], ['er', 0.34, 0.92, 0.74, 1, 0.1, 0.75]] },
+  { say: 'Ahem!', p: [['uh', 0.11, 1, 1.02, 0.9, 0.35, 0.2], ['', 0.06, 1, 1, 0, 0, 0], ['eh', 0.09, 1.16, 1.2, 0.8, 0.2, 0], ['mm', 0.17, 1.2, 0.94, 1, 0.04, 0]] },
+  { say: 'Mmm...', p: [['mm', 0.2, 0.94, 1.18, 0.9, 0.03, 0], ['mm', 0.28, 1.18, 0.82, 1, 0.03, 0.15]] },
+  { say: 'Haaah...', p: [['uh', 0.16, 1.1, 1, 0.12, 0.55, 0], ['oo', 0.42, 1, 0.7, 0.22, 0.8, 0]] },
+  { say: 'Eh?', p: [['eh', 0.12, 0.95, 1.05, 1, 0.1, 0], ['eh', 0.14, 1.05, 1.42, 0.9, 0.08, 0]] },
+  { say: 'Tsk!', p: [['tsk', 0.05, 1, 1, 0, 1, 0], ['', 0.09, 1, 1, 0, 0, 0], ['uh', 0.26, 1.06, 0.78, 0.9, 0.15, 0.3]] },
+];
+// voice: f, m, or anything else for in between. kid makes it younger. tune (0.9 to 1.1) is what makes each person unique.
+export function grunt(voice, version, { kid = false, tune = 1, cross = 0 } = {}) {
+  const base = (voice === 'f' ? 212 : voice === 'm' ? 112 : 158) * (kid ? (voice === 'm' ? 2.35 : 1.42) : 1) * tune * (1 + cross * 0.1), size = (voice === 'f' ? 1.17 : voice === 'm' ? 1 : 1.08) * (kid ? 1.2 : 1) * (0.5 + tune / 2);
+  const out = []; let ph = 0, seed = 11 + version * 97 + Math.round(tune * 1000), age = 0; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1, F = [0, 1, 2, 3].map(() => [0, 0]);
+  let cur = null; const P = GRUNTS[version % GRUNTS.length].p, W = [1, 0.5, 0.22];
+  P.forEach(([m, sec, a, b, loud, breath, growl], pi) => {
+    const n = Math.round(sec * RATE), fm = V[m] || V.uh; cur ||= [...fm];
+    for (let i = 0; i < n; i++) {
+      const q = i / n, f = base * (a + (b - a) * q) * (1 + 0.012 * Math.sin(age * 34) + 0.008 * rand()); ph += f / RATE; if (ph >= 1) ph -= 1; age += 1 / RATE;
+      // a rounded pulse, closer to a throat than a plain buzz
+      const buzz = (ph < 0.6 ? Math.sin(Math.PI * ph / 0.6) ** 2 : -0.35 * Math.sin(Math.PI * (ph - 0.6) / 0.4)) - 0.2, rough = 1 - growl * (0.5 + 0.5 * Math.sin(age * TAU * 31)), edge = Math.min(1, i / (0.012 * RATE), (n - i) / ((pi === P.length - 1 ? 0.06 : 0.012) * RATE));
+      const src = (buzz * loud * rough + rand() * breath * 0.3) * edge; let y = 0;
+      for (let k = 0; k < 3; k++) { cur[k] += (fm[k] - cur[k]) * 0.0016; const w = TAU * cur[k] * size / RATE, r = Math.exp(-Math.PI * (70 + k * 45) * (m === 'mm' ? 0.8 : 1.2) / RATE), s = F[k], v = src * (1 - r) * 2 + 2 * r * Math.cos(w) * s[0] - r * r * s[1]; s[1] = s[0]; s[0] = v; y += v * W[k] * (m === 'mm' && k ? 0.4 : 1); }
+      if (m === 'tsk') y = rand() * Math.exp(-q * 7) * 0.5; out.push(y + src * (m === 'mm' ? 0.12 : 0.05));
+    }
+  });
+  return finish(out, 0.75);
+}
+function finish(a, top) { const o = Float32Array.from(a); let p = 1e-6, dc = 0; for (let i = 0; i < o.length; i++) { dc += (o[i] - dc) * 0.004; o[i] -= dc; p = Math.max(p, Math.abs(o[i])); } const e = Math.min(300, o.length); for (let i = 0; i < o.length; i++) o[i] *= top / p * Math.min(1, (o.length - i) / e); return o; }
+
+// animals: [pitch path as multiples, seconds, base pitch, growl speed, noise, mouth low, mouth high]
+const A = { dog: [[1, 1.3, 0.8], 0.24, 190, 45, 0.25, 700, 1500, 2], cat: [[0.8, 1.25, 1.1, 0.75], 0.55, 520, 0, 0.05, 900, 2100, 1], bunny: [[1, 1.5], 0.09, 900, 0, 0.2, 1500, 3000, 2], bear: [[1, 1.15, 0.8], 0.6, 78, 26, 0.3, 420, 950, 1], fox: [[1, 1.6, 0.9], 0.26, 430, 30, 0.15, 900, 2200, 1], hamster: [[1, 1.3, 1], 0.08, 1500, 0, 0.05, 2000, 3500, 3],
+  duck: [[1, 1.05, 0.85], 0.2, 230, 0, 0.35, 1150, 2300, 2], owl: [[1, 1.06, 0.92], 0.3, 330, 0, 0.12, 380, 760, 2], frog: [[0.8, 1.5], 0.2, 120, 38, 0.1, 600, 1700, 2], pig: [[1, 1.2, 0.8], 0.22, 130, 55, 0.6, 550, 1300, 2], raccoon: [[1, 1.4, 1.1], 0.2, 360, 60, 0.2, 800, 2000, 2], panda: [[1, 1.3, 0.9], 0.34, 210, 34, 0.2, 520, 1200, 1], penguin: [[1, 1.12, 0.9], 0.26, 260, 48, 0.25, 900, 1900, 2], koala: [[1, 0.8, 1.05, 0.7], 0.6, 70, 22, 0.45, 380, 900, 1] };
+export function critter(kind, version = 0, tune = 1) {
+  const [path, sec, f0, growl, air, lo, hi, reps] = A[kind] || A.dog, out = []; let ph = 0, seed = 5 + version * 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1, F = [[0, 0], [0, 0]], n = Math.round(sec * (1 + (version % 3 - 1) * 0.15) * RATE), shift = 1 + (version % 4 - 1.5) * 0.07;
+  for (let r = 0; r < Math.max(1, reps - (version % 2)); r++) { for (let i = 0; i < n; i++) { const q = i / n * (path.length - 1), k = Math.min(path.length - 2, Math.floor(q)), f = f0 * tune * shift * (path[k] + (path[k + 1] - path[k]) * (q - k)); ph = (ph + f / RATE) % 1; const g = growl ? 0.55 + 0.45 * Math.sin(i / RATE * TAU * growl) : 1, src = ((ph < 0.5 ? Math.sin(TAU * ph) : -0.4 * Math.sin(TAU * (ph - 0.5))) * g + rand() * air * 0.5) * Math.sin(Math.PI * i / n) ** 0.6; let y = src * 0.1;
+    [lo, hi].forEach((h, j) => { const w = TAU * h / RATE, d = Math.exp(-Math.PI * 160 / RATE), s = F[j], v = src * (1 - d) * 2 + 2 * d * Math.cos(w) * s[0] - d * d * s[1]; s[1] = s[0]; s[0] = v; y += v * (j ? 0.6 : 1); }); out.push(y); } for (let i = 0; i < RATE * 0.07; i++) out.push(0); }
+  return finish(out, 0.6);
+}
+// what the speech bubble says for each noise
+const CALLS = { dog: 'Grr-woof!', cat: 'Mrrow!', bunny: 'Thump!', bear: 'Hrrr', fox: 'Yip!', hamster: 'Eek!', duck: 'Quack!', owl: 'Hoo!', frog: 'Ribbit!', pig: 'Oink!', raccoon: 'Chrrr!', panda: 'Bleat!', penguin: 'Honk!', koala: 'Hrrnk' };
+export const says = (who, v) => who.animal ? CALLS[who.animal] || 'Hmph!' : GRUNTS[v % GRUNTS.length].say;
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = e => { const d = track(e.data); self.postMessage({ name: e.data, data: d }, [d.buffer]); };
