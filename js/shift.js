@@ -21,11 +21,11 @@ export function dayPlan(day = S.day) {
   return { ev, special, goal: goalFor(day) };
 }
 function goalFor(day) {
-  const n = Math.min(18, 5 + Math.floor(S.lvl * 0.55)), k = day % 4;
-  if (k === 1) return { id: 'served', n, text: `Serve ${n} customers`, pay: 30 + S.lvl * 6 };
+  const n = Math.min(18, 5 + Math.floor(S.lvl * 0.55)), k = day % 4, m = Math.round(Math.min(14, 5 + S.lvl * 0.45) * (S.set.pace === 'cozy' ? 0.85 : 1));
+  if (k === 1) return { id: 'served', n: m, text: `Serve ${m} customers`, pay: 30 + S.lvl * 6 };
   if (k === 2) return { id: 'perfect', n: n * 2, text: `Land ${n * 2} Perfects`, pay: 30 + S.lvl * 6 };
-  if (k === 3) { const m = Math.min(25, 6 + Math.floor(S.lvl / 2)); return { id: 'bestCombo', n: m, text: `Reach a ${m} combo`, pay: 35 + S.lvl * 6 }; }
-  return { id: 'happy', n: Math.max(4, n - 3), text: `Make ${Math.max(4, n - 3)} customers beam`, pay: 30 + S.lvl * 6 };
+  if (k === 3) { const c = Math.min(25, 6 + Math.floor(S.lvl / 2)); return { id: 'bestCombo', n: c, text: `Reach a ${c} combo`, pay: 35 + S.lvl * 6 }; }
+  return { id: 'happy', n: Math.max(4, m - 3), text: `Make ${Math.max(4, m - 3)} customers beam`, pay: 30 + S.lvl * 6 };
 }
 
 export class Shift {

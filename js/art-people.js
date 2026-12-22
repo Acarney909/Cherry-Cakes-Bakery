@@ -25,7 +25,7 @@ function backHair(c, g) {
 }
 function frontHair(c, g) {
   const k = g.hairC; c.fillStyle = k;
-  const cap = (dip, side = 50) => { c.beginPath(); c.moveTo(20, side + 4); c.bezierCurveTo(14, 8, 86, 8, 80, side + 4); c.bezierCurveTo(76, 36, 72, 34, 62, dip); c.bezierCurveTo(50, dip + 4, 34, dip, 28, 40); c.quadraticCurveTo(24, 44, 20, side + 4); c.fillStyle = k; c.fill(); curve(c, 34, 24, 44, 17, 58, 18, light(k, 0.28), 3.4); };
+  const cap = (dip, side = 50) => { c.beginPath(); c.moveTo(20, side + 4); c.bezierCurveTo(14, 8, 86, 8, 80, side + 4); c.bezierCurveTo(76, 36, 72, 34, 62, dip); c.bezierCurveTo(50, dip + 4, 34, dip, 28, 40); c.quadraticCurveTo(24, 44, 20, side + 4); c.fillStyle = k; c.fill(); curve(c, 33, 31, 43, 24, 56, 24, light(k, 0.28), 3.4); };
   switch (g.hair) {
     case 'bald': curve(c, 38, 26, 46, 21, 56, 22, 'rgba(255,255,255,.55)', 4); if (g.hairC) { ell(c, 20, 54, 5, 9, k); ell(c, 80, 54, 5, 9, k); } break;
     case 'buzz': c.beginPath(); c.moveTo(21, 46); c.bezierCurveTo(18, 12, 82, 12, 79, 46); c.bezierCurveTo(70, 30, 30, 30, 21, 46); c.fill(); break;

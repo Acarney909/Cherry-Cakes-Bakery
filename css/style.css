@@ -96,7 +96,7 @@ svg { display: block; }
 .facts div { background: #fff; border-radius: 17px; padding: 8px 4px; font-size: 14px; line-height: 1.2; color: var(--soft); }
 .facts b { display: block; font: 400 23px/1.15 "Lilita One", sans-serif; color: var(--ink); }
 .goal { background: #fff; border-radius: 17px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-align: left; margin-top: 8px; font-size: 15px; line-height: 1.25; }
-.goal > span { flex: 1; } .goal > .coins { flex: none; } .goal canvas { width: 44px; height: 44px; flex: none; }
+.goal > span { flex: 1; } .goal > .coins { flex: none; } .goal .pips { justify-content: flex-start; } .goal canvas { width: 44px; height: 44px; flex: none; }
 .big { font: 400 46px/1 "Lilita One", sans-serif; justify-content: center; margin: 8px 0; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .letter { background: #fff; border-radius: 6px 6px 22px 22px; padding: 26px 20px 22px; text-align: left; font-size: 19px; line-height: 1.45; font-weight: 600; white-space: pre-wrap; color: var(--ink) !important; border-top: 8px solid #ff6f91; overflow-wrap: anywhere; }
@@ -108,6 +108,9 @@ textarea { min-height: 110px; line-height: 1.4; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .box { background: #ffeef1; border-radius: 20px; padding: 14px; margin-bottom: 10px; }
 .code { font: 600 13px/1.4 ui-monospace, monospace; }
+#turn { display: none; position: fixed; inset: 0; z-index: 9; background: var(--red); color: #fff; place-items: center; text-align: center; font: 400 26px/1.2 "Lilita One", sans-serif; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { #turn { display: grid; } }
+.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .four .tile { font-size: 13px; padding: 8px 1px 9px; letter-spacing: -.02em; }
 #toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 100px); transform: translate(-50%, 30px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 18px; opacity: 0; transition: .25s; pointer-events: none; text-align: center; width: max-content; max-width: 86%; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-height: 700px) { .card { padding: 16px 16px 14px; } .big { font-size: 38px; } .facts { margin: 8px 0; } .dock .open { min-height: 58px; } }

@@ -73,7 +73,7 @@ export function facade(W, H, st, sb, scale, look, sign) {
     if (sky() === 'night') for (let i = 0; i < 40; i++) ell(c, rnd(i) * W, rnd(i * 4) * base * 0.5, 1.3, 1.3, '#fff');
     for (const [x, y, q] of [[60, st + 84, 1.3], [320, st + 66, 1.1]]) for (const d of [-20, 0, 20]) ell(c, x + d * q, y + Math.abs(d) * 0.25, 17 * q, 12 * q, s[2]);
     for (const [x, h, k] of [[-14, 210, '#f3b9a0'], [330, 240, '#b7cdea']]) { rr(c, x, base - h, 80, h, 4, mix(k, s[0], 0.25)); poly(c, [[x - 8, base - h + 4], [x + 40, base - h - 40], [x + 88, base - h + 4]], mix('#a14a5a', s[0], 0.25)); for (let i = 0; i < 2; i++) rr(c, x + 14 + i * 32, base - h + 26, 18, 24, 3, '#ffe9a8'); }
-    const top = Math.max(st + 128, base - 372), bx = 28, bw = W - 56, wallC = '#fff3ee';
+    const top = Math.max(st + 154, base - 372), bx = 28, bw = W - 56, wallC = '#fff3ee';
     rr(c, bx, top + 30, bw, base - top - 30, 10, wallC); c.fillStyle = 'rgba(214,72,98,.10)'; for (let y = top + 50; y < base; y += 15) c.fillRect(bx, y, bw, 2);
     rr(c, bx - 9, top + 18, bw + 18, 16, 6, '#b72541'); rr(c, bx - 9, top + 14, bw + 18, 14, 6, '#e0405b');
     for (const x of [bx, bx + bw - 12]) rr(c, x, top + 32, 12, base - top - 32, 2, '#ffd3da');

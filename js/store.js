@@ -5,7 +5,7 @@ import { GUESTS, HAIR, SKIN } from './people.js';
 const KEY = 'cherry-cakes-v1';
 export const fresh = () => ({
   v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, custom: [], lastGuests: [],
-  notes: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
+  read: [], pending: null, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
   set: { music: true, sfx: true, pace: 'lively', calm: false },
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c' },
   personal: null, giftHash: '', dates: {},
@@ -15,10 +15,15 @@ export function load() {
   const base = fresh();
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && d.v === 1) return merge(base, d);
+    if (d && d.v === 1) return migrate(merge(base, d), d);
   } catch { /* first visit, or storage is off */ }
   return base;
 }
+// early saves counted love notes; now each delivered note is remembered by its own mark
+function migrate(s, d) { if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+export const mark = t => { let h = 5381; for (const ch of t) h = (h * 33 + ch.codePointAt(0)) >>> 0; return h.toString(36) + t.length; };
+export const found = () => (S.personal?.notes || []).filter(n => S.read.includes(mark(n)));
+export const nextNote = () => (S.personal?.notes || []).find(n => !S.read.includes(mark(n))) || null;
 function merge(base, d) {
   for (const k in base) if (k in d && d[k] !== undefined) base[k] = base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? { ...base[k], ...d[k] } : d[k];
   return base;
@@ -31,22 +36,23 @@ export const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(
 export const decode = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.trim().replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 export function restore(code) {
   const d = decode(code);
-  if (!d || d.v !== 1 || typeof d.coins !== 'number' || typeof d.lvl !== 'number') throw new Error('not a save');
-  S = merge(fresh(), d); save();
+  if (!d || d.v !== 1 || !['coins', 'lvl', 'xp', 'day'].every(k => Number.isFinite(d[k]) && d[k] >= 0) || d.lvl < 1 || d.lvl > 999) throw new Error('not a save');
+  const mine = S.personal, hash = S.giftHash; S = migrate(merge(fresh(), d), d);
+  S.personal = cleanPersonal(S.personal) || mine; S.giftHash = hash; S.pending = null; save();
 }
 const str = (v, n) => String(v ?? '').slice(0, n).trim();
 export function cleanPersonal(d) {
   if (!d || typeof d !== 'object') return null;
-  const md = v => (/^\d\d-\d\d$/.test(v) ? v : '');
+  const md = v => (/^\d\d-\d\d$/.test(v) ? v : ''), ids = new Set(), uid = (v, i) => { let k = /^f\w{1,12}$/.test(v) ? v : 'f' + i; while (ids.has(k)) k += 'x'; ids.add(k); return k; };
   return {
     her: str(d.her, 24), from: str(d.from, 24),
-    notes: (Array.isArray(d.notes) ? d.notes : []).map(n => str(n, 400)).filter(Boolean).slice(0, 200),
-    people: (Array.isArray(d.people) ? d.people : []).slice(0, 24).map(p => ({
-      name: str(p.name, 16), animal: str(p.animal, 10), skin: Math.max(0, Math.min(5, p.skin | 0)), hair: str(p.hair, 10) || 'short', hairC: HAIR[p.hairC] ? p.hairC : 'b',
+    notes: (Array.isArray(d.notes) ? d.notes : []).map(n => str(n, 4000)).filter(Boolean).slice(0, 200),
+    people: (Array.isArray(d.people) ? d.people : []).slice(0, 24).map((p, i) => ({
+      id: uid(p.id, i), name: str(p.name, 16), animal: str(p.animal, 10), skin: Math.max(0, Math.min(5, p.skin | 0)), hair: str(p.hair, 10) || 'short', hairC: HAIR[p.hairC] ? p.hairC : 'b',
       cloth: /^#[0-9a-f]{6}$/i.test(p.cloth) ? p.cloth : '#d5304c', fur: /^#[0-9a-f]{6}$/i.test(p.fur) ? p.fur : '#d8a05c',
       extra: str(p.extra, 12), fav: CATS[p.fav] ? p.fav : 'cupcake', line: str(p.line, 90),
     })).filter(p => p.name),
-    dates: (Array.isArray(d.dates) ? d.dates : []).slice(0, 20).map(x => ({ md: md(x.md), label: str(x.label, 40), msg: str(x.msg, 300) })).filter(x => x.md && x.label),
+    dates: (Array.isArray(d.dates) ? d.dates : []).slice(0, 20).map(x => ({ md: md(x.md), label: str(x.label, 40) || 'A special day', msg: str(x.msg, 300) })).filter(x => x.md),
   };
 }
 
@@ -59,7 +65,7 @@ export const hearts = id => { const v = S.met[id]?.v || 0; return v >= 20 ? 5 : 
 export const xpNeed = l => 60 + l * 28;
 export function family() {
   return (S.personal?.people || []).map((p, i) => ({
-    id: 'f' + i, rev: JSON.stringify(p).length + p.name + p.cloth + p.hair + p.hairC + p.skin + p.fur + p.extra, name: p.name, animal: p.animal || undefined, skin: SKIN[p.skin], hair: p.hair,
+    id: p.id || 'f' + i, rev: JSON.stringify(p).length + p.name + p.cloth + p.hair + p.hairC + p.skin + p.fur + p.extra, name: p.name, animal: p.animal || undefined, skin: SKIN[p.skin], hair: p.hair,
     hairC: HAIR[p.hairC], cloth: p.cloth, fur: p.fur, extra: p.extra ? [p.extra] : [], fav: p.fav, trait: 'sweet', line: p.line || 'My favorite baker!', family: true, lvl: 1,
   }));
 }
@@ -67,9 +73,9 @@ export const guestsNow = () => [...family(), ...GUESTS.filter(g => g.lvl <= S.lv
 
 export const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 export function occasion(date = today()) {
-  const md = date.slice(5), mine = (S.personal?.dates || []).find(d => d.md === md);
-  if (mine) return { id: 'mine-' + md, name: mine.label, msg: mine.msg, look: 'hearts', own: true };
-  const [y, m, d] = date.split('-').map(Number), dow = new Date(y, m - 1, d).getDay();
+  const md = date.slice(5), [y, m, d] = date.split('-').map(Number), dow = new Date(y, m - 1, d).getDay();
+  const leap = new Date(y, 1, 29).getMonth() === 1, mine = (S.personal?.dates || []).filter(q => q.md === md || (md === '02-28' && !leap && q.md === '02-29'));
+  if (mine.length) return { id: 'mine-' + md, name: mine.map(q => q.label).join(' & '), msg: mine.map(q => q.msg).filter(Boolean).join('\n\n'), look: 'hearts', own: true };
   if (m === 12 && d >= 10 && d <= 26) return { id: 'xmas', name: d === 25 ? 'Merry Christmas!' : d === 24 ? 'Christmas Eve' : 'Holiday market', look: 'snow' };
   if ((m === 12 && d === 31) || (m === 1 && d === 1)) return { id: 'ny', name: 'Happy New Year!', look: 'confetti' };
   if (m === 2 && d >= 10 && d <= 14) return { id: 'val', name: "Valentine's week", look: 'hearts' };

@@ -25,7 +25,7 @@ export class Step {
     if (kind === 'stack') { this.n = 0; this.max = opt; this.phase = Math.random() * 3; }
     if (kind === 'stamp') this.phase = Math.random() * 3;
   }
-  get words() { return this.kind === 'pick' ? `Pick ${this.label.toLowerCase()}` : WORDS[this.kind]; }
+  get words() { return this.kind === 'pick' ? `Pick ${this.label.toLowerCase()}` : this.kind === 'lattice' ? (this.n < 2 ? 'Swipe down' : 'Now swipe across') : WORDS[this.kind]; }
   get tol() { return this.env.tol; }
   end(score) {
     if (this.done) return; this.done = true;
@@ -80,7 +80,7 @@ export class Step {
       if (L > 58) {
         this.swiped = true; const vert = Math.abs(ty) > Math.abs(tx), want = kind === 'lattice' ? (this.n < 2 ? 'v' : 'h') : kind === 'fold' ? 'h' : '';
         if (want && (want === 'v') !== vert) { this.miss++; this.shake = 0.3; env.sfx('wrong'); }
-        else { this.n++; p.cuts = this.n; env.sfx('swish'); env.squish(0.6); env.burst(x, y, '#f9e6c1', 6); if (this.n >= this.max) this.end(1 - this.miss * 0.25); }
+        else { this.n++; p.cuts = this.n; if (kind === 'lattice' && this.n === 2) this.active = 0; env.sfx('swish'); env.squish(0.6); env.burst(x, y, '#f9e6c1', 6); if (this.n >= this.max) this.end(1 - this.miss * 0.25); }
       }
     } else if (kind === 'sprinkle' && Math.hypot(x - this.sx, y - this.sy) > 48) this.sprinkle(x, y);
     this.lx = x; this.ly = y;
@@ -119,8 +119,8 @@ export class Step {
     const { env, kind, r, p, t } = this, g = env.G, sh = this.shake ? Math.sin(this.t * 60) * 5 * this.shake / 0.3 : 0;
     let dy = 0; if (kind === 'dunk') dy = clamp(this.prog) * 16;
     if (kind === 'dunk') { const k = FLAVORS[r.b][1]; ell(c, g.cx, g.cy + 34, 104, 62, '#c3dfeb'); ell(c, g.cx, g.cy + 28, 98, 56, mix(k, '#3a0d1c', 0.12)); ell(c, g.cx, g.cy + 24, 92, 51, k); }
-    c.save(); c.translate(g.cx + (kind === 'pick' ? 0 : sh), g.cy + dy); c.scale(1 + squish * 0.09, 1 - squish * 0.09); food(c, r, p, 0, 0, g.s); c.restore();
-    if (kind === 'dunk') { c.save(); c.beginPath(); c.rect(0, g.cy + 62 - this.prog * 14, 390, 60); c.clip(); ell(c, g.cx, g.cy + 24, 92, 51, FLAVORS[r.b][1]); c.restore(); }
+    c.save(); c.translate(g.cx + (kind === 'pick' ? 0 : sh), g.cy + dy); c.scale(1 + squish * 0.09, 1 - squish * 0.09); food(c, r, p, 0, 0, g.s * (kind === 'dunk' ? 0.74 : 1)); c.restore();
+    if (kind === 'dunk') { c.beginPath(); c.ellipse(g.cx, g.cy + 24, 92, 51, 0, 0, Math.PI); c.ellipse(g.cx, g.cy + 24, 92, 51 * (0.8 - 0.62 * clamp(this.prog)), 0, Math.PI, 0, true); c.closePath(); c.fillStyle = FLAVORS[r.b][1]; c.fill(); }
     if (kind === 'pick') {
       for (const j of this.jars()) {
         const right = j.k === this.key, glow = right && (env.teach || t > 3.2 || this.miss), sx = j.k === this.bad ? sh : 0, hop = glow && !this.won ? Math.abs(Math.sin(t * 5)) * 5 : 0;
@@ -164,7 +164,7 @@ export class Step {
     const g = this.env.G, t = this.t % 1.5 / 1.5, k = this.kind; let x = g.cx, y = g.cy, press = true;
     if (CIRCLES.includes(k)) { x += Math.cos(t * TAU) * 52; y += Math.sin(t * TAU) * 46; }
     else if (k === 'roll') y += Math.sin(t * TAU) * 58; else if (RUBS.includes(k)) x += Math.sin(t * TAU) * 70;
-    else if (k === 'lattice') y += lerp(-60, 60, t); else if (k === 'fold') x += lerp(-70, 70, t); else if (k === 'score') { x += lerp(-40, 40, t); y += lerp(40, -40, t); }
+    else if (k === 'lattice') { if (this.n < 2) y += lerp(-60, 60, t); else x += lerp(-60, 60, t); } else if (k === 'fold') x += lerp(-70, 70, t); else if (k === 'score') { x += lerp(-40, 40, t); y += lerp(40, -40, t); }
     else if (HOLDS.includes(k)) y += 20; else return;
     c.globalAlpha = 0.95; ell(c, x + 6, y + 21, 15.5, 27.5, INK, -0.3); ell(c, x, y, 11.5, 11.5, INK); ell(c, x + 6, y + 20, 13, 25, '#fff', -0.3); ell(c, x, y, press ? 17 : 13, press ? 17 : 13, 'rgba(255,111,145,.45)'); ell(c, x, y, 9, 9, '#fff'); c.globalAlpha = 1;
   }

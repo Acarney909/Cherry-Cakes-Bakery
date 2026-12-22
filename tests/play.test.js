@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), assert = require('assert');
 const URL = process.env.URL || 'http://localhost:8123/';
 (async () => {
-  const b = await chromium.launch(), errs = [], open = async (vp = { width: 390, height: 780 }) => { const x = await b.newContext({ viewport: vp, hasTouch: true }), p = await x.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForFunction(() => window.CCB && document.querySelector('.card, .dock')); return p; };
+  const b = await chromium.launch(), errs = [], open = async (vp = { width: 390, height: 780 }) => { const x = await b.newContext({ viewport: vp, hasTouch: true }), p = await x.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForFunction(() => window.CCB && document.querySelector('.card, .dock')); return p; };
   const every = async () => {
     const p = await open(), r = await p.evaluate(async () => {
       const { Bot } = await import('/tests/bot.js'), { RECIPES } = await import('/js/recipes.js'), { Play } = await import('/js/play.js'), S = CCB.S, bad = []; S.lvl = 50; S.day = 5;
@@ -31,6 +31,23 @@ const URL = process.env.URL || 'http://localhost:8123/';
       for (const lvl of [4, 12, 30]) { CCB.S.lvl = lvl; const p = new Play(CCB.view, { mode: 'rush', look: '', onOver() {}, onPause() {} }), bot = new Bot(p, { skill: 0.8, react: 0.35 }); let n = 0; while (!p.shift.over && n++ < 30 * 1500) bot.tick(1 / 30); out.push([lvl, p.shift.over, p.shift.stat.served, Math.round(p.shift.t) + 's']); } return out; });
     console.log('endless rush (level, ended, served, time):', JSON.stringify(r)); assert(r.every(x => x[1]));
   };
-  const want = process.argv[2]; const jobs = { every, saves, rush, sharp: () => career(0.9, 0.28, 'lively'), casual: () => career(0.7, 0.5, 'lively'), frenzy: () => career(0.9, 0.28, 'frenzy') };
+  const fixes = async () => {
+    const p = await open(), reload = async () => { await p.reload(); await p.waitForFunction(() => window.CCB && document.querySelector('.card, .dock')); };
+    // interrupted shift is paid out once
+    await p.evaluate(() => { CCB.S.coins = 40; CCB.S.seen.hello = 1; CCB.S.dates = Object.fromEntries(['xmas', 'ny', 'val', 'july4', 'hall', 'thanks', 'mom'].map(k => [k, new Date().getFullYear()])); CCB.go('day'); CCB.play.shift.stat.coins = 500; });
+    await reload(); assert.strictEqual(await p.evaluate(() => CCB.S.coins), 540); await reload(); assert.strictEqual(await p.evaluate(() => CCB.S.coins), 540);
+    // love notes: whole, one per day, and a new batch still arrives one at a time
+    const n = await p.evaluate(async () => { const st = await import('/js/store.js'); const S = st.S; S.personal = st.cleanPersonal({ notes: ['a'.repeat(1500), 'two'] }); S.read.push(st.mark(S.personal.notes[0])); S.personal = st.cleanPersonal({ notes: ['new', 'a'.repeat(1500)] }); return [S.personal.notes[1].length, st.found().length, st.nextNote()]; }); assert.deepStrictEqual(n, [1500, 1, 'new']);
+    // hearts stay with the right person; leap day; two dates at once
+    const f = await p.evaluate(async () => { const st = await import('/js/store.js'); let q = st.cleanPersonal({ people: [{ name: 'A' }, { name: 'B' }], dates: [{ md: '02-29', label: 'Leap' }, { md: '06-01', label: 'X' }, { md: '06-01', label: 'Y' }] }); const b = q.people[1].id; q.people.shift(); q = st.cleanPersonal(q); st.S.personal = q; return [q.people[0].id === b, st.occasion('2027-02-28').name, st.occasion('2028-02-28'), st.occasion('2027-06-01').name]; }); assert.deepStrictEqual(f, [true, 'Leap', null, 'X & Y']);
+    // the setup form survives being closed half way
+    await p.evaluate(async () => { const st = await import('/js/store.js'); st.S.personal = null; (await import('/js/ui.js')).setup(CCB.go); }); await p.fill('#s-her', 'Sample'); await p.fill('#s-notes', 'first\n\nsecond'); await p.locator('[data-a]').first().click(); await p.fill('#f0-name', '<b>Rex'); await reload(); await p.evaluate(async () => (await import('/js/ui.js')).setup(CCB.go));
+    assert.deepStrictEqual(await p.evaluate(() => [document.querySelector('#s-her').value, document.querySelector('#f0-name').value]), ['Sample', '<b>Rex']); await p.click('[data-s]'); assert.strictEqual(await p.evaluate(() => CCB.S.personal.people[0].name + CCB.S.personal.notes.length), '<b>Rex2');
+    // a second finger on an oven leaves the pour alone
+    const g = await p.evaluate(async () => { const { RECIPES } = await import('/js/recipes.js'); CCB.go('day'); const P = CCB.play, s = P.shift; s.arrive(); const it = s.item(RECIPES[0], s.guests[0]); it.step = 1; s.guests[0].items[0] = it; s.choose(it); const cv = document.getElementById('game'), r = cv.getBoundingClientRect(), ev = (t, id, x, y) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: r.left + x * CCB.view.k, clientY: r.top + y * CCB.view.k, bubbles: true, cancelable: true })); ev('pointerdown', 1, 195, P.G.cy); it.cur.update(0.4); ev('pointerdown', 2, 100, P.L.rail + 30); const held = it.cur.hold && !it.cur.done; ev('pointerup', 1, 195, P.G.cy); return [held, it.cur.done]; }); assert.deepStrictEqual(g, [true, true]);
+    // opens with no connection once installed
+    await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await reload(); await p.context().setOffline(true); await reload(); assert(await p.evaluate(() => document.fonts.check('20px "Lilita One"'))); console.log('fixes and offline ok');
+  };
+  const want = process.argv[2]; const jobs = { every, saves, fixes, rush, sharp: () => career(0.9, 0.28, 'lively'), casual: () => career(0.7, 0.5, 'lively'), frenzy: () => career(0.9, 0.28, 'frenzy') };
   try { await Promise.all((want ? [want] : Object.keys(jobs)).map(k => jobs[k]())); assert.deepStrictEqual(errs, []); console.log('\nall good'); } catch (e) { console.error('FAILED', e.message, errs); process.exitCode = 1; } finally { await b.close(); }
 })();

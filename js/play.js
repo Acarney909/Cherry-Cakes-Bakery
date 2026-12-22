@@ -13,7 +13,7 @@ const W = 390;
 export class Play {
   constructor(view, opts) {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false;
-    this.shift = new Shift({ ...opts, emit: (e, a, b) => this.on(e, a, b) }); this.drift = new Drift(opts.look, 14); this.layout();
+    this.shift = new Shift({ ...opts, emit: (e, a, b) => this.on(e, a, b) }); this.drift = new Drift(opts.look, 14); this.layout(); setRush(false);
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.42, 286, 372), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.bh = bh;
@@ -36,7 +36,8 @@ export class Play {
     const s = this.shift; if (this.paused || s.over) return;
     if (y < this.L.top && x > W - 58) return this.opts.onPause();
     if (y >= this.L.bench) { s.bench?.cur?.down(x, y); return; }
-    if (y >= this.L.rail - 6) { let b = null, d = 60; s.ovens.forEach((it, i) => { const q = Math.abs(this.ovenX(i).x - x); if (it && q < d) { d = q; b = it; } }); if (b) s.choose(b); return; }
+    const under = i => Math.abs(this.ovenX(i).x - x) <= this.ovenX(i).w / 2 + 3, ready = it => it && it.bakeT >= it.bakeDur;
+    if (y >= this.L.rail - 22) { const it = s.ovens.find((q, i) => q && under(i) && (y >= this.L.rail - 6 || ready(q))); if (it) return s.choose(it); if (y >= this.L.rail - 6) return; }
     let best = null, bd = 1e9; for (const g of s.guests) if (g.state === 'wait' || g.state === 'come') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
     if (!best) { const g = s.guests.find(q => q.state !== 'leave' && Math.abs(this.slotX(q.slot) - x) < W / s.slots / 2); if (g) best = g.items.find(i => i.status === 'oven' && i.bakeT >= i.bakeDur) || g.items.find(i => i.status === 'wait'); }
     if (best) { if (best.status === 'wait') sfx('tap'); s.choose(best); }
@@ -57,7 +58,7 @@ export class Play {
     if (e === 'arrive') sfx('bell');
     if (e === 'order' && a.isNew && S.day > 1) this.word('New face!', this.slotX(a.slot), this.L.counter - this.ph - 4, '#8f6cc0', 17);
     if (e === 'score') {
-      const x = a.status === 'bench' ? G.cx : a.slot != null ? this.ovenX(a.slot).x : G.cx, y = a.status === 'bench' ? G.top + 20 : this.L.rail - 12;
+      const x = a.status === 'bench' ? G.cx : a.slot != null ? this.ovenX(a.slot).x : G.cx, y = a.status === 'bench' ? G.top + 50 : this.L.rail - 12;
       if (b >= 0.95) { sfx('perfect', Math.min(9, s.combo - 1)); this.word('Perfect!', x, y, '#e0405b', 30); this.burst(x, y + 26, ['#ffd23e', '#ff6f91', '#fff'], 12, 150); this.comboPop = 1; if (s.combo && s.combo % 10 === 0) { this.word(s.combo + ' in a row!', 195, G.cy, '#f39a2b', 38); this.burst(195, G.cy, RAINBOW, 40, 260); sfx('star', 2); } }
       else if (b >= 0.7) { sfx('good'); this.word('Great', x, y, '#34a39a', 25); } else if (b >= 0.5) { sfx('good'); this.word('Good', x, y, '#4b83c4', 22); } else { sfx('oops'); this.word('Oops', x, y, '#7a6470', 22); }
     }
@@ -122,7 +123,7 @@ export class Play {
   workbench(c, t) {
     const L = this.L, s = this.shift, { H } = this.view, G = s.bench?.cur && s.bench.cur.kind !== 'pick' ? this.G2 : this.G; c.fillStyle = '#ffc9d3'; c.fillRect(0, L.bench - 1, W, H - L.bench + 1); c.fillStyle = '#ffd9e0'; for (let x = 0; x < W; x += 60) c.fillRect(x, L.bench, 30, H - L.bench); c.fillStyle = '#fff'; c.fillRect(0, L.bench - 1, W, 5);
     const it = s.bench;
-    if (!it) { const any = s.guests.some(g => g.state === 'wait' && g.items.some(i => i.status === 'wait')); ell(c, 195, G.cy + 8, 96, 74, '#ffe9ed'); text(c, any ? 'Tap an order' : s.ovens.some(Boolean) ? 'Watch the ovens' : 'Here they come', 195, G.cy - 4, 25, INK, { font: DISPLAY }); text(c, any ? 'Pick any cake from the bubbles' : s.ovens.some(Boolean) ? 'Tap a bake when it says Ready' : 'Apron on!', 195, G.cy + 24, 15, '#8a4a5a', { weight: 700 }); if (any) { const y = L.bench + 26 - Math.abs(Math.sin(t * 5)) * 8; c.beginPath(); c.moveTo(195, y - 12); c.lineTo(209, y + 5); c.lineTo(181, y + 5); c.closePath(); c.fillStyle = '#e0405b'; c.fill(); } return; }
+    if (!it) { const any = s.guests.some(g => g.state === 'wait' && g.items.some(i => i.status === 'wait')); rr(c, 52, G.cy - 38, 286, 90, 28, '#ffe9ed'); text(c, any ? 'Tap an order' : s.ovens.some(Boolean) ? 'Watch the ovens' : 'Here they come', 195, G.cy - 4, 25, INK, { font: DISPLAY }); text(c, any ? 'Pick any treat from the bubbles' : s.ovens.some(Boolean) ? 'Tap a bake when it says Ready' : 'Apron on!', 195, G.cy + 24, 15, '#8a4a5a', { weight: 700 }); if (any) { const y = L.bench + 26 - Math.abs(Math.sin(t * 5)) * 8; c.beginPath(); c.moveTo(195, y - 12); c.lineTo(209, y + 5); c.lineTo(181, y + 5); c.closePath(); c.fillStyle = '#e0405b'; c.fill(); } return; }
     const steps = CATS[it.r.cat].steps; rr(c, 8, L.bench + 9, 44, 44, 13, '#fff'); c.drawImage(icon(it.r, 52), 10, L.bench + 11, 40, 40);
     text(c, it.r.name, 60, L.bench + 21, 18, INK, { font: DISPLAY, align: 'left', max: W - 72 - steps.length * 13 }); if (it.cur) text(c, it.cur.words, 60, L.bench + 41, 15, '#a32442', { align: 'left', weight: 800, max: 300 });
     steps.forEach((q, i) => { const x = W - 16 - (steps.length - 1 - i) * 13, v = it.scores[i]; ell(c, x, L.bench + 20, 5, 5, i < it.step ? (v >= 0.95 ? '#f39a2b' : v >= 0.5 ? '#6cbf62' : '#b9a0a7') : i === it.step ? '#e0405b' : '#fff'); });
@@ -131,7 +132,7 @@ export class Play {
   effects(c, dt) {
     for (let i = this.fx.length - 1; i >= 0; i--) { const p = this.fx[i]; p.t += dt; if (p.t > p.l) { this.fx.splice(i, 1); continue; } p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const q = 1 - p.t / p.l; ell(c, p.x, p.y, p.r * q, p.r * q, p.k); }
     for (let i = this.fly.length - 1; i >= 0; i--) { const f = this.fly[i]; f.t += dt; if (f.t < 0) continue; const v = clamp(f.t / (f.coin ? 0.5 : 0.34)), e = v * v * (3 - 2 * v), x = lerp(f.x, f.tx, e), y = lerp(f.y, f.ty, e) - Math.sin(v * Math.PI) * 40; if (f.coin) coin(c, x, y, 8); else food(c, f.r, f.p, x, y, lerp(this.G.s, 0.45, e)); if (v >= 1) { this.fly.splice(i, 1); if (f.coin) this.bump = 1; else this.burst(f.tx, f.ty, ['#ffd23e', '#fff'], 8); } }
-    for (let i = this.words.length - 1; i >= 0; i--) { const w = this.words[i]; w.t += dt; if (w.t > 0.95) { this.words.splice(i, 1); continue; } const q = w.t < 0.14 ? ease(w.t / 0.14) * 1.12 : 1; c.globalAlpha = clamp((0.95 - w.t) / 0.3); c.save(); c.font = `400 ${w.size}px ${DISPLAY}`; const hw = Math.min(180, c.measureText(w.s).width / 2 + 6); c.translate(clamp(w.x, hw, W - hw), w.y - w.t * 26); c.scale(q, q); text(c, w.s, 0, 0, w.size, w.k, { font: DISPLAY, stroke: '#fff', sw: 7, max: 370 }); c.restore(); c.globalAlpha = 1; }
-    if (this.banner) { const b = this.banner; b.t += dt; if (b.t > 1.7) this.banner = null; else { const v = b.t < 0.3 ? ease(b.t / 0.3) : b.t > 1.4 ? 1 - (b.t - 1.4) / 0.3 : 1, y = this.L.top + 72; c.save(); c.globalAlpha = v; c.translate(195, y); c.rotate(-0.03); rr(c, -210, -27, 420, 54, 0, '#e0405b'); c.fillStyle = '#ffd23e'; c.fillRect(-210, -27, 420, 4); c.fillRect(-210, 23, 420, 4); text(c, b.s, lerp(-90, 0, v), 1, 33, '#fff', { font: DISPLAY }); c.restore(); } }
+    for (let i = this.words.length - 1; i >= 0; i--) { const w = this.words[i]; w.t += dt; if (w.t > 0.95) { this.words.splice(i, 1); continue; } const q = w.t < 0.14 ? ease(w.t / 0.14) * 1.12 : 1; c.globalAlpha = clamp((0.95 - w.t) / 0.3); c.save(); c.font = `400 ${w.size}px ${DISPLAY}`; const hw = Math.min(180, c.measureText(w.s).width / 2 + 6); c.translate(clamp(w.x, hw, W - hw), w.y - w.t * 14); c.scale(q, q); text(c, w.s, 0, 0, w.size, w.k, { font: DISPLAY, stroke: '#fff', sw: 7, max: 370 }); c.restore(); c.globalAlpha = 1; }
+    if (this.banner) { const b = this.banner; b.t += dt; if (b.t > 1.7) this.banner = null; else { const v = b.t < 0.3 ? ease(b.t / 0.3) : b.t > 1.4 ? 1 - (b.t - 1.4) / 0.3 : 1, y = this.L.counter - 34; c.save(); c.globalAlpha = v; c.translate(195, y); c.rotate(-0.03); rr(c, -210, -27, 420, 54, 0, '#e0405b'); c.fillStyle = '#ffd23e'; c.fillRect(-210, -27, 420, 4); c.fillRect(-210, 23, 420, 4); text(c, b.s, lerp(-90, 0, v), 1, 33, '#fff', { font: DISPLAY }); c.restore(); } }
   }
 }

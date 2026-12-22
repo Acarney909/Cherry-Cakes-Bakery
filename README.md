@@ -44,6 +44,6 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/store.js` | Saves, levels, shop prices, holidays |
 | `js/audio.js` | Music and sound |
 
-When adding or renaming a file, update the list in `sw.js` and bump its cache name.
+After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
 
 Fonts: Lilita One and Nunito, both under the SIL Open Font License (see `fonts/`).
