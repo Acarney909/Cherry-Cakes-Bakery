@@ -57,7 +57,7 @@ function start(mode) {
 // the scenery flips over, and there is the marquee
 function enter(mode, tier) {
   ui.clear(); wake(); flushPeople(); const make = () => { play = new Contest(view, { mode, tier, look: look(), onPause: pause, onTip, onDone: mode === 'contest' ? judged : c => { c.freeze(); ui.nameIt(c.dish, ok => { c.thaw(); if (ok) go('leave', 1); }); } }); play.meLook = ui.me(); };
-  if (S.set.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return make(); cv.classList.remove('flip'); void cv.offsetWidth; cv.classList.add('flip'); play = null; setTimeout(make, 400); setTimeout(() => cv.classList.remove('flip'), 820);
+  if (S.set.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return make(); cv.classList.remove('flip'); void cv.offsetWidth; cv.classList.add('flip'); if (play) play.paused = play.over = true; setTimeout(make, 400); setTimeout(() => cv.classList.remove('flip'), 820);
 }
 function judged(c) {
   if (play !== c) return; const res = c.results(), T = c.T, first = res[0].you, r = (S.contest[T.id] ||= {}), prize = first && !r.won ? { coins: T.coins, xp: T.xp } : null, mine = res.find(q => q.you).total; r.best = Math.max(r.best || 0, mine);

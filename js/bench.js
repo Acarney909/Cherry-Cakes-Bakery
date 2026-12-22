@@ -76,7 +76,7 @@ export class Bench {
   local(d, x, y) { const g = this.G, { z, dy } = zoomOf(d.cat, d.p), ck = d.cat === 'cookie' && d.p.baked ? cookieSize(d.p.scoops || 4) : 1, u = (x - g.cx) / g.s, v = (y - g.cy) / g.s; if (ck !== 1) return [u / ck, v / ck]; return z < 1 ? [u / z, (v - 44 - dy) / z + 44] : [u, v]; }
   put(x, y) {
     const d = this.dish, [u, v] = this.local(d, x, y), top = topY(d.cat, d.p.lay?.length || 0) - 12; this.sx = x; this.sy = y; if (d.p.put.length >= 60) return;
-    if (Math.abs(u) > 56 || v < top - 6 || v > 48) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
+    const xs = d.cat === 'layer' && d.p.lay?.length ? d.p.lay.map(q => q.x) : [0]; if (u < Math.min(...xs) - 56 || u > Math.max(...xs) + 56 || v < top - 6 || v > 48) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
     d.p.put.push({ k: this.key, x: u, y: clamp(v, top, 40) }); this.env.sfx('plop'); this.env.squish(0.5); this.env.burst(x, y, this.color(), 4, 70);
   }
   move(x, y) {
@@ -102,7 +102,7 @@ export class Bench {
     if (!this.hold) return; this.hold = false; this.trail = [];
     if (this.where === 'shelf') { if (!this.moved) { const m = this.maxScroll(), dir = this.sx > 364 && this.scroll < m - 4 ? 1 : this.sx < 26 && this.scroll > 4 ? -1 : 0; if (dir) { this.glide = dir * 900; this.env.sfx('tap'); return; } const i = this.list.findIndex((_, j) => Math.abs(this.itemX(j) - this.sx) < this.cell() / 2); if (i >= 0) this.choose(this.list[i]); } return; }
     const d = this.dish, k = this.cur?.kind; if (!d) return;
-    if ((k === 'pour' || k === 'dunk') && this.poured > 0.05) { const f = k === 'pour' ? d.fill : d.dunk, key = k; if (!d.done1[key] && f > 0.3) { d.done1[key] = 1; const q = pourScore(f, this.env.tol()); if (k === 'dunk') d.skill.push(q); this.env.score(q); if (k === 'dunk' && f > 0.6) this.later = [0.25, 't', d]; if (k === 'pour' && d.cat === 'pie') this.later = [0.3, this.env.tabs ? 't' : 'lat', d]; if (k === 'pour' && d.cat === 'drink' && f > 0.6) this.later = [0.3, 'b', d]; } }
+    if ((k === 'pour' || k === 'dunk') && this.poured > 0.05) { const f = k === 'pour' ? d.fill : d.dunk, key = k; if (!d.done1[key] && f > 0.3) { d.done1[key] = 1; const q = pourScore(f, this.env.tol()); if (k === 'dunk') d.skill.push(q); this.env.score(q); if (k === 'dunk' && f > 0.6) this.later = [0.25, 't', d]; } if (k === 'pour' && f > 0.7 && ['pie', 'drink'].includes(d.cat)) this.later = [0.3, d.cat === 'drink' ? 'b' : this.env.tabs ? 't' : 'lat', d]; }
     this.poured = 0; if (RUBS.includes(k) || CIRCLES.includes(k)) this.lifts++;
   }
   choose(k) {
@@ -111,7 +111,7 @@ export class Bench {
       if (!(d.p.rolled >= 1)) return this.env.word(d.cat === 'bread' ? 'Knead it first' : 'Roll it flat first', this.G.cx, this.G.cy - 50, '#7a6470', 19);
       d.r.shape = k; if (d.cat === 'pastry') d.p.cuts = 2; else this.later = [0.2, 'score', d]; this.key = k; this.env.sfx('swish'); this.env.squish(); return;
     }
-    this.key = k; (this.keys ||= {})[this.tab] = k; this.begin();
+    if (T.kind === 'fill') this.later = null; this.key = k; (this.keys ||= {})[this.tab] = k; this.begin();
   }
   update(dt) {
     this.t += dt; this.idle += dt; this.cool = Math.max(0, (this.cool || 0) - dt); this.sync(); const d = this.dish, T = this.cur;

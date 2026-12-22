@@ -81,8 +81,8 @@ export class Shift {
     const waiting = this.guests.filter(g => g.state !== 'leave');
     if (this.t < this.dur) {
       this.nextIn -= dt; if (!waiting.length) this.nextIn = Math.min(this.nextIn, 0.35);
-      if (this.nextIn <= 0 && !this.asking && waiting.length < this.slots) { this.arrive(); this.nextIn = this.gap(); }
       const j = this.asking ? -1 : this.todo.findIndex(q => this.t >= q[1]); if (j >= 0) this.happen(j);
+      if (this.nextIn <= 0 && !this.asking && this.guests.filter(g => g.state !== 'leave').length < this.slots) { this.arrive(); this.nextIn = this.gap(); }
     } else if (!this.closing) { this.closing = true; this.emit('closing'); }
     const panic = this.fires.some(Boolean) ? 1.7 : 1;
     for (const g of [...this.guests]) {
