@@ -3,6 +3,8 @@ import * as st from './store.js';
 import { S, save } from './store.js';
 import * as ui from './ui.js';
 import { Play } from './play.js';
+import { Contest } from './contest.js';
+import { tip, coaching } from './coach.js';
 import { GUESTS } from './people.js';
 import { facade, halfDoor, Drift, sky } from './scene.js';
 import { person, flushPeople } from './art-people.js';
@@ -34,26 +36,39 @@ function frame(now) {
 }
 
 // If the phone closes the app mid-shift, what was earned so far is paid out next time.
-function hold() { if (play && !play.banked) { const { coins, by, served, perfect, bestCombo } = play.shift.stat; S.pending = { mode: play.shift.mode, coins, by, served, perfect, bestCombo }; } save(); }
+function hold() { if (play?.shift && !play.banked) { const { coins, by, served, perfect, bestCombo } = play.shift.stat; S.pending = { mode: play.shift.mode, coins, by, served, perfect, bestCombo }; } save(); }
 function bank() { const q = S.pending; if (!q) return; S.pending = null; if (q.coins > 0) { S.coins += q.coins; st.addXp(q.by || { bake: q.xp }); S.total.served += q.served; S.total.perfect += q.perfect; S.total.coins += q.coins; S.total.combo = Math.max(S.total.combo, q.bestCombo); if (q.mode === 'rush') S.best = Math.max(S.best, q.served); ui.toast(`Your last ${q.coins} coins are safe in the till`); } save(); }
 
 function over(shift, quit) {
   setTune('home'); if (play) play.banked = true; S.pending = null;
-  const s = shift.stat, day = shift.mode === 'day', goal = shift.plan.goal, goalHit = day && !quit && s[goal.id] >= goal.n, q = s.items ? s.quality / s.items : 0, all = s.served + s.lost;
-  const stars3 = !day || !s.served ? 0 : 1 + (s.served / all >= 0.8 && q >= 0.72 ? 1 : 0) + (s.served / all >= 0.95 && q >= 0.88 ? 1 : 0);
-  S.coins += s.coins + (goalHit ? goal.pay : 0); const ups = st.addXp({ ...s.by, goal: goalHit ? 15 : 0, stars: stars3 * 8 });
-  S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += s.coins;
+  const s = shift.stat, day = shift.mode === 'day', failed = shift.failed, goals = shift.plan.goals, met = quit || failed ? goals.map(() => false) : shift.met, q = s.items ? s.quality / s.items : 0, all = s.served + s.lost + s.sentBack;
+  const stars3 = !day || quit || failed || !s.served ? 0 : 1 + (s.served / all >= 0.8 && q >= 0.75 ? 1 : 0) + (s.served / all >= 0.95 && q >= 0.88 ? 1 : 0), won = met.filter(Boolean).length, bonus = goals.length && won === goals.length ? 15 + S.lvl * 3 : 0;
+  const total = (failed && s.coins > 0 ? Math.round(s.coins / 2) : s.coins) + goals.reduce((n, g, i) => n + (met[i] ? g.pay : 0), 0) + bonus; S.coins = Math.max(0, S.coins + total); const ups = st.addXp({ ...s.by, goal: won * 15, stars: stars3 * 8 });
+  S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += Math.max(0, total);
   const record = !day && s.served > S.best; if (record) S.best = s.served;
-  let note = null; if (day && !quit) { S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); }
-  save(); ui.summary({ stat: s, mode: shift.mode, stars3, goalHit, goal, ups, note, record }, go);
+  let note = null; if (day && !quit && !failed) { S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); }
+  save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit }, go);
 }
+const onTip = (id, spot, done) => tip(id, spot, done);
 function start(mode) {
   ui.clear(); wake(); flushPeople();
-  play = new Play(view, { mode, look: look(), tips: occ ? 2 : 1, onPause: pause, onOver: sh => over(sh) });
+  play = new Play(view, { mode, look: look(), tips: occ ? 2 : 1, onPause: pause, onOver: sh => over(sh), onTip, onOffer: (o, cb) => tip('cater', null, () => ui.offer(o, cb)) });
 }
-function pause() { if (!play || play.paused || play.shift.over) return; play.paused = true; play.up(); ui.pause(go, () => { wake(); play.paused = false; }); }
+// the scenery flips over, and there is the marquee
+function enter(mode, tier) {
+  ui.clear(); wake(); flushPeople(); const make = () => { play = new Contest(view, { mode, tier, look: look(), onPause: pause, onTip, onDone: mode === 'contest' ? judged : c => { c.freeze(); ui.nameIt(c.dish, ok => { c.thaw(); if (ok) go('leave', 1); }); } }); play.meLook = ui.me(); };
+  if (S.set.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return make(); cv.classList.remove('flip'); void cv.offsetWidth; cv.classList.add('flip'); play = null; setTimeout(make, 400); setTimeout(() => cv.classList.remove('flip'), 820);
+}
+function judged(c) {
+  if (play !== c) return; const res = c.results(), T = c.T, first = res[0].you, r = (S.contest[T.i] ||= {}), prize = first && !r.won ? { coins: T.coins, xp: T.xp } : null, mine = res.find(q => q.you).total; r.best = Math.max(r.best || 0, mine);
+  let ups = []; if (prize) { r.won = 1; S.coins += T.coins; S.total.coins += T.coins; ups = st.addXp({ contest: T.xp }); } save(); c.paused = true; ui.verdict(res, T, prize, (to, a) => (ups.length ? ui.levels(ups, () => go(to, a)) : go(to, a)));
+}
+function pause() { if (!play || play.paused || play.over || play.shift?.over || coaching() || document.querySelector('#ui .veil')) return; play.paused = true; play.up(); ui.pause(go, () => { wake(); play.paused = false; }, play.shift ? '' : play.mode); }
 let homeKey = ''; const dayKey = () => st.today() + sky();
-export function go(where) {
+export function go(where, arg) {
+  if (where === 'contest' || where === 'test') return enter(where, arg);
+  if (where === 'retry') { go('home'); return ui.intro(go); }
+  if (where === 'leave') { const back = arg || play?.mode === 'test'; setTune('home'); go('home'); if (back) ui.book(go, 'mine'); return; }
   if (where === 'home') {
     const o = st.occasion(), changed = o?.id !== occ?.id; if (changed) { occ = o; drift = null; }
     play = null; front = null; homeKey = dayKey(); ui.home(go); if (changed && S.seen.hello) celebrate();
@@ -61,16 +76,16 @@ export function go(where) {
   if (where === 'arrive') { occ = st.occasion(); drift = null; arrive(); }
   if (where === 'intro') ui.intro(go);
   if (where === 'day' || where === 'rush') start(where);
-  if (where === 'quit') { play.shift.over = true; over(play.shift, true); }
+  if (where === 'quit') { const sh = play.shift; sh.over = true; over(sh, true); }
   if (where === 'redraw') { occ = st.occasion(); front = drift = null; }
 }
 
 // fingers: one at a time, in game units
 let finger = null; const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / view.k, (e.clientY - r.top) / view.k]; };
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); wake(); const cur = play?.shift.bench?.cur;
+  e.preventDefault(); wake(); 
   // a second finger may tap an oven or an order without disturbing a pour or a swirl
-  if (finger !== null && cur?.hold && !cur.done && ['pour', 'dunk', 'swirl', 'stir', 'spread', 'knead', 'roll', 'drizzle'].includes(cur.kind)) { const [x, y] = at(e); if (y < play.L.bench) play.down(x, y); return; }
+  if (finger !== null && play?.busy) { const [x, y] = at(e); if (y < play.L.bench) play.down(x, y); return; }
   if (finger !== null && play) play.up(); finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* pointer already gone */ } play?.down(...at(e));
 });
 cv.addEventListener('pointermove', e => { if (e.pointerId !== finger || !play) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) play.move(...at(q)); });

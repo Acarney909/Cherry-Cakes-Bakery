@@ -1,24 +1,33 @@
 // A pretend player. It uses the same down/move/up calls as a finger, with human-like delays, and time runs as fast as the computer allows.
-// skill 0..1 sets how often it is precise. Loaded into the page by play.test.js.
+// skill 0..1 sets how often it is precise and how rarely it grabs the wrong jar. Loaded into the page by play.test.js.
+import { plan, judge } from '/js/kitchen.js';
 export class Bot {
-  constructor(play, { skill = 0.8, react = 0.32 } = {}) { this.p = play; this.skill = skill; this.react = react; this.wait = 0.5; this.q = []; this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 8; this.c = this.cv.getContext('2d'); }
+  constructor(play, { skill = 0.8, react = 0.32 } = {}) { this.p = play; this.skill = skill; this.react = react; this.wait = 0.5; this.q = []; this.of = new Map(); this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 8; this.c = this.cv.getContext('2d'); }
+  tap(x, y) { this.p.down(x, y); this.p.up(); }
   tick(dt) {
-    const { p } = this, s = p.shift; p.frame(this.c, dt); this.wait -= dt; if (this.wait > 0) return;
+    const { p } = this, s = p.shift, B = p.bench, G = p.G, L = p.L; p.frame(this.c, dt); this.wait -= dt; if (this.wait > 0 || s.over) return;
     if (this.q.length) { const [d, f] = this.q.shift(); this.wait = d; f(); return; }
-    const r = () => this.react * (0.7 + Math.random() * 0.6);
-    let G = p.G;
-    const hot = s.ovens.find(i => i && i.bakeT >= i.bakeDur); if (hot && (!s.bench?.cur?.hold)) { this.wait = r(); const o = p.ovenX(s.ovens.indexOf(hot)); p.down(o.x, p.L.rail + 40); p.up(); return; }
-    if (!s.bench) { const g = s.guests.filter(g => g.state === 'wait' && g.items.some(i => i.status === 'wait')).sort((a, b) => a.pat * a.max - b.pat * b.max)[0]; if (!g) return; const it = g.items.find(i => i.status === 'wait'), b = p.bubbles(g).list.find(z => z.it === it); this.wait = r(); p.down(b.x, b.y); p.up(); return; }
-    const c = s.bench.cur; if (c) G = c.env.G; if (!c || c.done || c.won) return; const good = Math.random() < this.skill, k = c.kind; this.wait = r() * 0.6;
-    const path = (pts, time) => { this.q.push([0.02, () => p.down(...pts[0])]); pts.slice(1).forEach(q => this.q.push([time / pts.length, () => p.move(...q)])); this.q.push([0.03, () => p.up()]); };
-    if (k === 'pick') { const j = c.jars().find(j => (good || c.miss ? j.k === c.key : j.k !== c.key)) || c.jars()[0]; this.wait = r(); p.down(j.x, j.y); p.up(); }
-    else if (k === 'pour' || k === 'dunk') { const target = 0.86 + (good ? (Math.random() - 0.5) * 0.1 : (Math.random() < 0.5 ? -0.2 : 0.18)); this.q.push([target / (k === 'pour' ? 0.82 : 1.05) - 0.02, () => p.down(G.cx, G.cy)], [0.03, () => p.up()]); }
-    else if (['scoop', 'pipe', 'place'].includes(k)) { const [x, y] = c.spot(c.n), o = good ? 0 : 60; this.wait = 0.2; p.down(x + o, y); p.up(); }
-    else if (k === 'sprinkle') { this.wait = 0.17; p.down(G.cx, G.cy); p.up(); }
-    else if (k === 'stamp' || k === 'stack') { if (Math.abs(c.sway()) < (good ? 0.2 : 0.6)) { p.down(G.cx, G.cy); p.up(); this.wait = 0.25; } else this.wait = 0; }
-    else if (k === 'swirl' || k === 'stir') path(Array.from({ length: 49 }, (_, i) => [G.cx + Math.cos(i / 8 * 2 * Math.PI / 2) * 50, G.cy + Math.sin(i / 8 * 2 * Math.PI / 2) * 50]), 1.5);
-    else if (k === 'roll') path(Array.from({ length: 13 }, (_, i) => [G.cx, G.cy + (i % 2 ? 50 : -50)]), 1.2);
-    else if (['spread', 'knead', 'drizzle'].includes(k)) path(Array.from({ length: 13 }, (_, i) => [G.cx + (i % 2 ? 60 : -60), G.cy + i]), 1.2);
-    else { const v = k === 'lattice' && c.n < 2; path(v ? [[G.cx, G.cy - 45], [G.cx, G.cy], [G.cx, G.cy + 45]] : [[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18); }
+    const r = () => this.react * (0.7 + Math.random() * 0.6), live = it => it && !it.done && it.guest.state === 'wait', o = i => p.ovenX(i).x, good = Math.random() < this.skill;
+    const fire = s.fires.findIndex(Boolean); if (fire >= 0) { this.wait = this.react * 0.45; return this.tap(o(fire), L.rail + 40); } if (s.dark) { this.wait = this.react * 0.6; return this.tap(...p.fuseAt); }
+    const hot = s.ovens.findIndex(d => d && d.oven.t >= d.oven.dur); if (hot >= 0 && (!s.bench || s.park.includes(null))) { this.wait = r(); return this.tap(o(hot), L.rail + 40); }
+    const taken = new Set([...s.ovens, ...s.park, s.bench].filter(Boolean).map(d => this.of.get(d)).filter(live)), want = s.guests.filter(g => g.state === 'wait').sort((a, b) => a.pat * a.max - b.pat * b.max).flatMap(g => g.items).filter(it => live(it) && !taken.has(it));
+    if (!s.bench) {
+      const i = s.park.findIndex(Boolean); if (i >= 0) { this.wait = r(); return this.tap(...p.plates[i]); } const it = want[0]; if (!it) return; B.sync(); const pl = plan(it.o, null), j = B.list.findIndex(k => k === pl.base + (pl.shape ? ':' + pl.shape : '')); this.wait = r() * 1.6; this.jar(j); this.next = it; if (s.bench) this.of.set(s.bench, it); return;
+    }
+    const d = s.bench; let it = this.of.get(d); if (!live(it)) { it = want.find(q => q.o.cat === d.cat && (!d.main || q.o.a === d.main) && (!d.r.shape || !q.o.shape || q.o.shape === d.r.shape)); if (!it) { this.wait = r(); return this.tap(...p.btn.bin); } this.of.set(d, it); }
+    const st = plan(it.o, d), b = p.btn; this.wait = r();
+    if (st.act === 'oven') { if (!s.ovens.some((q, i) => !q && !s.fires[i])) { const i = s.park.indexOf(null); if (i >= 0 && want.length) return this.tap(...p.plates[i]); return; } return this.tap(...b.bake); }
+    if (st.act === 'bin') return this.tap(...b.bin); if (st.act === 'serve') { if (s.ticket !== it) { const q = p.bubbles(it.guest).list.find(v => v.it === it); return this.tap(q.x, q.y); } return this.tap(...b.serve); }
+    if (B.tab !== st.tab) { const T = B.tabs(), i = T.findIndex(q => q.id === st.tab), w = Math.min(112, 374 / T.length); if (i < 0) return this.tap(...b.bin); this.wait = r() * 0.6; return this.tap(195 - T.length * w / 2 + (i + 0.5) * w, L.shelf - 14); }
+    if (B.key !== st.key) { if (this.slip === d && B.key) this.slip = null; else { let i = B.list.indexOf(st.key); if (B.list.length > 1 && Math.random() > this.skill + (1 - this.skill) * 0.93) { i = (i + 1) % B.list.length; this.slip = d; } return this.jar(i); } }
+    const k = B.cur.kind, path = (pts, time) => { this.q.push([0.02, () => p.down(...pts[0])]); pts.slice(1).forEach(q => this.q.push([time / pts.length, () => p.move(...q)])); this.q.push([0.03, () => p.up()]); };
+    if (k === 'pour' || k === 'dunk') { const t = 0.86 + (good ? (Math.random() - 0.5) * 0.1 : Math.random() < 0.5 ? -0.2 : 0.18), have = (k === 'pour' ? d.fill : d.dunk) || 0; this.q.push([Math.max(0.05, (t - have) / (k === 'pour' ? 0.82 : 1.05) - 0.02), () => p.down(G.cx, G.cy)], [0.03, () => p.up()]); }
+    else if (k === 'scoop' || k === 'fill') { this.wait = 0.16; this.tap(G.cx, G.cy); }
+    else if (k === 'place') { this.wait = 0.17; const n = d.p.put.length, [x, y] = [G.cx + (n % 3 - 1) * 14 * G.s * 0.8, G.cy - 8 + (n % 2) * 8]; this.tap(x, d.p.lay ? G.cy - 20 * G.s : y); }
+    else if (k === 'stamp' || k === 'drop') { if (Math.abs(B.sway()) < (good ? 0.12 : 0.6)) { this.tap(G.cx, G.cy); this.wait = 0.3; } else this.wait = 0; }
+    else if (k === 'swirl') path(Array.from({ length: 65 }, (_, i) => [G.cx + Math.cos(i / 8 * Math.PI) * 50, G.cy + Math.sin(i / 8 * Math.PI) * 50]), 1.5);
+    else if (k === 'swipe') path([[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18);
+    else path(Array.from({ length: 13 }, (_, i) => (k === 'roll' ? [G.cx, G.cy + (i % 2 ? 50 : -50)] : [G.cx + (i % 2 ? 60 : -60), G.cy + i])), 1.2);
   }
+  jar(i) { const B = this.p.bench; B.scroll = Math.max(0, Math.min(B.maxScroll(), i * B.cell() - 150)); this.tap(B.itemX(i), this.p.L.shelf + 40); }
 }

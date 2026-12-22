@@ -22,7 +22,7 @@ export function wake() {
 }
 export function rest() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }
 export function setMusic(v) { S.set.music = v; if (v) wake(); else play(); }
-// which tune: 'home' for the shopfront and menus, 'shift' in the kitchen, 'rush' for the same tune but quicker
+// which tune: 'home' for the shopfront and menus, 'shift' in the kitchen, 'rush' for the same tune but quicker, 'contest' under the marquee
 export function setTune(name) { want = name; play(); }
 
 // Once a second or so: if the sound was taken away, take it back. A clock that stands still means the player itself has died, so make a new one.
@@ -51,7 +51,7 @@ function play() {
   const buf = (songs[name].buf ||= (() => { const b = ac.createBuffer(1, songs[name].length, RATE); b.getChannelData(0).set(songs[name]); return b; })());
   const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(LOUD, t, 0.45); src.connect(g); g.connect(mus);
   const me = (on = { name, src, g }); src.onended = () => { if (on === me) { on = null; play(); } }; src.start(t);
-  if (name === 'home') compose('shift'); else compose('rush');
+  if (name === 'home') compose('shift'); else if (name !== 'contest') compose('rush');
 }
 export const musicState = () => ({ state: ac?.state, playing: on?.name || null, ctx: ac });
 
@@ -105,6 +105,15 @@ export function sfx(name, v = 0) {
     case 'sad': T(64, 0, 0.25, 0.18, 'triangle'); T(60, 0.2, 0.4, 0.18, 'triangle', { slide: hz(57) }); break;
     case 'buy': T(79, 0, 0.15, 0.2); T(84, 0.09, 0.15, 0.2); T(88, 0.18, 0.5, 0.2); break;
     case 'level': [72, 76, 79, 84, 88, 91].forEach((n, i) => { T(n, i * 0.09, 0.6, 0.2); T(n - 12, i * 0.09, 0.4, 0.08, 'triangle'); }); break;
+    case 'ring': for (const d of [0, 0.09, 0.18, 0.42, 0.51, 0.6]) T(d % 0.18 < 0.05 ? 86 : 89, d, 0.12, 0.16, 'triangle'); break;
+    case 'alarm': for (let i = 0; i < 4; i++) T(i % 2 ? 74 : 81, i * 0.16, 0.17, 0.26, 'triangle'); break;
+    case 'warn': T(81, 0, 0.12, 0.2, 'triangle'); T(81, 0.16, 0.14, 0.2, 'triangle'); break;
+    case 'spray': noise(t, 0.28, 0.3, 2600, 0.5); break;
+    case 'splat': noise(t, 0.16, 0.34, 420, 0.8); T(50, 0, 0.18, 0.3, 'sine', { slide: hz(36) }); break;
+    case 'refuse': T(57, 0, 0.2, 0.22, 'triangle'); T(56, 0.18, 0.2, 0.22, 'triangle'); T(51, 0.36, 0.45, 0.24, 'triangle', { slide: hz(47) }); break;
+    case 'off': T(62, 0, 0.7, 0.26, 'triangle', { slide: hz(36) }); break;
+    case 'pip': T(84, 0, 0.09, 0.16, 'sine', { slide: hz(91) }); T(88, 0.1, 0.14, 0.16, 'sine', { slide: hz(96) }); break;
+    case 'cheer': for (let i = 0; i < 26; i++) noise(t + Math.random() * 1.5, 0.05, 0.14, 1300 + Math.random() * 1600, 1.4); [72, 76, 79, 84].forEach((n, i) => T(n, i * 0.1, 0.7, 0.18)); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }
 }

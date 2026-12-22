@@ -1,10 +1,10 @@
 // Everything that is remembered between visits, kept on the phone only.
-import { RECIPES, CATS } from './recipes.js';
+import { RECIPES, CATS, FLAVORS, TOPPINGS } from './recipes.js';
 import { GUESTS, HAIR, SKIN } from './people.js';
 
 const KEY = 'cherry-cakes-v1';
 export const fresh = () => ({
-  v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, custom: [], lastGuests: [],
+  v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [], lastGuests: [],
   read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
   set: { music: true, sfx: true, pace: 'lively', calm: false },
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c' },
@@ -20,7 +20,11 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function okRecipe(r) {
+  const fl = k => !k || k in FLAVORS, o = r?.spec; if (!r || !CATS[r.cat] || !fl(r.a) || !fl(r.b) || (r.t && !TOPPINGS[r.t]) || typeof r.name !== 'string' || !(r.price > 0)) return false;
+  return !o || (o.cat === r.cat && fl(o.a) && fl(o.b) && (!o.lay || (Array.isArray(o.lay) && o.lay.every(k => k in FLAVORS))) && Array.isArray(o.ts) && o.ts.every(q => Array.isArray(q) && TOPPINGS[q[0]] && q[1] > 0 && q[1] < 20) && o.n >= 0 && o.n <= 9);
+}
 export const mark = t => { let h = 5381; for (const ch of t) h = (h * 33 + ch.codePointAt(0)) >>> 0; return h.toString(36) + t.length; };
 export const found = () => (S.personal?.notes || []).filter(n => S.read.includes(mark(n)));
 export const nextNote = () => (S.personal?.notes || []).find(n => !S.read.includes(mark(n))) || null;
@@ -93,7 +97,7 @@ export const UPGRADES = [
   { id: 'counter', name: 'Longer counter', text: 'Room for one more customer', cost: [200, 3640], icon: 'counter' },
   { id: 'heat', name: 'Faster ovens', text: 'Everything bakes 10% quicker', cost: [100, 340, 1020, 2650, 6240], icon: 'heat' },
   { id: 'bell', name: 'Golden timer', text: 'Bakes stay golden longer', cost: [80, 290, 940, 2450, 5720], icon: 'bell' },
-  { id: 'hands', name: 'Steady hands', text: 'Perfects are easier to land', cost: [90, 310, 1000, 2650, 6240], icon: 'hands' },
+  { id: 'hands', name: 'Steady hands', text: 'Pours and stacks are more forgiving', cost: [90, 310, 1000, 2650, 6240], icon: 'hands' },
   { id: 'chairs', name: 'Comfy chairs', text: 'Customers wait 8% longer', cost: [70, 260, 880, 2350, 5460], icon: 'chairs' },
   { id: 'jar', name: 'Tip jar', text: 'Tips are 10% bigger', cost: [110, 380, 1170, 3060, 7280], icon: 'jar' },
   { id: 'sign', name: 'Street sign', text: 'More customers every day', cost: [150, 500, 1410, 3470, 7800], icon: 'sign' },
@@ -111,7 +115,7 @@ export const charm = () => Object.values(S.own).reduce((n, a) => n + Object.keys
 export const eq = slot => S.deco[slot] || 0;
 
 // XP arrives as { source: amount } so the level screen can show where it came from.
-export const XP_FROM = { bake: ['Treats baked', '7 for every treat you finish'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'] };
+export const XP_FROM = { bake: ['Treats baked', '7 for every order you get right'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'], contest: ['Baking contests', 'A big prize for each contest you win'] };
 export const xpTotal = () => { let n = S.xp; for (let l = 1; l < S.lvl; l++) n += xpNeed(l); return n; };
 export function addXp(by) {
   let sum = 0; for (const k in by) { const v = Math.round(by[k]) || 0; sum += v; S.xpBy[k] = (S.xpBy[k] || 0) + v; }

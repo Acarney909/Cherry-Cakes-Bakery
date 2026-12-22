@@ -4,7 +4,7 @@ import { TAU, clamp, mix, dark, light, ell, rr, poly, line, curve, star, heart, 
 import { FLAVORS, TOPPINGS } from './recipes.js';
 
 export const DONE = { fill: 1, baked: 1, frost: 1, tops: 9, scoops: 9, cuts: 9, stack: 9, offs: [], rolled: 1, stamped: 1, filled: 1 };
-const col = k => (k ? FLAVORS[k][1] : '#f0cf94');
+const col = k => (k ? (k[0] === '#' ? k : FLAVORS[k][1]) : '#f0cf94');
 // raw dough is paler, golden is warm, burnt goes to charcoal
 export function toast(c, b = 0) { return b <= 1 ? mix(light(c, 0.18), mix(c, '#c9792f', 0.28), b) : mix(mix(c, '#c9792f', 0.28), '#2b1a18', (b - 1) * 1.6); }
 
@@ -14,9 +14,10 @@ export const SPOTS = {
   pie: [[0, 0], [-21, -14], [21, -12], [0, 25]],
   sundae: [[0, -44], [-22, -14], [22, -14]],
   layer: [[-26, -36], [0, -40], [26, -36], [0, -29]],
-  scoop: [[-21, -19], [21, -19], [-21, 20], [21, 20]],
+  scoop: [[-21, -19], [21, -19], [-21, 20], [21, 20], [0, 0], [0, -26]],
   pipe: [[-24, -12], [24, -12], [0, 20]],
   cookie: [[-16, -14], [14, -18], [20, 10], [-2, 4], [-20, 14], [6, 24]],
+  pastry: [[-14, -10], [14, -10], [0, 6]], bread: [[-18, -16], [8, -20], [20, -8], [-4, -6]], macaron: [[0, -24], [-16, -16], [16, -16]],
   donut: [[-27, -10], [-12, -27], [14, -26], [28, -4], [20, 20], [-2, 29], [-23, 18]],
 };
 
@@ -68,6 +69,7 @@ export function topping(c, key, x, y, s = 1, seed = 1) {
   c.restore();
 }
 function tops(c, r, p, cat, s = 1) {
+  if (p.put) { p.put.forEach((q, i) => topping(c, q.k, q.x, q.y, s * 0.92, i * 9 + 3)); return; }
   if (!r.t) return;
   SPOTS[cat].slice(0, p.tops || 0).forEach(([x, y], i) => topping(c, r.t, x, y, s, i * 9 + 3));
 }
@@ -104,9 +106,11 @@ const DRAW = {
   cookie(c, r, p) {
     if (!p.baked) {
       rr(c, -46, -40, 92, 82, 10, '#8f98a6'); rr(c, -42, -37, 84, 74, 8, '#c9d0d9'); rr(c, -37, -33, 74, 66, 5, '#fbf3e3');
-      SPOTS.scoop.slice(0, p.scoops || 0).forEach(([x, y]) => { const k = col(r.a); ell(c, x, y + 3, 15, 13, dark(k, 0.18)); ell(c, x, y, 14.5, 13, k); ell(c, x - 4, y - 5, 5, 3, light(k, 0.45), -0.4); });
+      SPOTS.scoop.slice(0, p.scoops === 9 ? 4 : p.scoops || 0).forEach(([x, y]) => { const k = col(r.a); ell(c, x, y + 3, 15, 13, dark(k, 0.18)); ell(c, x, y, 14.5, 13, k); ell(c, x - 4, y - 5, 5, 3, light(k, 0.45), -0.4); });
       return;
     }
+    // more scoops, bigger cookie
+    const z = !p.scoops || p.scoops === 9 ? 1 : cookieSize(p.scoops); if (z !== 1) c.scale(z, z);
     const k = toast(col(r.a), p.baked); shadow(c, 38, 40);
     c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = 42 + Math.sin(a * 9) * 0.5 + Math.sin(a * 3 + 1) * 1.1; c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.94 + 4); } c.fillStyle = dark(k, 0.25); c.fill();
     c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = 41 + Math.sin(a * 9) * 0.5 + Math.sin(a * 3 + 1) * 1.1; c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.94); } c.fillStyle = k; c.fill();
@@ -166,17 +170,18 @@ const DRAW = {
     tops(c, r, p, 'pie', 0.95);
   },
   sundae(c, r, p) {
-    shadow(c, 47, 24); const k = col(r.a);
-    [[-18, -4], [18, -4], [0, -24]].slice(0, p.stack || 0).forEach(([x, y], i) => {
-      x += (p.offs?.[i] || 0) * 9;
+    shadow(c, 47, 24);
+    const lay = p.lay || Array.from({ length: Math.min(3, p.stack || 0) }, (_, i) => ({ k: r.a, x: (p.offs?.[i] || 0) * 9 })), top = scoopAt(Math.max(0, lay.length - 1), lay.length), tx = top[0] + (lay.at(-1)?.x || 0);
+    lay.forEach((q, i) => {
+      const at = scoopAt(i, lay.length), k = col(q.k), x = at[0] + q.x, y = at[1];
       ell(c, x, y + 2, 20, 19, dark(k, 0.18)); ell(c, x, y, 19.5, 18.5, k); ell(c, x - 6, y - 8, 6, 3.6, light(k, 0.55), -0.5);
       for (let j = 0; j < 5; j++) ell(c, x + rnd(i * 7 + j) * 24 - 12, y + rnd(i * 5 + j * 3) * 22 - 9, 1.5, 1.2, dark(k, 0.25));
     });
     if (p.frost > 0) {
-      const s = col(r.b), q = p.frost;
+      const s = col(r.b), q = p.frost; c.save(); c.translate(tx, top[1] + 24);
       c.beginPath(); c.moveTo(-19 * q, -26); c.quadraticCurveTo(0, -52, 19 * q, -26); c.lineTo(17 * q, -16 + 6 * q); c.quadraticCurveTo(13 * q, -20, 9 * q, -18); c.lineTo(6 * q, -14 + 12 * q); c.quadraticCurveTo(1, -16, -4 * q, -17); c.lineTo(-10 * q, -16 + 5 * q); c.quadraticCurveTo(-14 * q, -20, -19 * q, -26); c.fillStyle = s; c.fill();
       curve(c, -10 * q, -32, -4 * q, -39, 4 * q, -39, light(s, 0.45), 2.6);
-      if (q > 0.6) for (const x of [-26, 26]) curve(c, x - 9, -14, x, -24, x + 8, -10, s, 5);
+      c.restore(); if (q > 0.6 && lay.length > 1) for (const x of [-26, 26]) curve(c, x - 9, -14, x, -24, x + 8, -10, s, 5);
     }
     c.beginPath(); c.moveTo(-42, 4); c.quadraticCurveTo(-34, 32, -8, 34); c.lineTo(8, 34); c.quadraticCurveTo(34, 32, 42, 4); c.closePath(); c.fillStyle = 'rgba(214,236,246,.93)'; c.fill();
     ell(c, 0, 4, 42, 6, 'rgba(255,255,255,.75)'); curve(c, -32, 12, -26, 26, -12, 29, 'rgba(255,255,255,.9)', 4);
@@ -218,6 +223,7 @@ const DRAW = {
     }
   },
   bread(c, r, p) {
+    if (!r.a) { shadow(c, 38, 46); rr(c, -48, -26, 96, 60, 12, '#a96b3f'); rr(c, -48, -30, 96, 60, 12, '#d39a63'); for (let i = 0; i < 4; i++) line(c, [[-38, -16 + i * 12], [36, -18 + i * 12]], '#c48852', 2); return; }
     const fl = col(r.a), k = toast(mix('#e8b56c', fl, 0.42), p.baked), q = p.rolled || 0; shadow(c, 36, 44);
     if (q < 1) { const w = 32 + Math.sin(q * 18) * 8, h = 28 - Math.sin(q * 18) * 5; ell(c, 0, 6, w + 4, h, dark(k, 0.18)); ell(c, 0, 2, w + 3, h, k); ell(c, -10, -9, 11, 5, light(k, 0.4), -0.3); return; }
     const n = Math.min(3, p.cuts || 0), cut = (x, y, a, L) => { c.save(); c.translate(x, y); c.rotate(a); ell(c, 0, 0, L, 4, dark(k, 0.22)); ell(c, 0, 0.8, L * 0.9, 2.8, light(k, 0.5)); c.restore(); };
@@ -232,47 +238,70 @@ const DRAW = {
     for (let i = 0; i < 9; i++) { const y = rnd(i * 5 + 2) * 22 - 16, x = rnd(i * 2 + 4) * 56 - 28; ell(c, r.shape === 'baguette' ? x : x, r.shape === 'baguette' ? -x * 0.5 + (i % 3 - 1) * 5 : y, 2.4, 2, r.a === 'plain' || r.a === 'sour' ? '#fff3d6' : p.baked > 1.2 ? dark(fl, 0.7) : dark(fl, 0.12)); }
   },
   macaron(c, r, p) {
-    const k = p.baked > 1 ? toast(col(r.a), p.baked) : col(r.a), f = col(r.b);
+    const k = col(r.a);
     if (!p.baked) {
       rr(c, -47, -38, 94, 78, 10, '#8f98a6'); rr(c, -43, -35, 86, 70, 8, '#fbf3e3');
       SPOTS.pipe.forEach(([x, y], i) => { c.setLineDash([4, 4]); ell(c, x, y, 15, 13); c.strokeStyle = '#d9b8a0'; c.lineWidth = 1.6; c.stroke(); c.setLineDash([]); if (i < (p.scoops || 0)) { ell(c, x, y + 2, 15, 13, dark(k, 0.16)); ell(c, x, y, 15, 13, k); ell(c, x - 4, y - 5, 5, 2.6, light(k, 0.6), -0.3); } }); return;
     }
     shadow(c, 38, 36);
-    const shell = (x, y, up) => { ell(c, x, y + (up ? 9 : -9), 38, 6, dark(k, 0.14)); for (let i = 0; i < 13; i++) ell(c, x - 34 + i * 5.7, y + (up ? 9 : -9) + (i % 2), 4, 3.8, light(k, 0.18)); c.beginPath(); if (up) { c.moveTo(x - 38, y + 8); c.bezierCurveTo(x - 42, y - 22, x + 42, y - 22, x + 38, y + 8); } else { c.moveTo(x - 38, y - 8); c.bezierCurveTo(x - 40, y + 20, x + 40, y + 20, x + 38, y - 8); } c.closePath(); c.fillStyle = up ? k : dark(k, 0.08); c.fill(); if (up) curve(c, x - 27, y - 4, x - 18, y - 13, x + 2, y - 14, light(k, 0.55), 4); };
-    shell(0, 25, false);
-    if (p.filled) { rr(c, -34, 2, 68, 15, 7, dark(f, 0.12)); rr(c, -34, 1, 68, 12, 6, f); }
-    if (p.stack) shell((p.offs?.[0] || 0) * 12, -8, true);
+    const shell = (x, y, up, k) => { ell(c, x, y + (up ? 9 : -9), 38, 6, dark(k, 0.14)); for (let i = 0; i < 13; i++) ell(c, x - 34 + i * 5.7, y + (up ? 9 : -9) + (i % 2), 4, 3.8, light(k, 0.18)); c.beginPath(); if (up) { c.moveTo(x - 38, y + 8); c.bezierCurveTo(x - 42, y - 22, x + 42, y - 22, x + 38, y + 8); } else { c.moveTo(x - 38, y - 8); c.bezierCurveTo(x - 40, y + 20, x + 40, y + 20, x + 38, y - 8); } c.closePath(); c.fillStyle = up ? k : dark(k, 0.08); c.fill(); if (up) curve(c, x - 27, y - 4, x - 18, y - 13, x + 2, y - 14, light(k, 0.55), 4); };
+    const lay = p.lay || [{ k: r.a, x: 0, f: p.filled ? r.b : '' }, ...(p.stack ? [{ k: r.a, x: (p.offs?.[0] || 0) * 12 }] : [])], tint = q => (p.baked > 1 ? toast(col(q), p.baked) : col(q));
+    lay.forEach((q, i) => {
+      const y = i ? -8 - (i - 1) * 30 : 25; shell(q.x, y, i > 0, tint(q.k));
+      if (q.f) { const g = col(q.f), fy = i ? y - 27 : 2; rr(c, q.x - 34, fy, 68, 15, 7, dark(g, 0.12)); rr(c, q.x - 34, fy - 1, 68, 12, 6, g); }
+    });
+    tops(c, r, p, 'macaron', 0.8);
   },
   layer(c, r, p) {
-    const k = toast(col(r.a), p.baked), f = r.b ? col(r.b) : '#fff', q = p.frost || 0;
+    const f = r.b ? col(r.b) : '#fff', q = p.frost || 0;
     ell(c, 0, 44, 48, 6, 'rgba(67,18,31,.16)'); ell(c, 0, 42, 47, 7, '#cfa8b2'); ell(c, 0, 39.5, 47, 7, '#fbe3e8');
     if (!p.baked) {
       const P = [[-38, 0], [38, 0], [36, 38], [-36, 38]]; ell(c, 0, 0, 38, 7.5, '#7f8896'); if (p.fill) ell(c, 0, 5 * (1 - p.fill), 36 * (0.7 + 0.3 * p.fill), 6, dark(col(r.a), 0.06)); stream(c, p, col(r.a), 0, 9, 0); poly(c, P, '#aab3c0');
       if (p.fill) { c.save(); poly(c, P); c.clip(); const y = 38 - 38 * p.fill; c.fillStyle = col(r.a); c.fillRect(-50, y, 100, 60); ell(c, 0, y, 40, 3, light(col(r.a), 0.35)); c.restore(); }
       line(c, [[-38, 0], [38, 0]], '#dfe5ec', 4); line(c, [[-30, 7], [-29, 31]], 'rgba(255,255,255,.6)', 4); return;
     }
-    const n = 1 + Math.min(2, p.stack || 0), H = 21;
-    for (let i = 0; i < n; i++) {
-      const y = 38 - (i + 1) * H, x = i ? (p.offs?.[i - 1] || 0) * 9 * (1 - q * 0.6) : 0;
-      rr(c, x - 38, y, 76, H, 5, dark(k, 0.14)); rr(c, x - 38, y, 76, H - 5, 5, k); for (let j = 0; j < 6; j++) ell(c, x - 30 + j * 12, y + 8 + (j % 2) * 4, 1.8, 1.3, dark(k, 0.18));
-      if (i < n - 1) rr(c, x - 39, y - 3, 78, 5.5, 2.7, r.b && FLAVORS[r.b] ? light(f, 0.1) : '#fff');
-    }
+    const lay = p.lay || Array.from({ length: 1 + Math.min(2, p.stack || 0) }, (_, i) => ({ k: r.a, x: i ? (p.offs?.[i - 1] || 0) * 9 : 0 })), n = lay.length, H = LAYER, top = 38 - n * H; if (!n) return;
+    lay.forEach((g, i) => {
+      const y = 38 - (i + 1) * H, x = g.x, kk = toast(col(g.k), p.baked);
+      rr(c, x - 38, y, 76, H, 5, dark(kk, 0.14)); rr(c, x - 38, y, 76, H - 5, 5, kk); for (let j = 0; j < 6; j++) ell(c, x - 30 + j * 12, y + 8 + (j % 2) * 4, 1.8, 1.3, dark(kk, 0.18));
+      if (i < n - 1 || g.f) rr(c, x - 39, y - 3, 78, 5.5, 2.7, g.f ? col(g.f) : r.b ? light(f, 0.1) : '#fff');
+    });
     if (q > 0) {
-      const top = 38 - 3 * H; c.save(); c.beginPath(); c.rect(-50, top - 14, 100 * q, 80); c.clip();
-      rr(c, -42, top - 5, 84, 3 * H + 8, 9, dark(f, 0.12)); rr(c, -42, top - 5, 80, 3 * H + 5, 9, f); rr(c, -36, top + 10, 5, 42, 2.5, light(f, 0.55));
-      const d = mix(light(col(r.a), 0.1), f, 0.25), ds = r.a === 'van' ? light(f, 0.45) : d;
-      c.beginPath(); c.moveTo(-43, top + 3); for (let i = 0; i < 7; i++) { const x = -43 + i * 12.3, L = top + 11 + rnd(i + 3) * 10; c.lineTo(x, L - 4); c.quadraticCurveTo(x + 6, L + 7, x + 12.3, L - 4); } c.lineTo(43, top + 3); c.quadraticCurveTo(0, top - 14, -43, top + 3); c.fillStyle = ds; c.fill(); ell(c, 0, top - 1, 42, 7.5, light(ds, 0.2));
-      for (let i = 0; i < 9; i++) ell(c, -38 + i * 9.5, 38, 5.4, 4.6, i % 2 ? light(f, 0.4) : light(f, 0.15)); c.restore();
+      const tx = lay[n - 1].x; c.save(); c.beginPath(); c.rect(-90, top - 16, 40 + 140 * q, n * H + 24); c.clip();
+      lay.forEach((g, i) => { const y = 38 - (i + 1) * H; rr(c, g.x - 42, y - 4, 84, H + 6, 7, dark(f, 0.12)); rr(c, g.x - 42, y - 4, 80, H + 5, 7, f); }); lay.forEach((g, i) => rr(c, g.x - 36, 38 - (i + 1) * H + 2, 5, H - 4, 2.5, light(f, 0.55)));
+      const d = r.a ? mix(light(col(r.a), 0.1), f, 0.25) : light(f, 0.3), ds = r.a === 'van' ? light(f, 0.45) : d; c.save(); c.translate(tx, 0);
+      c.beginPath(); c.moveTo(-43, top + 3); for (let i = 0; i < 7; i++) { const x = -43 + i * 12.3, L = top + 11 + rnd(i + 3) * 10; c.lineTo(x, L - 4); c.quadraticCurveTo(x + 6, L + 7, x + 12.3, L - 4); } c.lineTo(43, top + 3); c.quadraticCurveTo(0, top - 14, -43, top + 3); c.fillStyle = ds; c.fill(); ell(c, 0, top - 1, 42, 7.5, light(ds, 0.2)); c.restore();
+      for (let i = 0; i < 9; i++) ell(c, lay[0].x - 38 + i * 9.5, 38, 5.4, 4.6, i % 2 ? light(f, 0.4) : light(f, 0.15)); c.restore();
     }
     tops(c, r, p, 'layer');
   },
 };
 
-export function food(c, r, p, x, y, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); DRAW[r.cat](c, r, p); c.restore(); }
+// ---- towers. Sundaes, macarons and layer cakes can be any height; the picture shrinks to fit.
+export const LAYER = 21, cookieSize = n => 0.62 + 0.095 * n;
+export const scoopAt = (i, n) => n === 1 ? [0, -8] : i === 0 ? [-18, -4] : i === 1 ? [18, -4] : [0, -24 - (i - 2) * 20];
+export function topY(cat, n) { return cat === 'layer' ? 38 - n * LAYER : cat === 'sundae' ? (n ? scoopAt(n - 1, n)[1] - 18 : 4) : cat === 'macaron' ? (n > 1 ? -26 - (n - 2) * 30 : 14) : -46; }
+// { z, dy }: how far to shrink, and on the workbench how far to slide a giant tower down so its top stays in view
+export function zoomOf(cat, p) {
+  if (!p.lay) return { z: 1, dy: 0 }; const n = p.lay.length, h = 44 - topY(cat, n) + (cat === 'layer' ? 14 : 10), room = { layer: 100, sundae: 104, macaron: 88 }[cat] || 100, z = Math.min(1, room / h);
+  return p.cam && z < 0.5 ? { z: 0.5, dy: h * 0.5 - room } : { z, dy: 0 };
+}
+// the finished look of an order: { cat, a, b, shape, n, lay, ts: [[topping, how many]], lat }
+export function finished(o) {
+  const tower = ['layer', 'sundae', 'macaron'].includes(o.cat), lay = tower ? Array.from({ length: o.n }, (_, i) => ({ k: o.lay?.[i] || o.a, x: 0, f: o.cat === 'macaron' && i < o.n - 1 ? o.b : '' })) : null, L = SPOTS[o.cat], put = [];
+  const lift = o.cat === 'layer' ? topY('layer', o.n) + 25 : o.cat === 'sundae' ? topY('sundae', o.n) + 42 : o.cat === 'macaron' ? topY('macaron', o.n) + 26 : 0;
+  const all = (o.ts || []).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => ({ k, i }))).sort((a, b) => a.i - b.i);
+  all.forEach(({ k }, i) => { const [x, y] = L[i % L.length], lap = Math.floor(i / L.length); put.push({ k, x: x + (lap ? (rnd(i * 3) - 0.5) * 26 : 0), y: y + (o.cat !== 'sundae' || i === 0 ? lift : 0) + (lap ? (rnd(i * 7) - 0.5) * 14 : 0) }); });
+  return [{ cat: o.cat, a: o.a, b: o.b, shape: o.shape }, { fill: 1, baked: 1, frost: o.b && o.cat !== 'macaron' ? 1 : 0, scoops: o.cat === 'cookie' ? o.n : 9, cuts: o.cat === 'pie' ? o.lat : 9, rolled: 1, stamped: 1, filled: 1, put, ...(lay ? { lay } : {}) }];
+}
+export function food(c, r, p, x, y, s = 1) {
+  if (p === DONE && r.spec) [r, p] = finished(r.spec);
+  c.save(); c.translate(x, y); c.scale(s, s); const { z, dy } = zoomOf(r.cat, p); if (z < 1) { c.translate(0, 44 + dy); c.scale(z, z); c.translate(0, -44); } DRAW[r.cat](c, r, p); c.restore();
+}
 
 const icons = new Map();
 export function icon(r, size = 48) {
-  const key = r.id + r.name + r.a + r.b + r.t + r.shape + size;
+  const key = r.id + r.name + r.a + r.b + r.t + r.shape + size + (r.spec ? JSON.stringify(r.spec) : ''); if (icons.size > 420) icons.clear();
   if (!icons.has(key)) icons.set(key, sprite(size, size, Math.min(3, window.devicePixelRatio || 2), c => food(c, r, DONE, size / 2, size * 0.52, size / 112)));
   return icons.get(key);
 }

@@ -2,9 +2,13 @@
 
 A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate, juggle the ovens through rush hour, and grow the shop.
 
-- 200 recipes in 10 categories, plus an "invent your own recipe" kitchen
+- A free kitchen: any jar, any amount, any order, cakes as tall as you can balance. Customers judge what you hand over
+- Mistakes matter: wrong orders lose tips, bad ones are sent back, hearts run out and the day starts over
+- 200 recipes in 10 categories, picky requests, and a test kitchen to build your own
+- Oven fires, catering calls, power cuts and a food critic, introduced one at a time after three lesson days
+- Baking contests from level 6 against three rival bakers. Each prize is won once
 - 170 regulars to befriend, plus your own family and pets
-- Three speeds (Cozy, Lively, Frenzy), day events, daily goals, and Endless Rush
+- Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
 - 9 kitchen upgrades, 30 decorations, and a baker to dress up
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
@@ -30,20 +34,23 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several 40-day careers. Run one part with `node tests/play.test.js every` (or `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `frenzy`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `contest`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`).
 
 ## Where things are
 
 | File | What it holds |
 | --- | --- |
 | `js/recipes.js`, `js/people.js` | The menu and the regulars. Add rows at the end |
-| `js/steps.js` | The gestures: pour, swirl, stack and so on |
-| `js/shift.js` | Rules of a working day: arrivals, patience, ovens, pay |
+| `js/kitchen.js` | What a treat is, what an order is, and the judge that compares them |
+| `js/bench.js` | The workbench: jars and gestures |
+| `js/contest.js` | The baking contest and the test kitchen |
+| `js/coach.js` | Pip, who explains each new thing once |
+| `js/shift.js` | Rules of a working day: arrivals, patience, ovens, pay, fires, events, goals |
 | `js/play.js`, `js/scene.js`, `js/art-*.js` | Drawing |
 | `js/ui.js`, `css/style.css` | Menus |
 | `js/store.js` | Saves, levels, shop prices, holidays |
 | `js/audio.js` | Plays music and sound |
-| `js/synth.js` | Composes the two soundtracks and the impatient noises |
+| `js/synth.js` | Composes the three soundtracks and the impatient noises |
 
 After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
 

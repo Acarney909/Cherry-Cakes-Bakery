@@ -18,9 +18,13 @@ const TUNE = [[72, 0, 74, 72, 0, 69, 0, 65], [67, 0, 69, 0, 65, 0, 0, 0], [70, 0
   [74, 0, 0, 77, 0, 74, 0, 70], [72, 0, 0, 76, 0, 72, 0, 69], [70, 0, 74, 0, 72, 0, 70, 0], [67, 0, 0, 0, 0, 67, 69, 70], [72, 0, 74, 72, 0, 69, 0, 65], [74, 0, 78, 0, 81, 0, 78, 74], [79, 0, 77, 0, 74, 0, 70, 0], [72, 0, 69, 67, 65, 0, 0, 0]];
 const PROG = 'FM D7m Gm C9 FM D7m Gm C9 Bb A7m Gm C9 FM D7 C9 F6'.split(' ');
 const SHIFT = { bpm: 112, swing: 0.17, bars: [...PROG, ...PROG], mel: [...TUNE, ...TUNE] };
+// a strutting showtime tune for the baking contest
+const FAIR = [[72, 0, 76, 79, 0, 76, 79, 84], [83, 0, 79, 0, 74, 0, 0, 0], [81, 0, 84, 81, 0, 76, 0, 72], [79, 0, 0, 0, 76, 74, 72, 0], [77, 0, 81, 84, 0, 81, 77, 0], [76, 0, 79, 0, 84, 0, 79, 76], [74, 0, 77, 0, 81, 0, 79, 77], [79, 0, 0, 74, 0, 76, 77, 78],
+  [72, 0, 76, 79, 0, 76, 79, 84], [83, 0, 86, 0, 83, 0, 79, 0], [84, 0, 81, 84, 0, 81, 76, 0], [81, 0, 79, 0, 77, 0, 0, 0], [77, 0, 81, 0, 84, 0, 86, 84], [80, 0, 84, 0, 87, 0, 84, 0], [84, 0, 79, 76, 0, 79, 83, 0], [84, 0, 0, 79, 72, 0, 0, 0]];
+const FAIRS = 'C G Am C F C Dm G C G Am F F Fm G C'.split(' '), CONTEST = { bpm: 124, swing: 0.1, bars: [...FAIRS, ...FAIRS], mel: [...FAIR, ...FAIR] };
 
 export function track(name) {
-  const rush = name === 'rush', song = name === 'home' ? HOME : SHIFT, e = 60 / (rush ? 138 : song.bpm) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
+  const rush = name === 'rush', song = name === 'home' ? HOME : name === 'contest' ? CONTEST : SHIFT, e = 60 / (rush ? 138 : song.bpm) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
   // a note is a few sine partials with a soft attack and a natural decay
   const note = (buf, n, t, len, vol, parts, attack = 0.006, send = 0) => {

@@ -49,28 +49,18 @@ export const TOPPINGS = {
   cran: ['Cranberries', '#c9203f', 'ball'], bstar: ['Blue stars', '#6fb4ec', 'star'], daisy: ['Sugar daisies', '#fffaf0', 'flower'], ghost: ['Gummy hearts', '#8fd05c', 'heart'],
 };
 
-// steps: [kind, options]. Kinds live in steps.js. "bake" steps run in an oven on their own.
+// bake = seconds in the oven (or fryer). How each one is made lives in kitchen.js.
 export const CATS = {
-  cupcake: { name: 'Cupcakes', one: 'Cupcake', lvl: 1, price: 12, aName: 'Batter', bName: 'Frosting',
-    steps: [['pick', 'a'], ['pour'], ['bake', 6], ['pick', 'b'], ['swirl'], ['place', 't']] },
-  cookie: { name: 'Cookies', one: 'Cookie', lvl: 1, price: 9, aName: 'Dough',
-    steps: [['pick', 'a'], ['scoop'], ['bake', 5], ['sprinkle', 't']] },
-  drink: { name: 'Drinks', one: 'Drink', lvl: 2, price: 8, aName: 'Drink',
-    steps: [['pick', 'a'], ['pour'], ['stir'], ['place', 't']] },
-  donut: { name: 'Donuts', one: 'Donut', lvl: 3, price: 12, aName: 'Dough', bName: 'Glaze',
-    steps: [['stamp'], ['bake', 4.5, 'fry'], ['pick', 'b'], ['dunk'], ['sprinkle', 't']] },
-  pie: { name: 'Pies', one: 'Pie', lvl: 5, price: 17, aName: 'Filling',
-    steps: [['pick', 'a'], ['pour'], ['lattice'], ['bake', 8], ['place', 't']] },
-  sundae: { name: 'Sundaes', one: 'Sundae', lvl: 7, price: 15, aName: 'Ice cream', bName: 'Sauce',
-    steps: [['pick', 'a'], ['stack', 3], ['pick', 'b'], ['drizzle'], ['place', 't']] },
-  pastry: { name: 'Pastries', one: 'Pastry', lvl: 9, price: 16, aName: 'Filling', bName: 'Drizzle',
-    steps: [['roll'], ['pick', 'a'], ['fold'], ['bake', 6.5], ['drizzle']] },
-  bread: { name: 'Breads', one: 'Bread', lvl: 12, price: 15, aName: 'Dough',
-    steps: [['pick', 'a'], ['knead'], ['score'], ['bake', 8.5]] },
-  macaron: { name: 'Macarons', one: 'Macaron', lvl: 15, price: 20, aName: 'Shells', bName: 'Filling',
-    steps: [['pick', 'a'], ['pipe'], ['bake', 5], ['pick', 'b'], ['stack', 1]] },
-  layer: { name: 'Layer cakes', one: 'Layer cake', lvl: 18, price: 30, aName: 'Batter', bName: 'Frosting',
-    steps: [['pick', 'a'], ['pour'], ['bake', 8], ['stack', 2], ['pick', 'b'], ['spread'], ['place', 't']] },
+  cupcake: { name: 'Cupcakes', one: 'Cupcake', lvl: 1, price: 12, aName: 'Batter', bName: 'Frosting', bake: 6 },
+  cookie: { name: 'Cookies', one: 'Cookie', lvl: 1, price: 9, aName: 'Dough', bake: 5 },
+  drink: { name: 'Drinks', one: 'Drink', lvl: 2, price: 8, aName: 'Drink', bake: 0 },
+  donut: { name: 'Donuts', one: 'Donut', lvl: 3, price: 12, aName: 'Dough', bName: 'Glaze', bake: 4.5, fry: true },
+  pie: { name: 'Pies', one: 'Pie', lvl: 7, price: 17, aName: 'Filling', bake: 8 },
+  sundae: { name: 'Sundaes', one: 'Sundae', lvl: 8, price: 15, aName: 'Ice cream', bName: 'Sauce', bake: 0 },
+  pastry: { name: 'Pastries', one: 'Pastry', lvl: 10, price: 16, aName: 'Filling', bName: 'Drizzle', bake: 6.5 },
+  bread: { name: 'Breads', one: 'Bread', lvl: 12, price: 15, aName: 'Dough', bake: 8.5 },
+  macaron: { name: 'Macarons', one: 'Macaron', lvl: 15, price: 20, aName: 'Shells', bName: 'Filling', bake: 5 },
+  layer: { name: 'Layer cakes', one: 'Layer cake', lvl: 5, price: 26, aName: 'Batter', bName: 'Frosting', bake: 8 },
 };
 
 // [name, a, b, t, shape]
