@@ -24,6 +24,9 @@ export const FLAVORS = {
   mango: ['Mango', '#ffb52e'], hibi: ['Hibiscus', '#c42c5e'], fudge: ['Hot fudge', '#4a2416'],
   toffee: ['Toffee', '#b5702f'], guava: ['Guava', '#ff8f8a'], passion: ['Passion fruit', '#f6b93b'], grape: ['Grape', '#7b4aa0'],
   fig: ['Fig', '#7a3f5e'], churro: ['Churro', '#d99a52'], tres: ['Three milks', '#fff1d8'], kiwi: ['Kiwi', '#9ccb4a'],
+  // only sold in the other towns
+  salt: ['Salted caramel', '#dba155'], pine: ['Pineapple', '#ffd84a'], lychee: ['Lychee', '#fbd3dc'], lagoon: ['Blue lagoon', '#3fb6dc'], spice: ['Mulled spice', '#9c3b2e'], chest: ['Chestnut', '#8f5b3a'], snow: ['Snow cream', '#eef6ff'], cocoa: ['Hot cocoa', '#7a4a35'], yuzu: ['Yuzu', '#f4e04d'], redb: ['Red bean', '#8e3b3a'], lotus: ['Lotus paste', '#c4853f'], taro: ['Taro', '#b79ad6'], jas: ['Jasmine', '#dcebb4'],
+  galaxy: ['Galaxy grape', '#5b3fa8'], moon: ['Moon cheese', '#f6e08a'], sdust: ['Stardust', '#ffd3ee'], mars: ['Blood orange', '#e2502f'], comet: ['Blue raspberry', '#5fcdee'], glow: ['Green apple', '#93ee6a'],
   bubble: ['Bubblegum', '#ff9ac9'], cran: ['Cranberry', '#b81f3c'], sesame: ['Black sesame', '#6b6670'], potato: ['Sweet potato', '#e8853a'],
 };
 
@@ -47,6 +50,14 @@ export const TOPPINGS = {
   pretz: ['Pretzel bits', '#a9612b', 'nut'], seed: ['Seeds', '#f4e3b9', 'sprink1'],
   kiwi: ['Kiwi slices', '#9ccb4a', 'slice'], grape: ['Grapes', '#8a55b0', 'ball'], pop: ['Caramel popcorn', '#f3cf7a', 'mallow'], toff: ['Toffee bits', '#b5702f', 'cube'],
   cran: ['Cranberries', '#c9203f', 'ball'], bstar: ['Blue stars', '#6fb4ec', 'star'], daisy: ['Sugar daisies', '#fffaf0', 'flower'], ghost: ['Gummy hearts', '#8fd05c', 'heart'],
+  flk: ['Chocolate flakes', '#5b3220', 'flk'], wcurl: ['White chocolate curls', '#fff1d2', 'curl'], pbcup: ['Peanut butter cups', '#6d3b24', 'pbcup'], gbear: ['Gummy bears', '#e8344e', 'gbear'], gworm: ['Gummy worms', '#ff9d2e', 'gworm'],
+  gring: ['Sour gummy rings', '#ff8a3c', 'gring'], gdrop: ['Gumdrops', '#b066d6', 'gdrop'], jbean: ['Jelly beans', '#f0568a', 'jbean'], hcomb: ['Honeycomb bits', '#eda52a', 'cube'],
+  // from the other towns: 2 keeps them out of the contests
+  shell: ['Candy shells', '#ffb59a', 'shell', 2], sfish: ['Sugar starfish', '#ff9250', 'sfish', 2], taffy: ['Saltwater taffy', '#ff9ac0', 'taffy', 2],
+  snowf: ['Snowflake sprinkles', '#8fd0f2', 'snowsp', 2], gman: ['Gingerbread men', '#b5722f', 'gman', 2], stick: ['Cinnamon sticks', '#9a5a30', 'stick', 2], sball: ['Snowballs', '#ffffff', 'sball', 2],
+  boba: ['Tapioca pearls', '#4a2a22', 'boba', 2], fort: ['Fortune cookies', '#e5ab5c', 'fort', 2], drag: ['Dragon fruit', '#f03f8c', 'drag', 2], mochi: ['Mochi bites', '#ffd0dc', 'mochi', 2], coinc: ['Chocolate coins', '#f0b62f', 'coinc', 2],
+  // space: mostly real candy, and a few silly ones
+  srock: ['Space rocks', '#7d7396', 'srock', 2], planet: ['Candy planets', '#ff9d5c', 'planet', 2], rocket: ['Sugar rockets', '#f4f1f8', 'rocket', 2], popc: ['Popping candy', '#5fd0e8', 'popc', 2], crys: ['Rock candy', '#9d7ae0', 'crys', 2],
   // for the silliest contest only: never on an order, never on a normal shelf
   sock: ['Old socks', '#8c9bb0', 'sock', 1], fish: ['Fish bones', '#e6ecef', 'fish', 1], worm: ['Wiggly worms', '#d98a94', 'worm', 1], eye: ['Eyeballs', '#ffffff', 'eye', 1], slime: ['Green slime', '#8ccf3c', 'slime', 1], shroom: ['Soggy mushrooms', '#a98a6d', 'shroom', 1], onion: ['Raw onions', '#d9b3dd', 'onion', 1],
 };
@@ -73,15 +84,15 @@ const ROWS = {
     ['Red Velvet Cupcake', 'velvet', 'cheese', 'heart'], ['Blueberry Morning Cupcake', 'blue', 'cream', 'blue'],
     ['Birthday Cupcake', 'van', 'straw', 'rain'], ['Carrot Patch Cupcake', 'carrot', 'cheese', 'carrot'],
     ['Mint Chip Cupcake', 'choc', 'mint', 'chip'], ['Coconut Snowball Cupcake', 'coco', 'coco', 'coco'],
-    ['Salted Caramel Cupcake', 'caramel', 'caramel', 'cara'], ['Lavender Honey Cupcake', 'honey', 'lav', 'flower'],
+    ['Salted Caramel Cupcake', 'caramel', 'caramel', 'cara'], ['Lavender Honey Cupcake', 'honey', 'lav', 'hcomb'],
     ['Matcha Raspberry Cupcake', 'match', 'rasp', 'rasp'], ['Pumpkin Patch Cupcake', 'pump', 'cheese', 'pump'],
     ['Midnight Ube Cupcake', 'ube', 'ube', 'star'],
-    ['Bubblegum Pop Cupcake', 'bubble', 'bubble', 'rain'], ['Churro Cupcake', 'churro', 'caramel', 'cinn'], ['Passion Sunrise Cupcake', 'passion', 'orange', 'orange'], ['Toffee Crunch Cupcake', 'toffee', 'cream', 'toff'], ['Movie Night Cupcake', 'choc', 'caramel', 'pop']],
+    ['Bubblegum Pop Cupcake', 'bubble', 'bubble', 'jbean'], ['Churro Cupcake', 'churro', 'caramel', 'cinn'], ['Passion Sunrise Cupcake', 'passion', 'orange', 'orange'], ['Toffee Crunch Cupcake', 'toffee', 'cream', 'toff'], ['Movie Night Cupcake', 'choc', 'caramel', 'pop']],
   cookie: [
     ['Chocolate Chip Cookie', 'van', '', 'chip'], ['Rainbow Sugar Cookie', 'sugar', '', 'rain'],
     ['Cherry Almond Cookie', 'almond', '', 'cherry'], ['Peanut Butter Cookie', 'pb', '', 'nut'],
     ['Snickerdoodle', 'snick', '', 'cinn'], ['Oatmeal Berry Cookie', 'oat', '', 'blue'],
-    ['Triple Chocolate Cookie', 'choc', '', 'wchip'], ['Lemon Crinkle Cookie', 'lemon', '', 'dust'],
+    ['Triple Chocolate Cookie', 'choc', '', 'wcurl'], ['Lemon Crinkle Cookie', 'lemon', '', 'dust'],
     ['Gingerbread Cookie', 'ginger', '', 'star'], ["S'mores Cookie", 'choc', '', 'mallow'],
     ['Maple Pecan Cookie', 'maple', '', 'pecan'], ['Red Velvet Heart Cookie', 'velvet', '', 'heart'],
     ['Matcha White Chip Cookie', 'match', '', 'wchip'], ['Peppermint Mocha Cookie', 'coffee', '', 'cane'],
@@ -101,21 +112,21 @@ const ROWS = {
     ['Cherry Glazed Donut', '', 'cherry', 'wchip'], ['Sprinkle Party Donut', '', 'straw', 'rain'],
     ['Chocolate Frosted Donut', '', 'choc', 'csprink'], ['Lemon Zinger Donut', '', 'lemon', 'dust'],
     ['Maple Bacon Donut', '', 'maple', 'bacon'], ['Cookies and Cream Donut', '', 'white', 'cookie'],
-    ['Blueberry Glazed Donut', '', 'blue', 'blue'], ['Boston Peanut Donut', '', 'pb', 'nut'],
+    ['Blueberry Glazed Donut', '', 'blue', 'blue'], ['Peanut Butter Cup Donut', '', 'pb', 'pbcup'],
     ['Coconut Cloud Donut', '', 'coco', 'coco'], ['Starry Night Donut', '', 'ube', 'star'],
     ['Mint Garden Donut', '', 'mint', 'flower'], ['Caramel Crunch Donut', '', 'caramel', 'pretz'],
     ['Sweetheart Donut', '', 'rose', 'heart'], ['Orange Sunrise Donut', '', 'orange', 'orange'],
-    ['Cotton Candy Donut', '', 'cotton', 'mallow'],
-    ['Passion Fruit Donut', '', 'passion', 'daisy'], ['Bubblegum Donut', '', 'bubble', 'rain'], ['Movie Theater Donut', '', 'caramel', 'pop'], ['Kiwi Lime Donut', '', 'lime', 'kiwi'], ['Raspberry Rose Donut', '', 'rasp', 'rasp']],
+    ['Cotton Candy Donut', '', 'cotton', 'gdrop'],
+    ['Passion Fruit Donut', '', 'passion', 'daisy'], ['Bubblegum Donut', '', 'bubble', 'gring'], ['Movie Theater Donut', '', 'caramel', 'pop'], ['Kiwi Lime Donut', '', 'lime', 'kiwi'], ['Raspberry Rose Donut', '', 'rasp', 'rasp']],
   pie: [
     ['Classic Cherry Pie', 'cherry', '', 'cherry'], ['Grandma Apple Pie', 'apple', '', 'cinn'],
     ['Wild Blueberry Pie', 'blue', '', 'blue'], ['Pumpkin Pie', 'pump', '', 'cream'],
     ['Peach Cobbler Pie', 'peach', '', 'mint'], ['Southern Pecan Pie', 'pecan', '', 'pecan'],
     ['Key Lime Pie', 'lime', '', 'lime'], ['Strawberry Rhubarb Pie', 'rhu', '', 'straw'],
     ['Lemon Meringue Pie', 'lemon', '', 'cream'], ['Blackberry Pie', 'black', '', 'black'],
-    ['Chocolate Silk Pie', 'choc', '', 'cream'], ['Coconut Cream Pie', 'coco', '', 'coco'],
+    ['Chocolate Silk Pie', 'choc', '', 'flk'], ['Coconut Cream Pie', 'coco', '', 'coco'],
     ['Banana Cream Pie', 'banana', '', 'dust'], ['Raspberry Heart Pie', 'rasp', '', 'heart'],
-    ['Peanut Butter Cup Pie', 'pb', '', 'chip'],
+    ['Peanut Butter Cup Pie', 'pb', '', 'pbcup'],
     ['Sweet Potato Pie', 'potato', '', 'mallow'], ['Cranberry Pie', 'cran', '', 'cran'], ['Fig and Honey Pie', 'fig', '', 'nut'], ['Passion Fruit Pie', 'passion', '', 'cream'], ['Concord Grape Pie', 'grape', '', 'grape']],
   sundae: [
     ['Cherry on Top Sundae', 'van', 'fudge', 'cherry'], ['Strawberry Sundae', 'straw', 'straw', 'straw'],
@@ -126,7 +137,7 @@ const ROWS = {
     ['Tropical Sundae', 'mango', 'coco', 'coco'], ['Pistachio Rose Sundae', 'pist', 'rose', 'flower'],
     ['Campfire Sundae', 'hazel', 'fudge', 'mallow'], ['Citrus Burst Sundae', 'orange', 'lemon', 'orange'],
     ['Galaxy Sundae', 'ube', 'white', 'star'],
-    ['Bubblegum Sundae', 'bubble', 'white', 'ghost'], ['Churro Sundae', 'churro', 'caramel', 'cinn'], ['Black Sesame Sundae', 'sesame', 'honey', 'seed'], ['Guava Paradise Sundae', 'guava', 'passion', 'kiwi'], ['Movie Night Sundae', 'van', 'caramel', 'pop']],
+    ['Gummy Bear Sundae', 'bubble', 'white', 'gbear'], ['Churro Sundae', 'churro', 'caramel', 'cinn'], ['Black Sesame Sundae', 'sesame', 'honey', 'seed'], ['Guava Paradise Sundae', 'guava', 'passion', 'kiwi'], ['Movie Night Sundae', 'van', 'caramel', 'pop']],
   pastry: [
     ['Butter Croissant', 'plain', 'honey', '', 'croissant'], ['Cherry Danish', 'cherry', 'white', '', 'danish'],
     ['Cinnamon Roll', 'snick', 'cheese', '', 'roll'], ['Chocolate Croissant', 'choc', 'choc', '', 'croissant'],
@@ -161,12 +172,12 @@ const ROWS = {
     ['The Cherry Cake', 'van', 'cherry', 'cherry'], ['Black Forest Cake', 'choc', 'cream', 'cherry'],
     ['Birthday Layer Cake', 'van', 'cotton', 'rain'], ['Strawberry Shortcake', 'van', 'cream', 'straw'],
     ['Red Velvet Cake', 'velvet', 'cheese', 'rasp'], ['Carrot Cake', 'carrot', 'cheese', 'carrot'],
-    ['Lemon Layer Cake', 'lemon', 'lemon', 'blue'], ['Death by Chocolate Cake', 'choc', 'fudge', 'chip'],
+    ['Lemon Layer Cake', 'lemon', 'lemon', 'blue'], ['Death by Chocolate Cake', 'choc', 'fudge', 'flk'],
     ['Coconut Dream Cake', 'coco', 'coco', 'coco'], ['Hummingbird Cake', 'banana', 'cheese', 'pecan'],
     ['Lavender Garden Cake', 'lav', 'lav', 'flower'], ['Tiramisu Cake', 'coffee', 'cream', 'cinn'],
     ['Peppermint Winter Cake', 'choc', 'mint', 'cane'], ['Sweetheart Cake', 'straw', 'rose', 'heart'],
     ['Royal Wedding Cake', 'white', 'white', 'gold'],
-    ['Tres Leches Cake', 'tres', 'cream', 'cinn'], ['Bubblegum Party Cake', 'bubble', 'bubble', 'bstar'], ['Sticky Toffee Cake', 'toffee', 'toffee', 'toff'], ['Daisy Chain Cake', 'lemon', 'mint', 'daisy'], ['Fig and Honey Cake', 'honey', 'cheese', 'pecan']],
+    ['Tres Leches Cake', 'tres', 'cream', 'cinn'], ['Candy Shop Cake', 'bubble', 'bubble', 'gworm'], ['Sticky Toffee Cake', 'toffee', 'toffee', 'toff'], ['Daisy Chain Cake', 'lemon', 'mint', 'daisy'], ['Fig and Honey Cake', 'honey', 'cheese', 'pecan']],
 };
 
 export const CAT_IDS = Object.keys(CATS);
@@ -193,6 +204,22 @@ export const START = 6, PER_LEVEL = 3;
     lvl++;
   }
 })();
+// Each town has twelve recipes of its own. Two more unlock with every rank.
+const LOCAL = {
+  sea: [['drink', 'Lagoon Fizz', 'lagoon', 0, 'gring', 'glass'], ['cookie', 'Seashell Cookie', 'sugar', 0, 'shell'], ['donut', 'Lifebuoy Donut', '', 'white', 'sfish'], ['cupcake', 'Sandcastle Cupcake', 'pb', 'salt', 'shell'],
+    ['drink', 'Pineapple Sunset', 'pine', 0, 'cherry', 'glass'], ['pie', 'Boardwalk Pineapple Pie', 'pine', 0, 'taffy'], ['cupcake', 'Tide Pool Cupcake', 'coco', 'lagoon', 'gring'], ['sundae', 'Shipwreck Sundae', 'salt', 'fudge', 'cookie'],
+    ['cookie', 'Pirate Coin Cookie', 'coco', 0, 'coinc'], ['donut', 'Salted Caramel Donut', '', 'salt', 'sfish'], ['sundae', 'Mermaid Sundae', 'lychee', 'lagoon', 'shell'], ['pie', 'Lighthouse Lychee Pie', 'lychee', 0, 'sfish']],
+  snow: [['drink', 'Fireside Cocoa', 'cocoa', 0, 'mallow', 'mug'], ['cookie', 'Snowflake Cookie', 'ginger', 0, 'snowf'], ['cupcake', 'Snow Day Cupcake', 'van', 'snow', 'sball'], ['pie', 'Cabin Chestnut Pie', 'chest', 0, 'snowf'],
+    ['drink', 'Mulled Berry Mug', 'spice', 0, 'stick', 'mug'], ['donut', 'Polar Bear Donut', '', 'cocoa', 'sball'], ['cupcake', 'Iceberg Cupcake', 'chest', 'snow', 'snowf'], ['pastry', 'Chestnut Croissant', 'chest', 'cocoa', 'snowf', 'croissant'],
+    ['sundae', 'Snowman Sundae', 'snow', 'fudge', 'carrot'], ['cookie', 'Gingerbread Cabin', 'ginger', 0, 'gman'], ['bread', 'Spiced Winter Loaf', 'spice', 0, 'seed', 'loaf'], ['pie', 'Northern Spice Pie', 'spice', 0, 'stick']],
+  china: [['drink', 'Lantern Milk Tea', 'milk', 0, 'boba', 'glass'], ['cookie', 'Good Fortune Cookie', 'almond', 0, 'fort'], ['pastry', 'Golden Egg Tart', 'custard', 'honey', '', 'danish'], ['bread', 'Red Bean Bun', 'redb', 0, '', 'round'],
+    ['cookie', 'Lotus Moon Cookie', 'lotus', 0, 'seed'], ['drink', 'Jasmine Pearl Tea', 'jas', 0, 'boba', 'mug'], ['donut', 'Dragon Fruit Donut', '', 'redb', 'drag'], ['cupcake', 'Taro Mochi Cupcake', 'taro', 'white', 'mochi'],
+    ['macaron', 'Lotus Mochi Macaron', 'taro', 'lotus', 'mochi'], ['sundae', 'Lucky Coin Sundae', 'sesame', 'lotus', 'coinc'], ['pie', 'Moon Festival Pie', 'lotus', 0, 'fort'], ['layer', 'Double Happiness Cake', 'lychee', 'redb', 'drag']],
+  space: [['donut', 'Flying Saucer Donut', '', 'glow', 'gring'], ['cookie', 'Crater Cookie', 'moon', 0, 'srock'], ['drink', 'Milky Way Shake', 'sdust', 0, 'popc', 'glass'], ['cupcake', 'Blast Off Cupcake', 'mars', 'comet', 'rocket'],
+    ['pie', 'Moon Cheese Pie', 'moon', 0, 'flk'], ['drink', 'Comet Slush', 'comet', 0, 'gworm', 'glass'], ['donut', 'Galaxy Glaze Donut', '', 'galaxy', 'planet'], ['sundae', 'Black Hole Sundae', 'galaxy', 'fudge', 'srock'],
+    ['macaron', 'Martian Macaron', 'mars', 'glow', 'gbear'], ['pastry', 'Crescent Moon Croissant', 'moon', 'comet', 'popc', 'croissant'], ['cupcake', 'Nebula Cupcake', 'galaxy', 'sdust', 'crys'], ['layer', 'Rocket Tower Cake', 'galaxy', 'comet', 'rocket']],
+};
+export const LOCALS = Object.entries(LOCAL).flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
 export const LAST_UNLOCK = Math.max(...RECIPES.map(r => r.lvl));
 
 export const pool = (cat, key) => [...new Set(ROWS[cat].map(r => r[{ a: 1, b: 2, t: 3 }[key]]).filter(Boolean))];

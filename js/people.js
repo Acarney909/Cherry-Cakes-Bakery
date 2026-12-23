@@ -196,6 +196,64 @@ const critters = C.map((row, i) => {
   const [name, animal, fur, cloth, fav, trait, line] = row.split('|');
   return { id: 'c' + i, name, animal, fur: '#' + fur, cloth: CLOTH[cloth], extra: [], fav, trait, line };
 });
+// Townsfolk from the other towns, who only shop there. Same columns, then voice (f, m) at the end.
+const T = { sea: `
+Captain Marlow|2|messy|g|n|cap+beard|pie|calm|Forty years at sea. Never found treasure like this.|m
+Kailani|3|wavy|k|t|flower|drink||The waves are good, but this is better.|f
+Lifeguard Drew|1|short|y|r|cap|donut|quick|I can only leave my tower for five minutes!|m
+Shelly|0|pony|o|y|bow|cookie|sweet|I trade shells. Would you take a shell?|f
+Old Barnaby|1|bald|g|b|mustache|bread|calm|The fish are not biting. So I will.|m
+Marisol|4|curly|k|o|earrings|sundae||Sand in my shoes, sundae in my hand.|f
+Pip Squeak|5|buzz|k|g||cookie|hungry|I built a castle! It needs a snack bar.|m
+Aunt Coraline|0|bun|g|p|hat+glasses|cupcake|sweet|Every beach day needs a cupcake, darling.|f
+Barnacle|dog|b98a5a|b|donut||Rolled in seaweed. Very proud of it.
+Splash|frog|4fb3a0|o|drink|quick|Technically a pond frog. On vacation.
+Bubbles|duck|fff3c4|t|bread|hungry|Beach bread is still bread. He knows.
+Sandy|cat|e8c48a|c|pie|calm|Found one very big litter box.
+`, snow: `
+Ranger Birgit|0|braid|y|g|hat|bread|calm|The ice is thick. The bread is warm. Good day.|f
+Lars|0|long|o|r|beard|drink|hungry|I chopped wood all morning. Two cocoas, please.|m
+Sled Coach Imani|5|braid|k|b|headphones|donut|quick|The dogs leave in five minutes!|f
+Grandpa Otto|1|bald|w|n|glasses+mustache|pie|sweet|My late wife made one just like it.|m
+Freya|0|wavy|w|v|earrings|cupcake||The snow told me you would have cupcakes.|f
+Mikko|1|spiky|y|t||cookie|quick|Race you to the igloo! After a cookie.|m
+Noor|3|scarf|r|w|glasses|pastry|calm|I came to paint the northern lights. I painted a croissant.|f
+Hilda|2|bun|g|c|flower|sundae|hungry|Ice cream in the snow? Of course, dear.|f
+Flurry|bunny|f4f8ff|b|cookie|quick|You only see her when she blinks.
+Boulder|bear|6d4a34|g|pie|hungry|Should be asleep. Smelled pie.
+Tundra|fox|f2f4f8|t|pastry|calm|Leaves the neatest little footprints.
+Slippers|penguin|3f4a63|y|sundae|sweet|Took a wrong turn at the South Pole. Staying.
+`, china: `
+Auntie Fang|2|curly|k|p|glasses+earrings|pastry|hungry|My card table has four seats and nine snacks.|f
+Uncle Bo|2|bald|w|g|mustache|drink|calm|Tea first. Then talking. Then more tea.|m
+Lantern Maker Jun|1|short|k|r|glasses|donut||I made three hundred lanterns. I still want one more donut.|m
+Lily Chen|1|pigtail|k|y||cookie|quick|I am the front half of a lion!|f
+Grandma Mei|2|bun|w|v|flower|bread|calm|I was born behind that red door, dear.|f
+Kai|2|spiky|k|t|headphones|drink|quick|Forty deliveries, one bicycle, zero naps.|m
+Architect Wen|1|pixie|k|k|glasses|layer||I draw towers all day. Yours taste better.|f
+Drummer Zhao|3|short|k|n|cap+beard|cupcake|sweet|Boom! That was my stomach, not the drum.|m
+Bao|panda|ffffff|r|bread|hungry|Has eaten the bamboo plant. Is not sorry.
+Lucky|cat|fffaf0|r|cookie|sweet|Waves at everyone who walks in.
+Firecracker|dog|c9572f|y|donut|quick|Only four legs, but sounds like forty.
+Ping|duck|fff3c4|b|sundae|calm|Crosses the street like he paid for it.
+`, space: `
+Zib|alien|7fd36b|b|donut|quick|We come in peace. And in a hurry.|1as
+Captain Quorra|alien|a98be0|r|layer|calm|Nine galaxies. Not one of them had frosting.|3h
+Blorp|alien|6fc9e8|o|drink|hungry|Blorp blorp. Blorp? Blorp!|2ts
+Mimi Moonbeam|alien|ff9ac9|t|cupcake|sweet|You have ONE moon? You must love it so much.|2fa
+Professor Orbit|alien|ffd36b|k|pie|calm|I am studying you. It is going very well.|3ad
+Tik|alien|ff9a6b|y|cookie|quick|I am only two hundred years old!|2aas
+Bolt|alien|b9c4d0|g|macaron||Beep. Translation: yum.|2r
+Glimmer|alien|c8f07a|p|sundae|sweet|I glow when I am happy. Look!|1fs
+Nova|alien|5fd0b4|v|drink||I parked on your roof. Is that all right?|2h
+Gloop|alien|8f9bea|c|bread|hungry|Has no bones. Has a wonderful appetite.|3ts
+Pock|alien|e58ad8|n|donut||I told everyone back home about napkins.|1b
+Queen Zaza|alien|f2b0a0|w|layer|sweet|My seven suns are nice. This cake is nicer.|2cf
+` };
+export const TOWNIES = Object.entries(T).flatMap(([town, s]) => s.trim().split('\n').map((row, i) => {
+  const q = row.split('|'), id = town + '-' + i; if (i > 7 || q[1] === 'alien') { const [name, animal, fur, cloth, fav, trait, line, look] = q; return { id, look, kid: name === 'Tik', town, name, animal, fur: '#' + fur, cloth: CLOTH[cloth], extra: [], fav, trait, line, lvl: 1 }; }
+  const [name, skin, hair, hc, cloth, extra, fav, trait, line, voice] = q; return { id, town, name, skin: SKIN[skin], hair, hairC: HAIR[hc], cloth: CLOTH[cloth], extra: extra ? extra.split('+') : [], fav, trait, line, voice, kid: ['Pip Squeak', 'Mikko', 'Lily Chen'].includes(name), lvl: 1 };
+}));
 // One critter for every four people, in the order they discover the shop.
 export const GUESTS = [];
 for (let i = 0, c = 0; i < people.length; i++) {

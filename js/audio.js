@@ -23,7 +23,9 @@ export function wake() {
 export function rest() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }
 export function setMusic(v) { S.set.music = v; if (v) wake(); else play(); }
 // which tune: 'home' for the shopfront and menus, 'shift' in the kitchen, 'rush' for the same tune but quicker, 'contest' under the marquee
-export function setTune(name) { want = name; play(); }
+// one town's music at a time, so the phone does not have to hold all of it
+const TOWNS = ['sea', 'china', 'snow', 'space'], place = n => n.replace('!', '');
+export function setTune(name) { want = name; if (TOWNS.includes(place(name))) for (const k in songs) if (TOWNS.includes(place(k)) && place(k) !== place(name) && k !== on?.name) { delete songs[k]; delete asked[k]; } play(); }
 
 // Once a second or so: if the sound was taken away, take it back. A clock that stands still means the player itself has died, so make a new one.
 function watch() {
@@ -48,10 +50,10 @@ function play() {
   if (name) compose(name);
   if (on && on.name !== name && (!name || songs[name])) { const o = on; on = null; o.src.onended = null; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, name ? 0.35 : 0.12); o.src.stop(t + 2.5); }
   if (!name || on || !songs[name] || ac.state !== 'running') return;
-  const buf = (songs[name].buf ||= (() => { const b = ac.createBuffer(1, songs[name].length, RATE); b.getChannelData(0).set(songs[name]); return b; })());
+  const buf = (songs[name].buf ||= (() => { const b = ac.createBuffer(1, songs[name].length, RATE); b.getChannelData(0).set(songs[name]); songs[name] = { buf: b }; return b; })());
   const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(LOUD, t, 0.45); src.connect(g); g.connect(mus);
   const me = (on = { name, src, g }); src.onended = () => { if (on === me) { on = null; play(); } }; src.start(t);
-  if (name === 'home') compose('shift'); else if (name !== 'contest') compose('rush');
+  if (TOWNS.includes(place(name))) compose(place(name) + '!'); else if (name === 'home') compose(S.town === 'home' ? 'shift' : S.town); else if (name !== 'contest') compose('rush');
 }
 export const musicState = () => ({ state: ac?.state, playing: on?.name || null, ctx: ac });
 
@@ -91,6 +93,8 @@ export function sfx(name, v = 0) {
     case 'pour': noise(t, 0.12, 0.1, 700 + v * 1400, 3); break;
     case 'rub': noise(t, 0.09, 0.07, 1200 + v * 900, 1.2); break;
     case 'swish': noise(t, 0.16, 0.2, 1700, 0.8); break;
+    case 'gull': T(86, 0, 0.16, 0.12, 'triangle', { slide: hz(79) }); T(84, 0.2, 0.2, 0.1, 'triangle', { slide: hz(76) }); break;
+    case 'drum': case 'drum4': T(name === 'drum' ? 45 : 40, 0, 0.2, name === 'drum' ? 0.4 : 0.55, 'sine', { slide: hz(33) }); noise(t, 0.04, 0.1, 700); break;
     case 'thud': T(48, 0, 0.16, 0.45, 'sine', { slide: hz(38) }); noise(t, 0.05, 0.12, 500); break;
     // perfects climb a pentatonic scale with the combo
     case 'perfect': { const n = 72 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, v)]; T(n, 0, 0.35, 0.24, 'sine'); T(n + 7, 0.07, 0.45, 0.2, 'sine'); T(n + 12, 0.14, 0.5, 0.12, 'sine'); break; }
@@ -114,6 +118,13 @@ export function sfx(name, v = 0) {
     case 'off': T(62, 0, 0.7, 0.26, 'triangle', { slide: hz(36) }); break;
     case 'pip': T(84, 0, 0.09, 0.16, 'sine', { slide: hz(91) }); T(88, 0.1, 0.14, 0.16, 'sine', { slide: hz(96) }); break;
     case 'cheer': for (let i = 0; i < 26; i++) noise(t + Math.random() * 1.5, 0.05, 0.14, 1300 + Math.random() * 1600, 1.4); [72, 76, 79, 84].forEach((n, i) => T(n, i * 0.1, 0.7, 0.18)); break;
+    case 'squawk': for (const [d, n] of [[0, 86], [0.17, 88], [0.33, 85]]) { T(n, d, 0.13, 0.13, 'sawtooth', { slide: hz(n - 9) }); T(n + 7, d, 0.1, 0.05, 'triangle', { slide: hz(n - 3) }); } break;
+    case 'chip': noise(t, 0.05, 0.3, 4200, 1.5); T(96, 0, 0.09, 0.16, 'sine', { slide: hz(88) }); break;
+    case 'gong': for (const [n, v, d] of [[45, 0.34, 1.9], [52.3, 0.16, 1.5], [57.6, 0.12, 1.2], [64.2, 0.07, 0.8], [69.7, 0.05, 0.5]]) T(n, 0, d, v); noise(t, 0.09, 0.12, 1800, 0.6); break;
+    case 'ufo': for (let i = 0; i < 5; i++) T(79 + (i % 2) * 5, i * 0.075, 0.09, 0.13, 'sine', { slide: hz(i % 2 ? 79 : 85) }); break;
+    case 'smash': noise(t, 0.16, 0.3, 900, 0.7); T(57, 0, 0.12, 0.2, 'triangle', { slide: hz(43) }); for (let i = 0; i < 4; i++) noise(t + 0.05 + i * 0.035, 0.03, 0.12, 2600 + i * 500, 1.6); break;
+    case 'boom': T(41, 0, 0.4, 0.5, 'sine', { slide: hz(28) }); noise(t, 0.3, 0.32, 320, 0.7); break;
+    case 'peel': noise(t, 0.16, 0.2, 2400, 0.7); T(79, 0.08, 0.12, 0.2, 'sine', { slide: hz(91) }); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }
 }

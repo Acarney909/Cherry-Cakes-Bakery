@@ -9,12 +9,15 @@ import { GUESTS } from './people.js';
 import { facade, halfDoor, Drift, sky } from './scene.js';
 import { person, flushPeople } from './art-people.js';
 import { rnd } from './draw.js';
+import { townOf } from './towns.js';
+import { tonight } from './stories.js';
+import { check } from './stickers.js';
 import { wake, rest, setTune } from './audio.js';
 
 const stage = document.getElementById('stage'), cv = document.getElementById('game'), c = cv.getContext('2d'), probe = document.getElementById('probe');
 const view = { W: 390, H: 844, st: 0, sb: 0, scale: 2, k: 1 };
 let play = null, front = null, drift = null, t = 0, last = 0, occ = st.occasion();
-const look = () => occ?.look || st.season();
+const look = () => { const q = occ?.look || st.season(); return S.town === 'snow' ? 'snow' : S.town !== 'home' && !['hearts', 'confetti'].includes(q) ? '' : q; }, tune = () => setTune(S.town === 'home' ? 'home' : S.town);
 
 const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
 function size() {
@@ -24,10 +27,10 @@ function size() {
   cv.width = Math.round(w * dpr); cv.height = Math.round(vh * dpr); flushPeople(); front = null; play?.layout();
 }
 function drawHome(dt) {
-  front ||= facade(view.W, view.H, view.st, view.sb, view.scale, look(), S.personal?.her ? S.personal.her + "'s Bakery" : 'Bakery'); drift ||= new Drift(look(), 26);
+  front ||= facade(view.W, view.H, view.st, view.sb, view.scale, look(), S.town === 'home' && S.personal?.her ? S.personal.her + "'s Bakery" : townOf(S.town).shop); drift ||= new Drift(look(), 26);
   c.drawImage(front, 0, 0, front.w, front.h); const b = front.base; person(c, ui.me(), front.doorX, b + 2, 124, t % 9 < 1.6 ? 2 : 1, t, 1); halfDoor(c, front.doorX, b);
   // townsfolk strolling past
-  const pals = st.guestsNow(); for (let i = 0; i < 3; i++) { const q = t * (15 + i * 4) + i * 190, lap = Math.floor(q / 560), x = q % 560 - 80, g = pals[Math.floor(rnd(lap * 7 + i * 13) * pals.length)]; person(c, g, i % 2 ? 390 - x : x, view.H - view.sb - 166 + i * 6 + Math.abs(Math.sin(t * 6 + i)) * -3, 78, 1, t, 1); }
+  const pals = st.guestsNow(); for (let i = 0; i < 3; i++) { const q = t * (15 + i * 4) + i * 190, lap = Math.floor(q / 560), x = q % 560 - 80, g = pals[Math.floor(rnd(lap * 7 + i * 13) * pals.length)]; person(c, g, i % 2 ? 390 - x : x, view.H - view.sb - 166 + i * 6 + Math.abs(Math.sin(t * 6 + i)) * -3, 78, 1, t, 1, S.town === 'space' && g.animal !== 'alien'); }
   drift.draw(c, dt, view.H, t);
 }
 function frame(now) {
@@ -40,14 +43,15 @@ function hold() { if (play?.shift && !play.banked) { const { coins, by, served, 
 function bank() { const q = S.pending; if (!q) return; S.pending = null; if (q.coins > 0) { S.coins += q.coins; st.addXp(q.by || { bake: q.xp }); S.total.served += q.served; S.total.perfect += q.perfect; S.total.coins += q.coins; S.total.combo = Math.max(S.total.combo, q.bestCombo); if (q.mode === 'rush') S.best = Math.max(S.best, q.served); ui.toast(`Your last ${q.coins} coins are safe in the till`); } save(); }
 
 function over(shift, quit) {
-  setTune('home'); if (play) play.banked = true; S.pending = null;
+  tune(); if (play) play.banked = true; S.pending = null;
   const s = shift.stat, day = shift.mode === 'day', failed = shift.failed, goals = shift.plan.goals, met = quit || failed ? goals.map(() => false) : shift.met, q = s.items ? s.quality / s.items : 0, all = s.served + s.lost + s.sentBack;
   const stars3 = !day || quit || failed || !s.served ? 0 : 1 + (s.served / all >= 0.8 && q >= 0.75 ? 1 : 0) + (s.served / all >= 0.95 && q >= 0.88 ? 1 : 0), won = met.filter(Boolean).length, bonus = goals.length && won === goals.length ? 15 + S.lvl * 3 : 0;
-  const total = (failed && s.coins > 0 ? Math.round(s.coins / 2) : s.coins) + goals.reduce((n, g, i) => n + (met[i] ? g.pay : 0), 0) + bonus; S.coins = Math.max(0, S.coins + total); const ups = st.addXp({ ...s.by, goal: won * 15, stars: stars3 * 8 });
+  const total = (failed && s.coins > 0 ? Math.round(s.coins / 2) : s.coins) + goals.reduce((n, g, i) => n + (met[i] ? g.pay : 0), 0) + bonus; S.coins = Math.max(0, S.coins + total); const ups = st.addXp({ ...s.by, goal: won * 15, stars: stars3 * 8 }); S.lastXp = Object.values(s.by).reduce((a, b) => a + (b || 0), won * 15 + stars3 * 8) | 0;
   S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += Math.max(0, total);
   const record = !day && s.served > S.best; if (record) S.best = s.served;
-  let note = null; if (day && !quit && !failed) { S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); }
-  save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit }, go);
+  let note = null, tale = null, locals = null; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
+  const peeled = [...(play?.earned || []), ...check()];
+  save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit, won: peeled, tale, locals }, go);
 }
 const onTip = (id, spot, done) => tip(id, spot, done);
 function start(mode) {
@@ -68,10 +72,10 @@ let homeKey = ''; const dayKey = () => st.today() + sky();
 export function go(where, arg) {
   if (where === 'contest' || where === 'test') return enter(where, arg);
   if (where === 'retry') { go('home'); return ui.intro(go); }
-  if (where === 'leave') { const back = arg || play?.mode === 'test'; setTune('home'); go('home'); if (back) ui.book(go, 'mine'); return; }
+  if (where === 'leave') { const back = arg || play?.mode === 'test'; tune(); go('home'); if (back) ui.book(go, 'mine'); return; }
   if (where === 'home') {
     const o = st.occasion(), changed = o?.id !== occ?.id; if (changed) { occ = o; drift = null; }
-    play = null; front = null; homeKey = dayKey(); ui.home(go); if (changed && S.seen.hello) celebrate();
+    play = null; front = null; tune(); homeKey = dayKey(); ui.home(go); if (changed && S.seen.hello) celebrate();
   }
   if (where === 'arrive') { occ = st.occasion(); drift = null; arrive(); }
   if (where === 'intro') ui.intro(go);
@@ -99,7 +103,7 @@ function takeGift() {
   try { const p = st.cleanPersonal(st.decode(m[1]).gift); if (p) { S.personal = p; S.giftHash = m[1]; save(); } } catch { ui.toast('That gift link is incomplete'); }
 }
 function celebrate() {
-  const y = new Date().getFullYear(); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => go('home')); }
+  const y = new Date().getFullYear(); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => document.querySelector('.veil') || go('home')); }
 }
 function arrive() {
   occ = st.occasion(); go('home'); if (!S.seen.hello) { S.seen.hello = 1; save(); ui.welcome(celebrate); } else celebrate();

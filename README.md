@@ -6,10 +6,13 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - Mistakes matter: wrong orders lose tips, bad ones are sent back, hearts run out and the day starts over
 - 200 recipes in 10 categories, picky requests, and a test kitchen to build your own
 - Oven fires, catering calls, power cuts and a food critic, introduced one at a time after three lesson days
-- 24 baking contests from level 6 against three rival bakers. Every one is a different challenge with its own rules and marks: fewest ingredients, a cookie pie, the nastiest cake, from memory, in the dark and more. Each prize is won once
+- 50 baking contests, ten in every shop, from level 6 against three rival bakers. Every one is a different challenge with its own rules and marks: fewest ingredients, a cookie pie, the nastiest cake, from memory, in the dark and more. Each prize is won once
 - 170 regulars to befriend, plus your own family and pets
+- Five shops, opened in order: Cherry Cakes, Seaside, Chinatown, the Arctic and Space. The next one opens when every day and every story of the one before it is done. Each has its own look, music, 12 recipes, 12 locals, at least three stories, and trouble: seagulls, a dragon parade, frozen ovens, a tiny thief in a saucer and asteroids
+- 18 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
+- A sticker book with 95 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
-- 9 kitchen upgrades, 30 decorations, and a baker to dress up
+- 9 kitchen upgrades, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
 It is plain HTML, CSS and JavaScript with no build step. All art is drawn in code and all sound is synthesised.
@@ -34,7 +37,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`).
 
 ## Where things are
 
@@ -44,14 +47,16 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/kitchen.js` | What a treat is, what an order is, and the judge that compares them |
 | `js/bench.js` | The workbench: jars and gestures |
 | `js/contest.js` | The contest tent and the test kitchen |
-| `js/challenges.js` | The 24 contest challenges: rules, marks and what rivals bake. To add one, add an entry |
+| `js/challenges.js` | The 50 contest challenges, and which shop holds them: rules, marks and what rivals bake. To add one, add an entry |
 | `js/coach.js` | Pip, who explains each new thing once |
+| `js/towns.js`, `js/stories.js`, `js/stickers.js` | Towns, customer stories and achievements. Add an entry to add one |
+| `js/pages.js` | Their screens |
 | `js/shift.js` | Rules of a working day: arrivals, patience, ovens, pay, fires, events, goals |
 | `js/play.js`, `js/scene.js`, `js/art-*.js` | Drawing |
 | `js/ui.js`, `css/style.css` | Menus |
 | `js/store.js` | Saves, levels, shop prices, holidays |
 | `js/audio.js` | Plays music and sound |
-| `js/synth.js` | Composes the three soundtracks and the impatient noises |
+| `js/synth.js` | Composes the soundtracks and the impatient noises |
 
 After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
 

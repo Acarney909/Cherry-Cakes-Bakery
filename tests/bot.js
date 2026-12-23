@@ -9,6 +9,7 @@ export class Bot {
     if (this.q.length) { const [d, f] = this.q.shift(); this.wait = d; f(); return; }
     const r = () => this.react * (0.7 + Math.random() * 0.6), live = it => it && !it.done && it.guest.state === 'wait', o = i => p.ovenX(i).x, good = Math.random() < this.skill;
     const fire = s.fires.findIndex(Boolean); if (fire >= 0) { this.wait = this.react * 0.45; return this.tap(o(fire), L.rail + 40); } if (s.dark) { this.wait = this.react * 0.6; return this.tap(...p.fuseAt); }
+    if (s.rocks?.list.length && Math.random() < 0.8) { const k = s.rocks.list.reduce((a, b) => (a.dur - a.t < b.dur - b.t ? a : b)); if (k.t > 0.35) { this.wait = this.react * 0.7; return this.tap(...p.rockAt(k)); } } if (s.parade) { this.wait = this.react * 0.6; return this.tap(...(p.gongAt || p.fuseAt)); } if (s.gull && p.gullAt) { this.wait = this.react; return this.tap(p.gullAt.x, p.gullAt.y); } if (s.ice) { this.wait = this.react * 0.5; return this.tap(o(s.ice.findIndex(Boolean)), L.rail + 40); }
     const hot = s.ovens.findIndex(d => d && d.oven.t >= d.oven.dur); if (hot >= 0 && (!s.bench || s.park.includes(null))) { this.wait = r(); return this.tap(o(hot), L.rail + 40); }
     const taken = new Set([...s.ovens, ...s.park, s.bench].filter(Boolean).map(d => this.of.get(d)).filter(live)), want = s.guests.filter(g => g.state === 'wait').sort((a, b) => a.pat * a.max - b.pat * b.max).flatMap(g => g.items).filter(it => live(it) && !taken.has(it));
     if (!s.bench) {

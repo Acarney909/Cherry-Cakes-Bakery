@@ -1,14 +1,16 @@
 // Everything that is remembered between visits, kept on the phone only.
-import { RECIPES, CATS, FLAVORS, TOPPINGS } from './recipes.js';
-import { GUESTS, HAIR, SKIN } from './people.js';
+import { RECIPES, LOCALS, CATS, FLAVORS, TOPPINGS } from './recipes.js';
+import { GUESTS, TOWNIES, HAIR, SKIN } from './people.js';
+import { rnd } from './draw.js';
 
 const KEY = 'cherry-cakes-v1';
-export const fresh = () => ({
+export const fresh = () => ({ was: 0,
   v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [], lastGuests: [],
   read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
   set: { music: true, sfx: true, pace: 'lively', calm: false },
-  me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c' },
+  me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c', sex: 'f', hat: 'chef', beard: '' },
   personal: null, giftHash: '', dates: {},
+  town: 'home', trips: {}, tally: {}, stick: {}, pages: {}, tale: {}, taleDay: 0, taleN: 0, famDay: 0, done: 0,
 });
 export let S = load();
 export function load() {
@@ -20,7 +22,7 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
 function okRecipe(r) {
   const fl = k => !k || k in FLAVORS, o = r?.spec; if (!r || !CATS[r.cat] || !fl(r.a) || !fl(r.b) || (r.t && !TOPPINGS[r.t]) || typeof r.name !== 'string' || !(r.price > 0)) return false;
   return !o || (o.cat === r.cat && fl(o.a) && fl(o.b) && (!o.lay || (Array.isArray(o.lay) && o.lay.every(k => k in FLAVORS))) && Array.isArray(o.ts) && o.ts.every(q => Array.isArray(q) && TOPPINGS[q[0]] && q[1] > 0 && q[1] < 20) && o.n >= 0 && o.n <= 9);
@@ -33,7 +35,7 @@ function merge(base, d) {
   return base;
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
-export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
+export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (me.hat === 'gold') me.hat = 'chef'; if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
 
 // ---- codes: text people can copy, for backups and for the personal touches
 export const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -54,15 +56,22 @@ export function cleanPersonal(d) {
     people: (Array.isArray(d.people) ? d.people : []).slice(0, 24).map((p, i) => ({
       id: uid(p.id, i), name: str(p.name, 16), animal: str(p.animal, 10), skin: Math.max(0, Math.min(5, p.skin | 0)), hair: str(p.hair, 10) || 'short', hairC: HAIR[p.hairC] ? p.hairC : 'b',
       voice: ['f', 'm'].includes(p.voice) ? p.voice : '', cloth: /^#[0-9a-f]{6}$/i.test(p.cloth) ? p.cloth : '#d5304c', fur: /^#[0-9a-f]{6}$/i.test(p.fur) ? p.fur : '#d8a05c',
-      extra: str(p.extra, 12), fav: CATS[p.fav] ? p.fav : 'cupcake', line: str(p.line, 90),
+      extra: str(p.extra, 12), fav: CATS[p.fav] ? p.fav : 'cupcake', line: str(p.line, 90), story: str(p.story, 2500),
     })).filter(p => p.name),
     dates: (Array.isArray(d.dates) ? d.dates : []).slice(0, 20).map(x => ({ md: md(x.md), label: str(x.label, 40) || 'A special day', msg: str(x.msg, 300) })).filter(x => x.md),
   };
 }
 
 // ---- derived facts
-export const recipesNow = () => RECIPES.filter(r => r.lvl <= S.lvl);
-export const recipeById = id => RECIPES.find(r => r.id === id) || S.custom.find(r => r.id === id);
+// in another town the local recipes come first: four to begin with, two more with every rank
+export const RANKS = [4, 10, 18, 28];
+// days and stars earned in one shop. Everything played before there were other shops counts for the first one
+export const trip = (id = S.town) => (S.trips[id] ||= { stars: 0, days: id === 'home' ? Math.max(0, S.day - 1) : 0 });
+export const dayNow = () => trip().days + 1;
+export const townRank = (id = S.town) => RANKS.filter(n => (S.trips[id]?.stars || 0) >= n).length;
+export const localsNow = (id = S.town) => LOCALS.filter(r => r.town === id && r.rank <= townRank(id));
+export const recipesNow = () => [...(S.town === 'home' ? [] : localsNow()), ...RECIPES.filter(r => r.lvl <= S.lvl)];
+export const recipeById = id => RECIPES.find(r => r.id === id) || LOCALS.find(r => r.id === id) || S.custom.find(r => r.id === id);
 export const stars = id => { const p = S.rec[id]?.p || 0; return p >= 25 ? 5 : p >= 14 ? 4 : p >= 7 ? 3 : p >= 3 ? 2 : p >= 1 ? 1 : 0; };
 export const NEXT_STAR = [1, 3, 7, 14, 25];
 export const hearts = id => { const v = S.met[id]?.v || 0; return v >= 20 ? 5 : v >= 12 ? 4 : v >= 7 ? 3 : v >= 3 ? 2 : v >= 1 ? 1 : 0; };
@@ -70,10 +79,17 @@ export const xpNeed = l => 60 + l * 28;
 export function family() {
   return (S.personal?.people || []).map((p, i) => ({
     id: p.id || 'f' + i, rev: JSON.stringify(p).length + p.name + p.cloth + p.hair + p.hairC + p.skin + p.fur + p.extra, name: p.name, animal: p.animal || undefined, skin: SKIN[p.skin], hair: p.hair,
-    hairC: HAIR[p.hairC], cloth: p.cloth, fur: p.fur, extra: p.extra ? [p.extra] : [], fav: p.fav, trait: 'sweet', line: p.line || 'My favorite baker!', family: true, lvl: 1,
+    hairC: HAIR[p.hairC], cloth: p.cloth, fur: p.fur, extra: p.extra ? [p.extra] : [], fav: p.fav, trait: 'sweet', line: p.line || 'My favorite baker!', story: p.story || '', voice: p.voice, family: true, lvl: 1,
   }));
 }
-export const guestsNow = () => [...family(), ...GUESTS.filter(g => g.lvl <= S.lvl)];
+// other towns have their own people, plus a few old friends on vacation (different ones every day)
+export const guestsNow = () => {
+  const all = GUESTS.filter(g => g.lvl <= S.lvl); if (S.town === 'home') return [...family(), ...all];
+  const known = all.filter(g => S.met[g.id]), trip = known.filter((_, i) => rnd(S.day * 3.1 + i * 7.7) < 12 / known.length); return [...family(), ...TOWNIES.filter(g => g.town === S.town), ...trip];
+};
+// ---- counting things, for the sticker book. tally adds up over a lifetime, best keeps the highest
+export const tally = (k, n = 1) => { S.tally[k] = (S.tally[k] || 0) + n; };
+export const most = (k, n) => { if (n > (S.tally[k] || 0)) S.tally[k] = n; };
 
 export const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 export function occasion(date = today()) {
@@ -115,14 +131,15 @@ export const charm = () => Object.values(S.own).reduce((n, a) => n + Object.keys
 export const eq = slot => S.deco[slot] || 0;
 
 // XP arrives as { source: amount } so the level screen can show where it came from.
-export const XP_FROM = { bake: ['Treats baked', '7 for every order you get right'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'], contest: ['Baking contests', 'A big prize for each contest you win'] };
+export const XP_FROM = { bake: ['Treats baked', '7 for every order you get right'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'], story: ['Customer stories', '30 or more for every chapter'], contest: ['Baking contests', 'A big prize for each contest you win'] };
 export const xpTotal = () => { let n = S.xp; for (let l = 1; l < S.lvl; l++) n += xpNeed(l); return n; };
 export function addXp(by) {
   let sum = 0; for (const k in by) { const v = Math.round(by[k]) || 0; sum += v; S.xpBy[k] = (S.xpBy[k] || 0) + v; }
-  S.xp += sum; S.lastXp = sum; const ups = [];
+  S.xp += sum; const ups = [];
   while (S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; ups.push(S.lvl); S.coins += 25 + S.lvl * 5; }
   return ups;
 }
-export const nextTitle = l => TITLES.find(t => t[0] > l);
-const TITLES = [[1, 'Apron Newbie'], [3, 'Cookie Cadet'], [5, 'Donut Dynamo'], [8, 'Pie Pro'], [11, 'Sundae Star'], [14, 'Pastry Prodigy'], [18, 'Bread Whisperer'], [22, 'Macaron Maven'], [27, 'Cake Architect'], [32, 'Sugar Sorceress'], [38, 'Frosting Royalty'], [44, 'Bakery Legend'], [50, 'Queen of Cherry Cakes'], [75, 'Grand Queen of Cherry Cakes']];
-export const title = l => TITLES.filter(t => t[0] <= l).pop()[1];
+const named = t => t && [t[0], (S.me.sex === 'm' && t[2]) || t[1]];
+export const nextTitle = l => named(TITLES.find(t => t[0] > l));
+const TITLES = [[1, 'Apron Newbie'], [3, 'Cookie Cadet'], [5, 'Donut Dynamo'], [8, 'Pie Pro'], [11, 'Sundae Star'], [14, 'Pastry Prodigy'], [18, 'Bread Whisperer'], [22, 'Macaron Maven'], [27, 'Cake Architect'], [32, 'Sugar Sorceress', 'Sugar Sorcerer'], [38, 'Frosting Royalty'], [44, 'Bakery Legend'], [50, 'Queen of Cherry Cakes', 'King of Cherry Cakes'], [75, 'Grand Queen of Cherry Cakes', 'Grand King of Cherry Cakes']];
+export const title = l => named(TITLES.filter(t => t[0] <= l).pop())[1];

@@ -84,7 +84,7 @@ export function plan(o, d, mix) {
 }
 
 // ---- the judge. Returns { q: 0..1, notes: worst first, refuse }
-export const pourScore = (f, tol = 1) => { const e = Math.abs(f - 0.86); return e <= 0.085 * tol ? 1 : e < 0.17 * tol ? 0.8 : e < 0.3 ? 0.55 : 0.3; };
+export const pourScore = (f, tol = 1, at = 0.86) => { const e = Math.abs(f - at); return e <= 0.085 * tol ? 1 : e < 0.17 * tol ? 0.8 : e < 0.3 ? 0.55 : 0.3; };
 export function judge(o, d, tol = 1) {
   if (d.cat !== o.cat) return { q: 0, refuse: true, notes: [`I ordered a ${CATS[o.cat].one.toLowerCase()}!`] };
   const p = d.p, bad = [], hit = (v, s) => bad.push([v, s]), many = n => WORD[o.cat][n === 1 ? 0 : 1];

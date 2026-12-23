@@ -1,7 +1,7 @@
 // The play screen: customers and ovens on top, the workbench below. Draws the shift and turns fingers into actions.
 import { TAU, clamp, lerp, ease, INK, DISPLAY, ell, rr, text, line, poly, light, dark, mix, heart, coin, star, sprite } from './draw.js';
 import { CATS, RECIPES } from './recipes.js';
-import { S } from './store.js';
+import { S, dayNow } from './store.js';
 import { Shift } from './shift.js';
 import { Bench } from './bench.js';
 import { describe, isEmpty } from './kitchen.js';
@@ -9,6 +9,8 @@ import { food, icon, finished } from './art-food.js';
 import { person } from './art-people.js';
 import { shopBack, counterFront, valance, lights, Drift, RAINBOW } from './scene.js';
 import { sfx, setTune, grumble } from './audio.js';
+import { gull, frost, dragon, gong, saucer, rock } from './art-towns.js';
+import { check, stickerPic } from './stickers.js';
 import { says } from './synth.js';
 
 const W = 390, SHELF = 98;
@@ -17,7 +19,7 @@ export class Play {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.says = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false; this.mode = opts.mode;
     this.shift = new Shift({ ...opts, emit: (e, a, b, x) => this.on(e, a, b, x), onOffer: opts.onOffer && ((o, cb) => { this.freeze(); opts.onOffer(o, ok => { this.thaw(); cb(ok); }); }) }); const s = this.shift, cats = [...new Set(s.menu.map(r => r.cat))];
     this.bench = new Bench({ dish: () => s.bench, shelf: c => s.pantry[c] || { a: [], b: [], t: [] }, free: false, tol: () => s.tol, hint: () => s.hint(), bases: cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])), look: (c, sh) => s.menu.find(r => r.cat === c && (!sh || r.shape === sh)) || RECIPES.find(r => r.cat === c && (!sh || r.shape === sh)), start: k => { const [c, sh] = k.split(':'); sfx('pick'); s.start(c, sh || ''); }, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, word: (...q) => this.word(...q), score: q => s.score(q, 'bench') });
-    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); setTune('shift');
+    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); setTune(S.town === 'home' ? 'shift' : S.town); this.won = []; this.gullAt = null;
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.5, 332, 440), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.shelf = H - sb - SHELF;
@@ -52,13 +54,18 @@ export class Play {
   // ---- fingers
   down(x, y) {
     const s = this.shift, L = this.L, near = ([a, b], r = this.R + 3) => Math.hypot(x - a, y - b) <= r; if (this.paused || this.frozen || s.over) return;
-    if (y < L.top && x > W - 58) return this.opts.onPause(); if (s.dark && near(this.fuseAt, 46)) return s.fuse();
+    if (y < L.top && x > W - 58) return this.opts.onPause(); const hit = () => { this.ate = { x, y, until: this.t + 0.4 }; }; if (s.dark && near(this.fuseAt, 46)) { hit(); return s.fuse(); }
+    if (s.parade && near(this.gongAt, 50)) { hit(); return s.shine(); } if (s.gull && this.gullAt && near([this.gullAt.x, this.gullAt.y], 42)) { hit(); return s.shoo(); }
+    if (s.rocks) { let b = null, bd = 46; for (const k of s.rocks.list) { const [a, q] = this.rockAt(k), v = Math.hypot(a - x, q - y); if (v < bd) { bd = v; b = k; } } if (b) { hit(); return s.smash(b); } }
+    // the tap after the last one was meant for the same thing, not for what stands behind it
+    if (this.ate && this.t < this.ate.until && Math.hypot(x - this.ate.x, y - this.ate.y) < 46) return;
+    if (s.ice && y >= L.rail - 14 && y < L.bench) { const i = s.ice.findIndex((n, k) => n && Math.abs(this.ovenX(k).x - x) <= this.ovenX(k).w / 2 + 3); if (i >= 0) return s.chip(i); }
     if (y >= L.bench) {
       if (y < L.shelf - 34) { if (near(this.btn.serve)) return s.serve(); if (near(this.btn.bake)) return s.bake(); if (near(this.btn.bin)) return s.bin(); const i = this.plates.findIndex(q => near(q)); if (i >= 0) { if (s.swap(i)) sfx('tap'); return; } if (y < L.bench + 54) { if (s.ticket) { const list = s.guests.filter(g => g.state === 'wait').flatMap(g => g.items.filter(q => !q.done)), n = list.indexOf(s.ticket); s.pin(list[(n + 1) % list.length]); } return; } }
       this.bench.down(x, y); return;
     }
     const under = i => Math.abs(this.ovenX(i).x - x) <= this.ovenX(i).w / 2 + 3;
-    if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (s.ovens[i]) { if (!s.take(i, this.busy) && this.busy) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
+    if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (this.chipped?.i === i && this.t < this.chipped.until) return; if (s.ovens[i]) { if (!s.take(i, this.busy) && this.busy) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
     let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
     if (!best) { const g = s.guests.find(q => q.state !== 'leave' && Math.abs(this.slotX(q.slot) - x) < W / s.slots / 2); if (g) best = g.items.find(i => !i.done); }
     if (best) { sfx('tap'); s.pin(best); }
@@ -73,7 +80,7 @@ export class Play {
   on(e, a, b, z) {
     const s = this.shift, G = this.G, L = this.L; if (!s) return; const ox = i => this.ovenX(i).x, oven = i => [ox(i) - this.ovenX(i).w / 2, L.rail, this.ovenX(i).w, 74], top = g => L.counter - this.ph - 4;
     if (e === 'arrive') { sfx(a.cater ? 'ring' : 'bell'); if (a.critic) this.banner = { s: 'The critic!', t: 0 }; }
-    if (e === 'order') { if (a.cater) this.tip('cater', this.slotX(a.slot) - 58, L.top + 16, 116, L.counter - L.top - 10); else if (a.critic) this.tip('critic', this.slotX(a.slot) - 58, L.top + 16, 116, L.counter - L.top - 10); else if (a.isNew && S.day > 1) this.word('New face!', this.slotX(a.slot), top(a), '#8f6cc0', 17); }
+    if (e === 'order') { if (a.tale) { this.word('Special order!', this.slotX(a.slot), top(a), '#e0405b', 20); this.tip('tale', this.slotX(a.slot) - 58, L.top + 16, 116, L.counter - L.top - 10); } else if (a.cater) this.tip('cater', this.slotX(a.slot) - 58, L.top + 16, 116, L.counter - L.top - 10); else if (a.critic) this.tip('critic', this.slotX(a.slot) - 58, L.top + 16, 116, L.counter - L.top - 10); else if (a.isNew && S.day > 1) this.word('New face!', this.slotX(a.slot), top(a), '#8f6cc0', 17); }
     if (e === 'score') {
       const [x, y] = b === 'oven' ? [ox(z), L.rail - 12] : [G.cx, G.top + 12];
       if (a >= 0.95) { sfx('perfect', Math.min(9, s.combo - 1)); this.word('Perfect!', x, y, '#e0405b', 28); this.burst(x, y + 22, ['#ffd23e', '#ff6f91', '#fff'], 10, 150); this.comboPop = 1; if (s.combo && s.combo % 10 === 0) { this.word(s.combo + ' in a row!', 195, G.cy, '#f39a2b', 38); this.burst(195, G.cy, RAINBOW, 40, 260); sfx('star', 2); } }
@@ -85,6 +92,15 @@ export class Play {
     if (e === 'doused' || e === 'lift') this.calmOven = { i: e === 'lift' ? b : a, until: this.t + 0.6 };
     if (e === 'doused') { sfx('good'); this.burst(ox(a), L.rail + 30, '#fff', 26, 200); this.word('Phew! −' + b, ox(a), L.rail - 12, '#4b83c4', 22); } if (e === 'sprinklers') { sfx('spray'); this.banner = { s: 'Sprinklers! −' + b, t: 0 }; this.wet = 1.6; }
     if (e === 'dark') { sfx('off'); this.tip('dark', this.fuseAt[0] - 30, this.fuseAt[1] - 34, 60, 70); } if (e === 'fuse') { sfx('thud'); this.burst(...this.fuseAt, ['#ffd23e', '#fff'], 8, 120); } if (e === 'light') { sfx('level'); this.banner = { s: 'Lights on!', t: 0 }; }
+    // what only happens in other towns
+    if (e === 'gull' || e === 'ufo') { this.ship = e === 'ufo'; sfx(this.ship ? 'ufo' : 'squawk'); this.banner = { s: this.ship ? 'Tiny thief!' : 'Seagull!', t: 0 }; this.gullAt = { x: W + 30, y: L.top + 40 }; this.tip(e); } if (e === 'hop') { sfx(this.ship ? 'ufo' : 'squawk'); this.burst(this.gullAt.x, this.gullAt.y, '#fff', 8, 120); } if (e === 'shooed') { sfx('good'); this.word(a ? 'Bye bye!' : 'Shoo!', this.gullAt.x, this.gullAt.y - 20, a ? '#6b4fc0' : '#2f8da3', 28); this.burst(this.gullAt.x, this.gullAt.y, '#fff', 18, 170); this.away = 0.8; } if (e === 'flew') this.away = 0.8;
+    if (e === 'stolen') { sfx('sad'); this.away = 0.8; this.loot = a; this.word('Stolen!', this.plates[b][0] + 30, this.plates[b][1] - 20, '#a32442', 26); }
+    if (e === 'frost') { sfx('chip'); this.banner = { s: 'Cold snap!', t: 0 }; this.tip('frost', this.ovenX(0).x - this.ovenX(0).w / 2, L.rail, this.ovenX(s.ovens.length - 1).x - this.ovenX(0).x + this.ovenX(0).w, 74); } if (e === 'chip') { sfx(b ? 'chip' : 'good'); this.burst(ox(a), L.rail + 34, ['#fff', '#bfe6fa', '#8fcdee'], b ? 7 : 18, 150); this.chipped = { i: a, until: this.t + 0.7 }; this.calmOven = { ...this.chipped }; } if (e === 'thawed') this.word('Warm again!', 195, L.rail - 12, '#4b83c4', 22);
+    if (e === 'parade') { sfx('gong'); { const used = s.guests.filter(g => g.state !== 'leave').map(g => g.slot), free = Array.from({ length: s.slots }, (_, i) => s.slots - 1 - i).find(i => !used.includes(i)); this.gongAt = free === undefined ? this.fuseAt : [clamp(this.slotX(free), 52, W - 44), this.fuseAt[1]]; } this.banner = { s: 'Dragon parade!', t: 0 }; this.struck = 0; this.tip('parade', this.gongAt[0] - 44, this.gongAt[1] - 44, 88, 92); } if (e === 'blink') { sfx('gong'); this.struck = 1; this.burst(...this.gongAt, ['#ffe23e', '#ffb02e'], 7, 140); } if (e === 'shone') { sfx('gong'); sfx('level'); this.banner = { s: 'They came back!', t: 0 }; this.burst(...this.gongAt, ['#ffe23e', '#e0362f', '#fff'], 26, 230); } if (e === 'drove') this.word('What a parade!', 120, L.top + 90, '#c9302c', 20);
+    if (e === 'rocks') { sfx('alarm'); this.banner = { s: 'ASTEROIDS!', t: 0 }; this.tip('rocks'); } if (e === 'crack') { sfx('chip'); this.burst(...this.rockAt(a), ['#8a7f98', '#c9c2d6'], 7, 140); } if (e === 'smash') { sfx(a.gold ? 'coin' : 'smash'); const q = this.rockAt(a); this.burst(...q, a.gold ? ['#ffd23e', '#fff2b0'] : ['#8a7f98', '#ff9d35', '#c9c2d6'], 20, 210); if (a.gold) this.word('+6', ...q, '#b06a00', 26); }
+    if (e === 'thump' || e === 'dent') { sfx('boom'); this.shakeT = 0.3; const q = this.rockAt(a); this.ate = { x: q[0], y: q[1], until: this.t + 0.35 }; this.burst(...q, ['#8a7f98', '#ff9d35', '#ffd23e'], 18, 200); if (e === 'dent') { this.word('Smashed!', q[0], L.rail - 10, '#a32442', 24); this.calmOven = { i: a.i, until: this.t + 0.6 }; } else if (a.at === 'guest' && a.who.state === 'wait') this.speak(a.who, 'Hey! Watch out!', '#a32442'); } if (e === 'clear' && a) { sfx('cheer'); this.banner = { s: 'Perfect aim!', t: 0 }; }
+    if (e === 'tale') { if (b) { this.banner = { s: 'Just perfect!', t: 0 }; sfx('cheer'); } else this.speak(a, 'Could we try again tomorrow?', '#8a5a16'); }
+    if (['plate', 'refuse', 'doused', 'sprinklers', 'bin', 'shooed', 'chip', 'shone', 'smash', 'crack', 'pay', 'score', 'baking', 'bench'].includes(e)) this.look4 = true;
     if (e === 'bin') { sfx('splat'); this.burst(...this.btn.bin, '#b9a0a7', 12); if (b) this.word('−' + b, this.btn.bin[0], this.btn.bin[1] - 26, '#a32442', 20); }
     if (e === 'plate') { const g = a.guest, q = this.bubbles(g).list.find(v => v.it === a); this.fly.push({ r: { ...b.r }, p: b.p, x: G.cx, y: G.cy, tx: q.x, ty: q.y, t: 0 }); sfx(z.q >= 0.8 ? 'serve' : 'oops'); if (z.q < 0.8) this.speak(g, z.notes[0] || 'Hmm...', z.q < 0.55 ? '#a32442' : '#8a5a16'); }
     if (e === 'refuse') { sfx('refuse'); this.shakeT = 0.3; this.speak(a, z || 'No thank you!', '#a32442'); const x = this.slotX(a.slot); this.fly.push({ r: { ...b.r }, p: b.p, x: G.cx, y: G.cy, tx: x, ty: L.counter - 30, t: 0, back: 1 }); this.word('Sent back!', x, top(a) - 14, '#a32442', 20); }
@@ -93,7 +109,7 @@ export class Play {
     if (e === 'pay') { const x = this.slotX(a.slot), y = L.counter - this.ph; setTimeout(() => { sfx('coin'); this.word('+' + (a.pay + a.tip), x, y - 6, '#c07d12', 27); for (let i = 0; i < 7; i++) this.fly.push({ coin: 1, x: x + Math.random() * 30 - 15, y: y + 20 + Math.random() * 20, tx: 34, ty: L.top - 26, t: -i * 0.05 }); if (a.mood === 2) this.burst(x, y + 20, ['#ff6f91', '#ffb3c8'], 10); if (a.heartUp) this.word('Friendship up!', x, y - 34, '#e0405b', 17); }, 260); }
     if (e === 'grumble') { const v = grumble(a.g, b); a.huff = 0.5; this.word(says(a.g, v), this.slotX(a.slot) + (a.slot < s.slots / 2 ? 26 : -26), L.counter - this.ph * 0.98, b ? '#c22240' : '#a0561c', 19); }
     if (e === 'walkout') { sfx('sad'); this.speak(a, a.cater ? 'Out of time!' : a.critic ? 'Dreadful!' : "I'm leaving!", '#a32442'); this.shakeT = 0.3; }
-    if (e === 'rush') { setTune(a ? 'rush' : 'shift'); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); this.tip('rush', 110, L.top - 46, 166, 38); } }
+    if (e === 'rush') { setTune(S.town === 'home' ? (a ? 'rush' : 'shift') : S.town + (a ? '!' : '')); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); this.tip('rush', 110, L.top - 46, 166, 38); } }
     if (e === 'closing') this.banner = { s: 'Last orders!', t: 0 };
     if (e === 'over') { this.bench.up(); if (s.failed) { this.banner = { s: 'Closed early!', t: 0 }; sfx('sad'); } setTimeout(() => this.opts.onOver(s), s.failed ? 1500 : 700); }
   }
@@ -104,17 +120,18 @@ export class Play {
     this.squish = Math.max(0, this.squish - dt * 6); this.shakeT = Math.max(0, this.shakeT - dt); this.comboPop = Math.max(0, (this.comboPop || 0) - dt * 4); this.lostHeart = Math.max(0, (this.lostHeart || 0) - dt);
     c.save(); if (this.shakeT && !S.set.calm) c.translate(Math.sin(t * 70) * 4 * this.shakeT / 0.3, 0);
     c.drawImage(this.back, 0, 0, this.back.w, this.back.h); if (this.opts.look) { c.save(); c.beginPath(); c.rect(0, L.top, W, L.counter - L.top); c.clip(); this.drift.draw(c, dt, L.counter, t); c.restore(); } lights(c, L.top + 14, W, t);
-    for (const g of s.guests) { const m = g.state === 'leave' ? g.mood : g.pat > 0.55 ? 1 : g.pat > 0.25 ? 0 : -1, jit = m < 0 && g.state === 'wait' ? Math.sin(t * 30) * 1.2 : 0, hf = (g.huff = Math.max(0, (g.huff || 0) - dt)), puff = hf ? Math.sin((0.5 - hf) * 6.28) : 0; person(c, g.g, this.gx(g) + jit + puff * Math.sin(t * 42) * 2, L.counter + 8 - Math.max(0, puff) * 6, this.ph * (g.g.kid ? 0.88 : 1), m, t, 1); }
+    if (s.parade) this.passing(c, t);
+    for (const g of s.guests) { const m = g.state === 'leave' ? g.mood : g.pat > 0.55 ? 1 : g.pat > 0.25 ? 0 : -1, jit = m < 0 && g.state === 'wait' ? Math.sin(t * 30) * 1.2 : 0, hf = (g.huff = Math.max(0, (g.huff || 0) - dt)), puff = hf ? Math.sin((0.5 - hf) * 6.28) : 0; person(c, g.g, this.gx(g) + jit + puff * Math.sin(t * 42) * 2, L.counter + 8 - Math.max(0, puff) * 6, this.ph * (g.g.kid ? 0.88 : 1), m, t, 1, S.town === 'space' && g.g.animal !== 'alien'); }
     counterFront(c, L.counter, W, 90); valance(c, L.top, W);
     for (const g of s.guests) if (g.state === 'wait' || (g.state === 'come' && g.t > 0.4) || (g.state === 'leave' && g.t < 0.35 && !g.left)) this.bubble(c, g, t);
-    this.speech(c, dt); this.rail(c, t); if (s.dark) this.gloom(c, t); if (this.wet > 0) { this.wet -= dt; for (let i = 0; i < 40; i++) { const x = (i * 53 + t * 90) % W, y = L.top + ((i * 97 + t * 620) % (L.bench - L.top)); line(c, [[x, y], [x - 2, y + 12]], 'rgba(150,210,240,.75)', 2.4); } } this.hud(c, t);
-    this.workbench(c, t, H, sb); this.effects(c, dt); c.restore();
+    this.speech(c, dt); this.rail(c, t); if (s.dark) this.gloom(c, t); if (s.parade) this.call(c, dt); if (s.rocks) this.shower(c, t); if (this.wet > 0) { this.wet -= dt; for (let i = 0; i < 40; i++) { const x = (i * 53 + t * 90) % W, y = L.top + ((i * 97 + t * 620) % (L.bench - L.top)); line(c, [[x, y], [x - 2, y + 12]], 'rgba(150,210,240,.75)', 2.4); } } this.hud(c, t);
+    this.workbench(c, t, H, sb); this.bird(c, dt, t); this.effects(c, dt); this.prize(c, dt); c.restore();
   }
   hud(c, t) {
     const s = this.shift, y = this.L.top - 26; this.coinShown = lerp(this.coinShown, s.stat.coins, 0.14); this.bump = Math.max(0, this.bump - 0.06); const n = Math.round(this.coinShown);
     rr(c, 10, y - 17, 92, 34, 17, '#fff'); coin(c, 28, y, 12 * (1 + this.bump * 0.3)); text(c, n < 0 ? '−' + -n : String(n), 46, y + 1, 19, n < 0 ? '#a32442' : INK, { font: DISPLAY, align: 'left' });
     rr(c, 112, y - 17, 162, 34, 17, '#fff'); if (s.mode === 'rush') text(c, s.stat.served + ' served', 193, y + 1, 18, INK, { font: DISPLAY });
-    else { const f = clamp(s.t / s.dur); rr(c, 122, y + 2, 142, 9, 4.5, '#f6dfe4'); if (!s.calm) rr(c, 122 + 142 * 0.42, y + 2, 142 * 0.24, 9, 0, '#ffd98a'); rr(c, 122, y + 2, Math.max(9, 142 * f), 9, 4.5, s.rushing ? '#f39a2b' : '#ff6f91'); text(c, f >= 1 ? 'Last orders' : s.rushing ? 'Rush hour!' : 'Day ' + S.day, 193, y - 7, 14, INK, { weight: 900 }); }
+    else { const f = clamp(s.t / s.dur); rr(c, 122, y + 2, 142, 9, 4.5, '#f6dfe4'); if (!s.calm) rr(c, 122 + 142 * 0.42, y + 2, 142 * 0.24, 9, 0, '#ffd98a'); rr(c, 122, y + 2, Math.max(9, 142 * f), 9, 4.5, s.rushing ? '#f39a2b' : '#ff6f91'); text(c, f >= 1 ? 'Last orders' : s.rushing ? 'Rush hour!' : 'Day ' + dayNow(), 193, y - 7, 14, INK, { weight: 900 }); }
     if (s.combo > 1) { const q = 1 + this.comboPop * 0.25; c.save(); c.translate(306, y); c.scale(q, q); rr(c, -23, -16, 46, 32, 16, s.combo > 9 ? '#f39a2b' : '#e0405b'); text(c, '×' + s.combo, 0, 1, 18, '#fff', { font: DISPLAY, max: 40 }); c.restore(); }
     rr(c, W - 48, y - 18, 38, 36, 14, '#fff'); rr(c, W - 36, y - 8, 5, 16, 2, INK); rr(c, W - 27, y - 8, 5, 16, 2, INK);
     if (!s.cozy && !s.teach) { const w = s.maxLives * 17 + 12, y2 = this.L.top + 12; rr(c, 10, y2 - 11, w, 22, 11, '#fff'); for (let i = 0; i < s.maxLives; i++) { const gone = i >= s.lives, q = gone && i === s.lives && this.lostHeart ? 1 + this.lostHeart : 1; heart(c, 24 + i * 17, y2, 6.8 * q, gone ? (q > 1.05 ? '#e0405b' : '#ecd5da') : '#e0405b'); } }
@@ -122,7 +139,7 @@ export class Play {
   }
   pic(it, z = 52) { return (it.pic ||= icon({ id: it.o.id, name: '', cat: it.o.cat, spec: it.o }, z)); }
   bubble(c, g, t) {
-    const b = this.bubbles(g), s = this.shift, pop = g.state === 'wait' && g.t < 0.25 ? ease(g.t / 0.25) : 1; c.save(); c.translate(b.x, b.y + b.h); c.scale(pop, pop); c.translate(-b.x, -b.y - b.h); const bg = g.critic ? '#fff3c9' : g.cater ? '#e4f1fb' : '#fff';
+    const b = this.bubbles(g), s = this.shift, pop = g.state === 'wait' && g.t < 0.25 ? ease(g.t / 0.25) : 1; c.save(); c.translate(b.x, b.y + b.h); c.scale(pop, pop); c.translate(-b.x, -b.y - b.h); const bg = g.tale ? '#ffe0ea' : g.critic ? '#fff3c9' : g.cater ? '#e4f1fb' : '#fff';
     rr(c, b.x - b.w / 2, b.y + 3, b.w, b.h, 16, 'rgba(67,18,31,.18)'); c.fillStyle = bg; c.beginPath(); c.moveTo(b.x - 8, b.y + b.h - 2); c.lineTo(b.x, b.y + b.h + 9); c.lineTo(b.x + 8, b.y + b.h - 2); c.fill(); rr(c, b.x - b.w / 2, b.y, b.w, b.h, 16, bg);
     for (const q of b.list) {
       const it = q.it, r = q.z / 2 - 2, on = s.ticket === it; if (on) { rr(c, q.x - r, q.y - r, r * 2, r * 2, 12, '#ffd3dc'); c.strokeStyle = '#e0405b'; c.lineWidth = 2.6; c.stroke(); }
@@ -143,8 +160,26 @@ export class Play {
     const L = this.L, [x, y] = this.fuseAt, q = 0.6 + 0.4 * Math.sin(t * 7), g = c.createRadialGradient(x, y, 18, x, y, 170); g.addColorStop(0, 'rgba(24,12,44,.05)'); g.addColorStop(1, 'rgba(24,12,44,.78)'); c.fillStyle = g; c.fillRect(0, L.top + 8, W, L.bench - L.top - 8);
     ell(c, x, y, 40 + q * 4, 40 + q * 4, `rgba(255,214,79,${0.28 * q})`); rr(c, x - 23, y - 28, 46, 56, 9, '#6d7684'); rr(c, x - 19, y - 24, 38, 48, 6, '#aab3c0'); poly(c, [[x + 3, y - 18], [x - 10, y + 3], [x - 1, y + 3], [x - 4, y + 18], [x + 10, y - 4], [x + 1, y - 4]], '#ffd23e'); text(c, 'Tap!', x, y + 40, 15, '#fff', { weight: 900 });
   }
+  // a seagull, or in space a tiny saucer, hops between plates and customers
+  bird(c, dt, t) {
+    const s = this.shift, q = s.gull, L = this.L; if (!q) { if (this.away > 0 && this.gullAt) { this.away -= dt; this.gullAt.x += 260 * dt; this.gullAt.y -= 420 * dt; if (this.ship) saucer(c, this.gullAt.x, this.gullAt.y, 0.8, t); else gull(c, this.gullAt.x, this.gullAt.y, 0.9, t, 1, 1); if (this.loot) food(c, this.loot.r, { ...this.loot.p, cam: false }, this.gullAt.x + 34, this.gullAt.y + 8, 0.26); } else this.loot = null; return; }
+    const [tx, ty] = q.at === 'plate' ? [this.plates[q.i][0] + 14, this.plates[q.i][1] - 20] : q.at === 'guest' ? [clamp(this.slotX(q.who.slot) + 34, 40, W - 40), L.counter - 16] : [195, L.counter - 18], p = (this.gullAt ||= { x: W + 30, y: L.top }), k = Math.min(1, dt * 9); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; const far = Math.hypot(tx - p.x, ty - p.y) > 12;
+    if (q.at === 'plate' && !far) { const f = clamp(1 - q.t / (s.cozy ? 7 : 4.2)), [x, y] = this.plates[q.i]; c.beginPath(); c.arc(x, y, this.R + 3, -Math.PI / 2, -Math.PI / 2 + TAU * f); c.strokeStyle = f > 0.4 ? '#ffb02e' : '#e0405b'; c.lineWidth = 5; c.stroke(); }
+    if (q.ufo) saucer(c, p.x, p.y - 12, 0.76, t, far ? 0 : 1); else gull(c, p.x, p.y, 0.86, t, far ? 1 : 0, tx < 60 ? -1 : 1); if (!far) { const a = Math.min(W - 36, p.x + 26), b = Math.sin(t * 9) * 2; rr(c, a - 25, p.y - 53 + b, 50, 21, 10, q.ufo ? '#6b4fc0' : '#2f8da3'); text(c, 'Shoo!', a, p.y - 42 + b, 13.5, '#fff', { weight: 900 }); }
+  }
+  // the dragon parade passes behind the customers, and our gong has to be louder
+  passing(c, t) { const s = this.shift, L = this.L, x = -40 + s.parade.t * 74; c.save(); c.beginPath(); c.rect(0, L.top + 6, W, L.counter - L.top); c.clip(); for (const q of [0, -330]) dragon(c, x + q, L.counter - 128, 0.84, t); c.restore(); }
+  call(c, dt) { const s = this.shift, [x, y] = this.gongAt || this.fuseAt, on = 6 - s.parade.hp, b = Math.sin(this.t * 8) * 2; this.struck = Math.max(0, (this.struck || 0) - dt * 2.4); gong(c, x - 6, y, 0.98, on / 6, this.struck); rr(c, x - 36, y + 34 + b, 60, 20, 10, '#c9302c'); text(c, 'Tap tap!', x - 6, y + 44.5 + b, 12.5, '#fff', { weight: 900, max: 54 }); }
+  // where a space rock is right now
+  rockAt(k) { const L = this.L, v = clamp(k.t / k.dur), e = v * (0.55 + 0.45 * v), tx = k.at === 'oven' ? this.ovenX(k.i).x : this.slotX(k.who.slot), ty = k.at === 'oven' ? L.rail + 30 : L.counter - 34, sx = 24 + k.sx * (W - 114); return [lerp(sx, tx, e), lerp(L.top - 26, ty, e)]; }
+  shower(c, t) { const L = this.L; for (const k of this.shift.rocks.list) { const [x, y] = this.rockAt(k), tx = k.at === 'oven' ? this.ovenX(k.i).x : this.slotX(k.who.slot), ty = k.at === 'oven' ? L.rail + 30 : L.counter - 34, sx = 24 + k.sx * (W - 114), n = Math.hypot(sx - tx, L.top - 26 - ty) || 1, z = 0.5 + 0.5 * Math.sin(t * 12); c.save(); c.globalAlpha = 0.35 + 0.4 * (k.t / k.dur); c.beginPath(); c.ellipse(tx, ty, 24 + z * 4, 24 + z * 4, 0, 0, TAU); c.setLineDash([7, 6]); c.strokeStyle = '#e0405b'; c.lineWidth = 3; c.stroke(); c.restore(); rock(c, x, y, k.big ? 29 : 21, t + k.id, k.gold, (sx - tx) / n, (L.top - 26 - ty) / n, k.big && k.hp < 2); } }
+  // a sticker slides in from the top when one is earned
+  prize(c, dt) {
+    if (this.look4 && this.t > (this.lookAt || 0)) { this.look4 = false; this.lookAt = this.t + 0.6; { const got = check(); (this.earned ||= []).push(...got); this.won.push(...got.map(s => ({ s, t: 0 }))); } } const q = this.won[0]; if (!q) return; if (!q.t && dt) sfx('star', 2); q.t += dt; if (q.t > 2.8) { this.won.shift(); return; }
+    const v = q.t < 0.35 ? ease(q.t / 0.35) : q.t > 2.5 ? 1 - (q.t - 2.5) / 0.3 : 1, y = lerp(-70, this.L.top - 14, v); rr(c, 74, y - 29, 242, 64, 20, 'rgba(67,18,31,.25)'); rr(c, 74, y - 32, 242, 64, 20, '#fff'); c.save(); c.translate(110, y); c.rotate(-0.12 + Math.sin(q.t * 6) * 0.05); c.drawImage(stickerPic(q.s, 96), -31, -31, 62, 62); c.restore(); text(c, 'New sticker!', 148, y - 12, 14, '#e0405b', { align: 'left', weight: 900 }); text(c, q.s.name, 148, y + 10, 19, INK, { align: 'left', font: DISPLAY, max: 158 });
+  }
   rail(c, t) {
-    const s = this.shift, y = this.L.rail, hint = s.guided() && !s.bench;
+    const s = this.shift, y = this.L.rail, hint = s.guided() && (!s.bench || s.hint()?.act === 'lift');
     s.ovens.forEach((d, i) => {
       const { x, w } = this.ovenX(i), v = d?.oven, ready = d && v.t >= v.dur, late = d && v.t > v.dur + v.win, fire = s.fires[i], bob = ready ? Math.abs(Math.sin(t * 8)) * 3 : 0, k = fire ? '#7a3a3a' : v?.fry ? '#5a78c9' : '#e6667b';
       c.save(); c.translate(fire ? Math.sin(t * 50) * 1.6 : 0, -bob); rr(c, x - w / 2, y + 5, w, 72, 13, dark(k, 0.3)); rr(c, x - w / 2, y + 2, w, 71, 13, k); rr(c, x - w / 2 + 5, y + 7, w - 10, 9, 4, light(k, 0.35)); for (let q = -1; q < 2; q++) ell(c, x + q * 13, y + 11.5, 3, 3, '#fff');
@@ -157,6 +192,7 @@ export class Play {
         if (ready && hint) this.arrow(c, x, y - 34, t);
       }
       if (fire) { for (let j = 0; j < 7; j++) { const u = (t * 1.5 + j * 0.31) % 1, a = x - w / 2 + 12 + (j / 6) * (w - 24) + Math.sin(t * 9 + j) * 3, h = (30 + (j % 3) * 14) * (0.6 + fire.hp / 14); for (const [q, kk] of [[1, '#e0405b'], [0.72, '#ff9d35'], [0.42, '#ffe15a']]) { c.beginPath(); c.moveTo(a - 11 * q, y + 62); c.quadraticCurveTo(a - 13 * q, y + 62 - h * q * 0.6, a + Math.sin(t * 13 + j) * 4, y + 62 - h * q * (0.9 + 0.35 * Math.sin(t * 11 + j * 2)) - 14 * q); c.quadraticCurveTo(a + 13 * q, y + 62 - h * q * 0.6, a + 11 * q, y + 62); c.closePath(); c.fillStyle = kk; c.fill(); } c.globalAlpha = 0.35 * (1 - u); ell(c, a, y - 10 - u * 50, 8 + u * 12, 8 + u * 12, '#4a3a40'); c.globalAlpha = 1; } rr(c, x - 37, y + 50, 74, 21, 10, '#8e1c33'); text(c, 'Tap tap tap!', x, y + 61, 12.5, '#fff', { weight: 900, max: 66 }); }
+      if (s.ice?.[i]) { frost(c, x - w / 2, y + 2, w, 71, s.ice[i], t); rr(c, x - 33, y + 50, 66, 20, 10, '#3f7fb0'); text(c, 'Tap tap!', x, y + 60.5, 12.5, '#fff', { weight: 900, max: 60 }); }
       c.restore();
     });
   }
@@ -166,12 +202,12 @@ export class Play {
     this.ticket(c, t);
     // plates to set things aside
     this.plates.forEach(([x, y], i) => { ell(c, x, y + 3, R, R, 'rgba(67,18,31,.14)'); ell(c, x, y, R, R, '#fff'); ell(c, x, y, R * 0.74, R * 0.74, '#ffeaf0'); const q = s.park[i]; if (q) food(c, q.r, { ...q.p, cam: false }, x, y - 1, R / 62); });
-    if (d) { ell(c, G.cx, G.cy + 46 * G.s, 50 * G.s, 8, 'rgba(255,255,255,.55)'); this.bench.draw(c, this.squish); } else { rr(c, G.cx - 92, G.cy - 42, 184, 84, 26, '#ffe9ed'); text(c, 'What will it be?', G.cx, G.cy - 10, 21, INK, { font: DISPLAY, max: 170 }); text(c, s.ovens.some(q => q && q.oven.t >= q.oven.dur) ? 'Something is ready!' : 'Pick from the shelf below', G.cx, G.cy + 16, 14, '#8a4a5a', { weight: 700, max: 168 }); }
+    if (d) { ell(c, G.cx, G.cy + 46 * G.s, 50 * G.s, 8, 'rgba(255,255,255,.55)'); this.bench.draw(c, this.squish); } else { rr(c, G.cx - 92, G.cy - 42, 184, 84, 26, '#ffe9ed'); const [big, small] = { wait: ['In the oven!', 'Wait for the ding'], pin: ['While that bakes...', 'Tap the next order'], plate: ['Set aside', 'Tap the plate to pick it up'] }[h?.act] || ['What will it be?', s.ovens.some(q => q && q.oven.t >= q.oven.dur) ? 'Something is ready!' : 'Pick from the shelf below']; text(c, big, G.cx, G.cy - 10, 21, INK, { font: DISPLAY, max: 170 }); text(c, small, G.cx, G.cy + 16, 14, '#8a4a5a', { weight: 700, max: 168 }); }
     const bake = d && CATS[d.cat].bake && !(d.p.baked >= 0.8), empty = !d || isEmpty(d), B = (id, k, on, label) => { const [x, y] = this.btn[id]; c.globalAlpha = on ? 1 : 0.38; ell(c, x, y + 3, R, R, dark(k, 0.3)); ell(c, x, y, R, R, k); c.globalAlpha = 1; if (label) text(c, label, x, y + R * 0.52, 11, '#fff', { weight: 900 }); return [x, y - R * 0.18]; };
     let [x, y] = B('serve', '#4faa48', !empty, 'Serve'); poly(c, [[x, y - 11], [x + 10, y], [x + 4, y], [x + 4, y + 7], [x - 4, y + 7], [x - 4, y], [x - 10, y]], '#fff'); [x, y] = B('bake', '#ee8a2c', bake && !empty, d?.cat === 'donut' ? 'Fry' : 'Oven'); rr(c, x - 10, y - 10, 20, 17, 4, '#fff'); rr(c, x - 7, y - 4, 14, 8, 2, '#ee8a2c'); [x, y] = B('bin', '#8d7680', !!d, 'Bin'); rr(c, x - 7, y - 5, 14, 12, 3, '#fff'); rr(c, x - 9, y - 9, 18, 3, 1.5, '#fff');
     c.save(); c.translate(0, 0); this.bench.drawShelf(c, H); c.restore(); if (sb) { c.fillStyle = '#c97250'; c.fillRect(0, H - sb, W, sb); }
     // the guide
-    if (h && !this.bench.hold) { const p = h.act === 'oven' ? this.btn.bake : h.act === 'serve' ? this.btn.serve : h.act === 'bin' ? this.btn.bin : null; if (p) this.arrow(c, p[0], p[1] - R - 4, t); else { const on = h.base ? this.bench.list.findIndex(k => k.split(':')[0] === h.base && (!h.shape || k.split(':')[1] === h.shape)) : h.tab === this.bench.tab && this.bench.key !== h.key ? this.bench.list.indexOf(h.key) : -1; if (on >= 0) { const ax = this.bench.itemX(on); if (ax > 40 && ax < W - 40) this.arrow(c, ax, L.shelf + (d ? 14 : -2), t); else this.bench.scroll = clamp(this.bench.scroll + (ax < W / 2 ? -6 : 6), 0, this.bench.maxScroll()); } } }
+    if (h && !this.bench.hold) { const p = h.act === 'oven' ? this.btn.bake : h.act === 'serve' ? this.btn.serve : h.act === 'bin' ? this.btn.bin : h.act === 'plate' ? this.plates[h.i] : null, lead = h.act === 'pin' && this.bubbles(h.it.guest).list.find(q => q.it === h.it); if (p) this.arrow(c, p[0], p[1] - R - 4, t); else if (lead) this.arrow(c, lead.x, lead.y - lead.z / 2 + 4, t); else if (!h.act) { const on = h.base ? this.bench.list.findIndex(k => k.split(':')[0] === h.base && (!h.shape || k.split(':')[1] === h.shape)) : h.tab === this.bench.tab && this.bench.key !== h.key ? this.bench.list.indexOf(h.key) : -1; if (on >= 0) { const ax = this.bench.itemX(on); if (ax > 40 && ax < W - 40) this.arrow(c, ax, L.shelf + (d ? 14 : -2), t); else this.bench.scroll = clamp(this.bench.scroll + (ax < W / 2 ? -6 : 6), 0, this.bench.maxScroll()); } } }
   }
   ticket(c, t) {
     const L = this.L, s = this.shift, it = s.ticket, y = L.bench + 7; rr(c, 6, y + 2, 378, 47, 13, 'rgba(67,18,31,.16)'); rr(c, 6, y, 378, 46, 13, '#fffdf8'); if (!it) { text(c, 'Tap a customer to see their order', 195, y + 24, 15.5, '#8a4a5a'); return; }

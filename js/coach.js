@@ -24,15 +24,25 @@ export const TIPS = {
   cater: ['A catering box', 'The driver needs several of the same treat. Get every one right in time and the whole box pays extra.'],
   dark: ['Power cut!', 'The ovens stop when the lights go out. Tap the glowing fuse box a few times to switch the power back on.'],
   critic: ['The food critic is here', 'She is very hard to please. A great treat pays triple and lifts your rating. A bad one makes the papers.'],
+  tale: ['A special order', 'This one is part of a story. Make it as well as you can: when it turns out great, you will find out what happens next.'],
+  gull: ['Shoo, seagull!', 'They love a treat that is sitting on a plate. Tap the bird three times before it flies off with your baking!'],
+  frost: ['The ovens froze!', 'Everything inside stops baking. Tap the ice on each oven until it cracks.'],
+  parade: ['The dragon parade!', 'Your customers would rather watch than wait. Bang the gong until it glows, and they will remember why they came.'],
+  ufo: ['Look out, tiny thief!', 'That little saucer beams up treats from your plates. Tap it three times to send it home hungry.'],
+  rocks: ['Asteroids!', 'Tap every rock before it lands! They rattle customers and knock treats right out of the oven. Big ones take two taps, and golden ones are full of coins.'],
+  stickers: ['Your sticker book', 'You earn stickers for clever things, brave things and very silly things. Open the book to peel the new ones: every sticker pays coins!'],
+  tales: ['Customer stories', 'Your regulars have lives of their own. Be kind to them, and at closing time you may find out more.'],
+  travel: ['Where to next?', 'Finish every day and every story in one shop, and the road to the next one opens. There are five shops in all, and the last one is very far away.'],
   goals: ['Bonus goals', 'Every day has three. They get a tick as you finish them, and each one pays extra at closing time.'],
   shop: ['You have coins!', 'Spend them here: more ovens, faster ovens, patient customers, and pretty things for the shop.'],
   rush4: ['Endless Rush is open', 'No closing time, and it keeps getting faster. How many can you serve before you lose three hearts?'],
   test: ['Your test kitchen', 'In the recipe book you can now build anything at all, as tall as you like, and put it on the menu.'],
-  contest: ['The baking contest', 'You have been invited! Every contest is a different challenge with its own rules, and there are ' + CHALLENGES.length + ' of them. Win one and its prize is yours.'],
+  contest: ['The baking contest', 'You have been invited! Every contest is a different challenge with its own rules, and there are ' + CHALLENGES.length + ' of them, ten in every shop. Win one and its prize is yours.'],
+  fair: ['Contests right here', 'This place has ten baking contests of its own, with tricks you will not see anywhere else. A new one opens every two days!'],
   stack: ['Build it up', 'Pick a sponge and tap when it is right above the cake. Use Filling between the layers. There is no limit, but a crooked tower falls!'],
 };
 // every contest is new, so every contest is explained
-for (const C of CHALLENGES) TIPS['ch_' + C.id] = [C.name, `${C.rule}. ${typeof C.how === 'string' ? C.how + (/[.!?]$/.test(C.how) ? '' : '.') : 'They each love one flavor, and want something else besides. It is all on this card.'} The judges mark: ${C.marks.map(m => m[0]).join(', ')}.`];
+for (const C of CHALLENGES) { const say = C.gist || C.how; TIPS['ch_' + C.id] = [C.name, `${C.rule}${/[.!?]$/.test(C.rule) ? '' : '.'} ${say}${/[.!?]$/.test(say) ? '' : '.'} The judges mark: ${C.marks.map(m => m[0]).join(', ')}.`]; }
 // the first time each kind of treat is made
 const HOW = {
   cookie: ['Cookies', 'Tap out balls of dough. More balls make a bigger cookie, so check the number on the ticket. Bake, then decorate.'], drink: ['Drinks', 'Choose a glass or a mug, hold to pour up to the pink line, then swirl on whipped cream.'],
