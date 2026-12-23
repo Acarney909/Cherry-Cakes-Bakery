@@ -191,6 +191,14 @@ export class Shift {
   // ---- what the player does. Nothing here asks whether it is a good idea.
   pin(it) { if (it && !it.done && it.guest.state !== 'leave') { this.ticket = it; this.emit('ticket', it); } }
   repin(from) { this.ticket = null; const g = from && from.state !== 'leave' && from.items.find(i => !i.done), rest = this.guests.filter(q => q.state === 'wait').sort((a, b) => a.pat * a.max - b.pat * b.max)[0]; this.pin(g || rest?.items.find(i => !i.done)); }
+  // the ticket follows the bench. When what she picked up is for somebody else's order, show that order: whoever came first. A ticket that fits already stays
+  suit() {
+    const d = this.bench; if (!d) return; const kind = (o, x) => x.cat === o.cat && (!x.r.shape || !o.shape || x.r.shape === o.shape), base = (o, x) => kind(o, x) && (!x.main || !o.a || !!o.lay || x.main === o.a), open = this.guests.filter(g => g.state === 'wait').flatMap(g => g.items).filter(i => !i.done), now = this.ticket;
+    let all = open.filter(i => base(i.o, d)); if (!all.length) all = open.filter(i => kind(i.o, d)); if (!all.length || (all.includes(now) && (!isEmpty(d) || this.picked === now))) return;
+    // starting something new: somebody whose treat is already in the oven or on a plate does not need another one
+    const made = new Set(); if (isEmpty(d)) for (const x of [...this.ovens, ...this.park]) if (x && !isEmpty(x) && !((x.p.baked || 0) > 1.25)) { const o = [now, ...all].find(i => all.includes(i) && !made.has(i) && base(i.o, x)); if (o) made.add(o); }
+    const free = all.filter(i => !made.has(i)), L = free.length ? free : all; if (L.includes(now)) return; const it = (!isEmpty(d) && L.find(i => i.guest === now?.guest)) || L[0]; this.pin(it); this.emit('turn', it);
+  }
   start(cat, shape) { if (this.bench) return; this.bench = newDish(cat, shape); this.emit('bench'); }
   swap(i) { const b = this.bench && !isEmpty(this.bench) ? this.bench : null; if (!b && !this.park[i]) return false; this.bench = this.park[i]; this.park[i] = b; this.juggle(); this.emit('bench'); return true; }
   juggle() { if (this.ovens.every(Boolean) && this.park.every(Boolean)) tally('juggle'); }
@@ -200,7 +208,7 @@ export class Shift {
   bake() {
     const d = this.bench; if (!d || !CATS[d.cat].bake) return; if (isEmpty(d)) return this.emit('nope', 'Nothing to bake yet');
     if (d.cat === 'donut' && !d.p.stamped) return this.emit('nope', 'Cut it out first'); if (d.cat === 'pastry' && !((d.p.cuts || 0) >= 2)) return this.emit('nope', 'Fold it first');
-    const i = this.ovens.findIndex((q, k) => !q && !this.fires[k] && !this.ice?.[k]); if (i < 0) return this.emit('nope', this.ice && this.ovens.includes(null) ? 'Frozen! Tap the ice' : 'Ovens are full'); this.bench = null; this.ovens[i] = d;
+    const i = this.ovens.findIndex((q, k) => !q && !this.fires[k] && !this.ice?.[k]); if (i < 0) return this.emit('nope', this.ice && this.ovens.includes(null) ? 'Frozen! Tap the ice' : 'Ovens are full'); this.bench = null; this.ovens[i] = d; this.picked = null;
     const fry = !!CATS[d.cat].fry, dur = CATS[d.cat].bake * (1 - up('heat') * 0.1) * this.hot; d.oven = { dur, t: (d.oven?.t || 0) * (d.oven ? dur / d.oven.dur : 1), win: (3.6 + up('bell') * 1 + (S.lvl < 3 ? 2 : 0) + (this.cozy ? 3 : 0)) * this.hot, fry, helper: Math.random() < up('helper') * 0.2 }; d.p.baked = Math.max(0.02, d.p.baked || 0); this.juggle(); this.emit('baking', d, i);
   }
   heat(dt) {

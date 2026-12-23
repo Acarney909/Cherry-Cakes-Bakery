@@ -36,11 +36,26 @@ const TOWN = {
     [76, 0, 0, 81, 0, 0, 84, 0], [83, 0, 0, 79, 0, 0, 0, 0], [81, 0, 84, 0, 88, 0, 84, 0], [86, 0, 0, 83, 79, 0, 0, 0], [80, 0, 0, 84, 0, 0, 87, 0], [88, 0, 0, 84, 0, 0, 79, 0], [81, 0, 77, 0, 74, 0, 77, 0], [74, 0, 0, 0, 0, 0, 0, 0]]) },
 };
 
+// five slow, warm ones. lead, comp and beat say who plays what; the tune comes round twice, with a second voice the second time
+const COZY = {
+  honey: { bpm: 84, swing: 0.17, lead: 'keys', beat: 'soft', ...twice('FM7 Em7 Dm7 CM FM7 Em7 Dm7 G13 FM7 E7 A7m D7 Dm7 G C C', [[76, 0, 0, 74, 72, 0, 69, 0], [71, 0, 0, 74, 0, 0, 0, 0], [69, 0, 72, 0, 77, 0, 76, 74], [76, 0, 0, 0, 0, 0, 67, 72], [76, 0, 0, 74, 72, 0, 69, 0], [71, 0, 0, 74, 79, 0, 0, 0], [77, 0, 76, 0, 74, 0, 72, 0], [71, 0, 0, 0, 74, 0, 76, 0],
+    [81, 0, 0, 79, 76, 0, 72, 0], [80, 0, 0, 76, 74, 0, 71, 0], [72, 0, 0, 76, 79, 0, 76, 0], [78, 0, 76, 0, 74, 0, 69, 0], [77, 0, 0, 76, 74, 0, 69, 0], [71, 0, 74, 0, 77, 0, 76, 0], [76, 0, 0, 72, 0, 0, 67, 0], [72, 0, 0, 0, 0, 0, 0, 74]]) },
+  rain: { bpm: 78, swing: 0.1, lead: 'piano', beat: 'rain', ...twice('FM7 G Em7 A7m FM7 G Em7 Am Dm7 Em7 FM7 G Dm7 Em7 FM7 E7', [[69, 0, 72, 76, 0, 0, 74, 0], [74, 0, 71, 0, 67, 0, 0, 0], [71, 0, 74, 79, 0, 0, 76, 0], [76, 0, 72, 0, 69, 0, 0, 0], [69, 0, 72, 76, 0, 0, 81, 0], [79, 0, 74, 0, 71, 0, 0, 0], [71, 0, 74, 79, 0, 0, 83, 0], [84, 0, 0, 0, 76, 0, 0, 0],
+    [81, 0, 0, 77, 0, 0, 74, 0], [79, 0, 0, 76, 0, 0, 71, 0], [76, 0, 0, 77, 76, 0, 72, 0], [74, 0, 0, 0, 71, 0, 74, 0], [81, 0, 0, 77, 0, 0, 81, 0], [83, 0, 0, 79, 0, 0, 76, 0], [81, 0, 76, 0, 72, 0, 69, 0], [68, 0, 0, 0, 71, 0, 74, 0]]) },
+  bossa: { bpm: 112, swing: 0, lead: 'flute', beat: 'bossa', ...twice('CM A7 Dm7 G13 CM A7 Dm7 G13 FM7 Fm C A7 Dm7 G C G13', [[76, 0, 0, 79, 0, 76, 0, 74], [73, 0, 0, 76, 0, 0, 79, 0], [77, 0, 0, 81, 0, 77, 0, 76], [74, 0, 0, 71, 0, 0, 0, 0], [76, 0, 0, 79, 0, 83, 0, 81], [79, 0, 0, 76, 0, 0, 73, 0], [74, 0, 77, 0, 81, 0, 84, 0], [83, 0, 0, 79, 0, 0, 0, 0],
+    [84, 0, 0, 81, 0, 76, 0, 72], [80, 0, 0, 77, 0, 72, 0, 0], [79, 0, 0, 76, 0, 72, 0, 71], [73, 0, 76, 0, 79, 0, 0, 0], [77, 0, 0, 76, 0, 74, 0, 72], [71, 0, 74, 0, 76, 0, 77, 0], [76, 0, 0, 72, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 74, 75]]) },
+  candle: { bpm: 76, swing: 0.06, lead: 'box', beat: '', ...twice('C Em7 FM7 Fm C A7m Dm7 G FM7 Em7 Dm7 C FM7 Em7 Dm7 G', [[67, 0, 72, 0, 76, 0, 0, 0], [74, 0, 71, 0, 67, 0, 0, 0], [69, 0, 72, 0, 76, 0, 0, 0], [77, 0, 72, 0, 68, 0, 0, 0], [67, 0, 72, 0, 76, 0, 79, 0], [81, 0, 0, 79, 76, 0, 0, 0], [77, 0, 74, 0, 69, 0, 72, 0], [71, 0, 0, 0, 0, 0, 0, 0],
+    [84, 0, 81, 0, 76, 0, 0, 0], [83, 0, 79, 0, 76, 0, 0, 0], [81, 0, 77, 0, 74, 0, 0, 0], [79, 0, 76, 0, 72, 0, 0, 0], [84, 0, 81, 0, 76, 0, 79, 0], [79, 0, 0, 83, 0, 0, 79, 0], [77, 0, 0, 76, 74, 0, 69, 0], [71, 0, 0, 0, 74, 0, 0, 0]]) },
+  sunday: { bpm: 94, swing: 0.2, lead: 'vibes', beat: 'walk', ...twice('C A7m Dm7 G13 Em7 A7 Dm7 G13 FM7 Fm Em7 A7 Dm7 G13 C C', [[72, 0, 76, 79, 0, 81, 0, 79], [76, 0, 0, 72, 0, 0, 0, 0], [74, 0, 77, 81, 0, 84, 0, 81], [79, 0, 0, 74, 0, 0, 0, 0], [79, 0, 83, 0, 79, 0, 76, 0], [73, 0, 76, 0, 81, 0, 0, 0], [77, 0, 76, 0, 74, 0, 72, 0], [74, 0, 0, 0, 0, 71, 72, 74],
+    [72, 0, 76, 81, 0, 84, 0, 81], [80, 0, 0, 77, 0, 0, 0, 0], [79, 0, 76, 0, 74, 0, 71, 0], [73, 0, 0, 76, 0, 0, 0, 0], [74, 0, 77, 0, 81, 0, 79, 77], [76, 0, 74, 0, 71, 0, 74, 0], [72, 0, 0, 76, 0, 0, 79, 0], [84, 0, 0, 0, 0, 0, 0, 0]]) },
+};
+
 // a town's name with ! after it is the same tune at rush hour
 export function track(name) {
-  const place = TOWN[name.replace('!', '')], hurry = name.endsWith('!');
-  const rush = name === 'rush', song = place || (name === 'home') ? place || HOME : name === 'contest' ? CONTEST : SHIFT, e = 60 / (rush ? 138 : song.bpm * (hurry ? 1.22 : 1)) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
+  const tune = name.replace('!', ''), place = TOWN[tune], cozy = COZY[tune], hurry = name.endsWith('!');
+  const rush = name === 'rush', song = cozy || (place || tune === 'home' ? place || HOME : name === 'contest' ? CONTEST : SHIFT), e = 60 / (rush ? 138 : song.bpm * (hurry ? 1.22 : 1)) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+  const thump = (t, vol) => { const s0 = Math.round(t * RATE), L = Math.round(0.22 * RATE); let ph = 0; for (let i = 0; i < L; i++) { ph += TAU * (46 + 70 * Math.exp(-i / 420)) / RATE; dry[(s0 + i) % N] += Math.sin(ph) * vol * Math.exp(-5 * i / L) * Math.min(1, i / 60) * Math.min(1, (L - i) / 200); } };
   // a note is a few sine partials with a soft attack and a natural decay
   const note = (buf, n, t, len, vol, parts, attack = 0.006, send = 0) => {
     const f = hz(n), s0 = Math.round(t * RATE), L = Math.round(len * RATE), k = 5.5 / L, A = attack * RATE;
@@ -50,10 +65,29 @@ export function track(name) {
     }
   };
   const brush = (t, len, vol, bright) => { const s0 = Math.round(t * RATE), L = Math.round(len * RATE); let a = 0, b = 0; for (let i = 0; i < L; i++) { const x = rand(); a += (x - a) * bright; b += (a - b) * 0.12; dry[(s0 + i) % N] += (a - b) * vol * Math.exp(-6 * i / L) * Math.min(1, i / 40); } };
-  const BOX = [[1, 1, 1], [2, 0.22, 1.7], [3, 0.1, 2.6], [5.4, 0.035, 5]], MARIMBA = [[1, 1, 1.25], [3.93, 0.2, 4], [9.2, 0.05, 9]], KEYS = [[1, 1, 0.55], [2, 0.32, 0.9], [3, 0.1, 1.4]], BASS = [[1, 1, 0.8], [2, 0.28, 1.3], [3, 0.06, 2]], FLUTE = [[1, 1, 0.35], [2, 0.12, 0.6]], STEEL = [[1, 1, 1], [2, 0.5, 1.5], [3.01, 0.16, 2.4], [4.1, 0.07, 4]], BELL = [[1, 1, 1], [1.5, 0.5, 1.6]], PLUCK = [[1, 1, 1.3], [2, 0.55, 1.8], [3, 0.3, 2.4], [4, 0.16, 3.2], [5, 0.08, 4]], GLASS = [[1, 1, 0.8], [2.76, 0.12, 1.8], [5.4, 0.03, 3]];
+  const BOX = [[1, 1, 1], [2, 0.22, 1.7], [3, 0.1, 2.6], [5.4, 0.035, 5]], MARIMBA = [[1, 1, 1.25], [3.93, 0.2, 4], [9.2, 0.05, 9]], KEYS = [[1, 1, 0.55], [2, 0.32, 0.9], [3, 0.1, 1.4]], BASS = [[1, 1, 0.8], [2, 0.28, 1.3], [3, 0.06, 2]], FLUTE = [[1, 1, 0.35], [2, 0.12, 0.6]], STEEL = [[1, 1, 1], [2, 0.5, 1.5], [3.01, 0.16, 2.4], [4.1, 0.07, 4]], BELL = [[1, 1, 1], [1.5, 0.5, 1.6]], PLUCK = [[1, 1, 1.3], [2, 0.55, 1.8], [3, 0.3, 2.4], [4, 0.16, 3.2], [5, 0.08, 4]], RHODES = [[1, 1, 0.8], [2, 0.18, 1.6], [3, 0.05, 2.4], [7, 0.03, 7]], FELT = [[1, 1, 1.1], [2, 0.26, 1.7], [3, 0.08, 2.6], [4, 0.03, 4]], VIBES = [[1, 1, 0.8], [4, 0.14, 2.6], [10, 0.02, 8]], GLASS = [[1, 1, 0.8], [2.76, 0.12, 1.8], [5.4, 0.03, 3]];
   for (let bar = 0; bar < song.bars.length; bar++) for (let step = 0; step < 8; step++) {
     const ch = CH[song.bars[bar]], t = (bar * 8 + step + (step % 2 ? (song.swing || 0.12) : 0)) * e, m = song.mel[bar][step], second = bar >= 16;
-    if (name === 'home') {
+    if (cozy) {
+      const root = ch[0] > 47 ? ch[0] - 12 : ch[0], up = ch.slice(1), q = (n, at, len, vol, parts, a, s) => note(dry, n, at, len, vol, parts, a, s), L = song.lead, B = song.beat;
+      if (m) {
+        if (L === 'keys') { q(m, t, 1.3, 0.2, RHODES, 0.006, 0.4); if (second) q(m + 12, t, 0.8, 0.035, BOX, 0.006, 0.5); }
+        else if (L === 'piano') { q(m, t, 1.8, 0.2, FELT, 0.008, 0.5); if (second && step === 0) q(m - 12, t, 1.6, 0.07, FELT, 0.01, 0.4); }
+        else if (L === 'flute') { let k = 1; while (step + k < 8 && !song.mel[bar][step + k]) k++; q(m, t, e * Math.min(k, 4) * 1.5, 0.15, FLUTE, 0.045, 0.4); if (second) q(m + 12, t, 0.5, 0.03, MARIMBA, 0.004, 0.4); }
+        else if (L === 'vibes') { q(m, t, 1.6, 0.19, VIBES, 0.004, 0.45); if (second && step % 4 === 0) q(m - 4 > ch[2] + 8 ? ch[2] + 12 : ch[1] + 12, t, 1.2, 0.05, VIBES, 0.01, 0.4); }
+        else { q(m, t, 2, 0.19, BOX, 0.004, 0.6); q(m - 12, t, 1.6, 0.05, FELT, 0.01, 0.4); }
+      }
+      if (second && step === 0 && L !== 'flute') q(ch[2 + bar % 2] + 12, t, e * 7.6, 0.045, FLUTE, 0.12, 0.5);
+      if (B === 'bossa') { if (step === 0 || step === 3 || step === 4 || step === 7) q(step === 0 || step === 7 ? root : root + 7, t, step % 4 ? 0.3 : 0.55, step % 4 ? 0.16 : 0.24, BASS, 0.01); if ((bar % 2 ? [1, 4, 6] : [0, 3, 6]).includes(step)) for (const n of up) q(n, t + (n - up[0]) * 0.0008, 0.5, 0.065, PLUCK, 0.003, 0.2); brush(t, 0.05, step % 2 ? 0.04 : 0.07, 0.75); if ((bar % 2 ? [2, 5] : [0, 3, 6]).includes(step)) q(88, t, 0.05, 0.035, MARIMBA, 0.001, 0.2); }
+      else if (B === 'walk') { if (step % 2 === 0) q([root, root + 7, root + 12, root + 7][step / 2], t, 0.42, step ? 0.19 : 0.25, BASS, 0.01); if (step === 2 || step === 5) for (const n of up) q(n, t, 0.45, 0.055, RHODES, 0.008, 0.2); if (step === 2 || step === 6) brush(t, 0.1, 0.13, 0.4); brush(t, 0.05, step % 2 ? 0.035 : 0.06, 0.8); }
+      else {
+        if (step === 0) { q(root, t, e * (B ? 3.4 : 7), 0.24, BASS, 0.014); up.forEach((n, i) => q(n, t + i * 0.022, e * 8.4, B === 'soft' ? 0.075 : 0.06, B === 'soft' ? RHODES : FELT, 0.02, 0.25)); }
+        if (B === 'soft') { if (step === 5) { q(root + 7, t, 0.5, 0.14, BASS, 0.01); for (const n of up) q(n, t, 0.7, 0.045, RHODES, 0.012, 0.2); } if (step === 0 || step === 5) thump(t, step ? 0.2 : 0.3); if (step === 2 || step === 6) brush(t, 0.13, 0.2, 0.34); brush(t, 0.04, step % 2 ? 0.035 : 0.055, 0.85); }
+        else { if (step % 2 === 1 || step === 4) q(ch[1 + (step + bar) % 3] + (B ? 0 : 12), t, B ? 0.9 : 0.6, 0.05, B ? FELT : BOX, 0.008, 0.5); if (step === 4) q(root + 7, t, e * 3, 0.13, BASS, 0.014); if (B === 'rain') { if (step === 0) thump(t, 0.16); if (step === 4) brush(t, 0.14, 0.1, 0.3); for (let i = 0; i < 5; i++) brush(t + (rand() + 1) * e * 0.5, 0.02 + (rand() + 1) * 0.02, 0.035 + (rand() + 1) * 0.02, 0.5 + rand() * 0.3); } }
+      }
+      if (hurry) { if (step % 2 === 0) brush(t + e / 2, 0.03, 0.05, 0.9); if (step === 0 || step === 4) thump(t, 0.2); }
+    } else if (tune === 'home') {
+      if (hurry && step % 2 === 0) brush(t + e / 2, 0.03, 0.05, 0.9);
       if (m) note(dry, m, t, 1.5, 0.2, BOX, 0.004, 0.55);
       if (step === 0 || step === 5) note(dry, ch[0] - (ch[0] > 47 ? 12 : 0), t, 0.7, 0.24, BASS, 0.01);
       if (step === 0) for (const n of ch.slice(1)) note(dry, n, t, e * 9, 0.05, KEYS, 0.18);

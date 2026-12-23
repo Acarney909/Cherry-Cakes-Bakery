@@ -12,7 +12,8 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - 18 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
 - A sticker book with 105 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
-- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in
+- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and six unusual friends (turtle, mouse, squirrel, parrot, earthworm and a fly) are bought one after the other for 800 to 5,000 coins
+- A music box: the songs take turns from day to day, or pick a favorite in Settings
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
 - 24 secret recipes to work out from riddles in the test kitchen
 - Photos of her best bakes, kept in an album and sent through the phone's own share menu
@@ -41,7 +42,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `hands`, `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`).
 
 ## Where things are
 

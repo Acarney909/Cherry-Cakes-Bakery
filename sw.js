@@ -1,7 +1,7 @@
 // Keeps the whole game on the phone so it opens without a connection.
 // An update is downloaded whole under a new name and used the next time the game is opened from scratch.
 // The name is a fingerprint of the files: run `node tests/stamp.js` after any change.
-const CACHE = 'cherry-cakes-92d0d6c3';
+const CACHE = 'cherry-cakes-534afc6f';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/lilita.woff2', 'fonts/nunito.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['main', 'ui', 'play', 'shift', 'kitchen', 'bench', 'contest', 'challenges', 'coach', 'scene', 'store', 'audio', 'synth', 'draw', 'art-food', 'art-people', 'recipes', 'people', 'towns', 'stories', 'stickers', 'art-towns', 'pages', 'secrets', 'week', 'pet', 'album', 'extras'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));

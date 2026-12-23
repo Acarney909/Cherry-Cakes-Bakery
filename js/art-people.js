@@ -140,13 +140,15 @@ function alienFace(c, g, mood, blink) {
   for (const [x, y, r] of E) { if (mood >= 2) curve(c, x - r * 0.7, y + 3, x, y - r * 0.8, x + r * 0.7, y + 3, k, 3.4); else if (blink) line(c, [[x - r * 0.7, y], [x + r * 0.7, y]], k, 3); else { ell(c, x, y, r, r * 1.08, '#fff'); ell(c, x, y + 1, r * 0.64, r * 0.72, k); ell(c, x + r * 0.22, y - r * 0.24, r * 0.24, r * 0.26, '#fff'); ell(c, x - r * 0.2, y + r * 0.36, r * 0.11, r * 0.11, '#fff'); if (mood < 0) { c.beginPath(); c.arc(x, y, r + 0.8, Math.PI * 1.08, Math.PI * 1.92); c.closePath(); c.fillStyle = dark(g.fur, 0.2); c.fill(); } } }
   mouth(c, mood, g.look?.[0] === '1' ? 5 : 3);
 }
-const FACE_Y = { frog: [-27, 5], hamster: [0, 2] };
+const FACE_Y = { frog: [-27, 5], hamster: [0, 2], fly: [-3, 6], worm: [-2, -2], turtle: [-4, 1], mouse: [2, 0] };
 
+// just the hats and glasses, for the heads that pet.js draws itself
+export const dress = (c, g) => extras(c, g, 18);
 // just the head of an animal, for the shop pet
 export const critterHead = (c, g) => animal(c, { ...g, bust: true });
 export function faceOf(c, g, mood, blink) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; face(c, mood, blink, dy, w); }
 export function eyesShut(c, g) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; for (const x of [37 - w, 63 + w]) curve(c, x - 6, 53 + dy, x, 60 + dy, x + 6, 53 + dy, '#3a1822', 3); }
-export function mouthOf(c, g, mood) { if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal === 'pig' || g.animal === 'koala' ? 8 : 3); }
+export function mouthOf(c, g, mood) { if (!['duck', 'owl', 'penguin', 'parrot'].includes(g.animal)) mouth(c, mood, g.animal === 'pig' || g.animal === 'koala' ? 8 : 3); }
 
 const cache = new Map();
 export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1, air = false) {

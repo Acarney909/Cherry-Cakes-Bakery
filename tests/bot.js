@@ -25,7 +25,7 @@ export class Bot {
     if (k === 'pour' || k === 'dunk') { const t = 0.86 + (good ? (Math.random() - 0.5) * 0.1 : Math.random() < 0.5 ? -0.2 : 0.18), have = (k === 'pour' ? d.fill : d.dunk) || 0; this.q.push([Math.max(0.05, (t - have) / (k === 'pour' ? 0.82 : 1.05) - 0.02), () => p.down(G.cx, G.cy)], [0.03, () => p.up()]); }
     else if (k === 'scoop' || k === 'fill') { this.wait = 0.16; this.tap(G.cx, G.cy); }
     else if (k === 'place') { this.wait = 0.17; const n = d.p.put.length, [x, y] = [G.cx + (n % 3 - 1) * 14 * G.s * 0.8, G.cy - 8 + (n % 2) * 8]; this.tap(x, d.p.lay ? G.cy - 20 * G.s : y); }
-    else if (k === 'stamp' || k === 'drop') { if (Math.abs(B.sway()) < (good ? 0.12 : 0.6)) { this.tap(G.cx, G.cy); this.wait = 0.3; } else this.wait = 0; }
+    else if (k === 'stamp' || k === 'drop') { if (Math.abs(B.sway()) < (good ? 0.12 : 0.6)) { this.tap(k === 'stamp' && !good ? G.cx + 15 * G.s : G.cx, G.cy); this.wait = 0.3; } else this.wait = 0; }
     else if (k === 'swirl') path(Array.from({ length: 65 }, (_, i) => [G.cx + Math.cos(i / 8 * Math.PI) * 50, G.cy + Math.sin(i / 8 * Math.PI) * 50]), 1.5);
     else if (k === 'swipe') path([[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18);
     else path(Array.from({ length: 13 }, (_, i) => (k === 'roll' ? [G.cx, G.cy + (i % 2 ? 50 : -50)] : [G.cx + (i % 2 ? 60 : -60), G.cy + i])), 1.2);

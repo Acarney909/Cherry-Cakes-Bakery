@@ -15,12 +15,12 @@ import { check } from './stickers.js';
 import { pet, petArt, stray, adoptable } from './pet.js';
 import { settle, score } from './week.js';
 import { weekCard, tested } from './extras.js';
-import { wake, rest, setTune } from './audio.js';
+import { wake, rest, setTune, menuTune } from './audio.js';
 
 const stage = document.getElementById('stage'), cv = document.getElementById('game'), c = cv.getContext('2d'), probe = document.getElementById('probe');
 const view = { W: 390, H: 844, st: 0, sb: 0, scale: 2, k: 1 };
 let play = null, front = null, drift = null, t = 0, last = 0, occ = st.occasion();
-const look = () => { const q = occ?.look || st.season(); return S.town === 'snow' ? 'snow' : S.town !== 'home' && !['hearts', 'confetti'].includes(q) ? '' : q; }, tune = () => setTune(S.town === 'home' ? 'home' : S.town);
+const look = () => { const q = occ?.look || st.season(); return S.town === 'snow' ? 'snow' : S.town !== 'home' && !['hearts', 'confetti'].includes(q) ? '' : q; }, tune = () => setTune(menuTune());
 
 const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
 function size() {
@@ -71,7 +71,7 @@ function judged(c) {
   if (play !== c) return; const res = c.results(), T = c.T, first = res[0].you, r = (S.contest[T.id] ||= {}), prize = first && !r.won ? { coins: T.coins, xp: T.xp } : null, mine = res.find(q => q.you).total; r.best = Math.max(r.best || 0, mine);
   let ups = []; if (prize) { r.won = 1; S.coins += T.coins; S.total.coins += T.coins; ups = st.addXp({ contest: T.xp }); } save(); c.paused = true; ui.verdict(res, T, prize, (to, a) => (ups.length ? ui.levels(ups, () => go(to, a)) : go(to, a)));
 }
-function pause() { if (!play || play.paused || play.over || play.shift?.over || coaching() || document.querySelector('#ui .veil')) return; play.paused = true; play.up(); ui.pause(go, () => { wake(); play.paused = false; }, play.shift ? '' : play.mode, !!play.shift?.week); }
+function pause() { if (!play || play.paused || play.over || play.shift?.over || coaching() || document.querySelector('#ui .veil')) return; play.paused = true; play.up(true); ui.pause(go, () => { wake(); play.paused = false; }, play.shift ? '' : play.mode, !!play.shift?.week); }
 let homeKey = ''; const dayKey = () => st.today() + sky();
 export function go(where, arg) {
   if (where === 'contest' || where === 'test') return enter(where, arg);
@@ -95,10 +95,10 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); wake(); 
   // a second finger may tap an oven or an order without disturbing a pour or a swirl
   if (finger !== null && play?.busy) { const [x, y] = at(e); if (y < play.L.bench) play.down(x, y); return; }
-  if (finger !== null && play) play.up(); finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* pointer already gone */ } play?.down(...at(e));
+  if (finger !== null && play) play.up(true); finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* pointer already gone */ } play?.down(...at(e));
 });
 cv.addEventListener('pointermove', e => { if (e.pointerId !== finger || !play) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) play.move(...at(q)); });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === finger) { finger = null; play?.up(); } });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === finger) { finger = null; play?.up(n === 'pointercancel'); } });
 for (const n of ['pointerup', 'touchend', 'click']) document.addEventListener(n, wake); addEventListener('pageshow', () => wake()); addEventListener('focus', () => wake()); for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => { if (!e.target.closest?.('.snap')) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); hold(); rest(); } else { wake(); if (!play && homeKey !== dayKey() && !document.querySelector('#ui .page, #ui .veil')) go('home'); } });
 addEventListener('pagehide', hold); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 200));

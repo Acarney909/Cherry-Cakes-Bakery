@@ -51,7 +51,7 @@ for (const C of CHALLENGES) { const say = C.gist || C.how; TIPS['ch_' + C.id] = 
 // the first time each kind of treat is made
 const HOW = {
   cookie: ['Cookies', 'Tap out balls of dough. More balls make a bigger cookie, so check the number on the ticket. Bake, then decorate.'], drink: ['Drinks', 'Choose a glass or a mug, hold to pour up to the pink line, then swirl on whipped cream.'],
-  donut: ['Donuts', 'Tap when the cutter lines up, fry it, dunk it in glaze and hurry with the toppings.'], layer: ['Layer cakes', 'Bake a sponge, then stack more on top as it swings past. The ticket says how many layers. Then rub on the frosting.'],
+  donut: ['Donuts', 'Hold your finger on the dough, slide the cutter to the middle and let go. Where you let go is where it cuts! Then fry it, dunk it in glaze and add the toppings.'], layer: ['Layer cakes', 'Bake a sponge, then stack more on top as it swings past. The ticket says how many layers. Then rub on the frosting.'],
   pie: ['Pies', 'Pour the filling, then swipe four times for the pastry strips. Bake it, then decorate.'], sundae: ['Sundaes', 'Drop scoops one by one, as many as the ticket says. Then drizzle the sauce. No oven needed.'],
   pastry: ['Pastries', 'Roll the dough flat, add the filling, choose how to fold it, and bake.'], bread: ['Breads', 'Pick a dough, knead it well, choose the shape, slash the top three times, and bake.'], macaron: ['Macarons', 'Pipe three shells, bake, then filling, shell, filling, shell. They can go as high as you want.'],
 };

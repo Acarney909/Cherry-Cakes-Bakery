@@ -9,7 +9,7 @@ import { tally, most } from './store.js';
 import { shelves, addPart, ice, iceColor, pourScore } from './kitchen.js';
 
 const HELP = {
-  pour: 'Hold to pour, let go near the line', scoop: 'Tap to add a scoop of it', swirl: 'Swirl round and round', place: 'Tap or drag anywhere to decorate', stamp: 'Tap when the ring lines up', dunk: 'Hold to dunk, let go near the line',
+  pour: 'Hold to pour, let go near the line', scoop: 'Tap to add a scoop of it', swirl: 'Swirl round and round', place: 'Tap or drag anywhere to decorate', stamp: 'Hold and slide to line it up, let go to cut', dunk: 'Hold to dunk, let go near the line',
   swipe: 'Swipe across it', drop: 'Tap to drop it. Keep it straight!', drizzle: 'Drag side to side', spread: 'Rub side to side', knead: 'Knead it, any direction', roll: 'Roll up and down', fill: 'Tap to put it in', crust: 'Tap the dish to press it in',
 };
 const CIRCLES = ['swirl'], RUBS = ['spread', 'knead', 'roll', 'drizzle'], RUB_LEN = { roll: 460, knead: 700, spread: 520, drizzle: 430 };
@@ -24,11 +24,11 @@ export class Bench {
   get cur() { return this.tabs().find(q => q.id === this.tab); }
   get busy() { return this.hold && !!this.key && this.where === 'dish'; }
   sync() {
-    const d = this.dish, T = this.tabs(); if (d !== this.seenDish || (d && !T.some(q => q.id === this.tab))) { if (d !== this.seenDish) this.keys = {}; this.seenDish = d; this.up(); this.open(d ? this.next(T) : ''); }
+    const d = this.dish, T = this.tabs(); if (d !== this.seenDish || (d && !T.some(q => q.id === this.tab))) { if (d !== this.seenDish) this.keys = {}; this.seenDish = d; this.up(true); this.open(d ? this.next(T) : ''); }
   }
   // which shelf to open first when a dish arrives
   next(T) { const d = this.dish, p = d.p, f = this.env.first?.(d); if (f && T.some(q => q.id === f)) return f; if (d.cat === 'layer' && p.baked) return 'lay'; if (d.cat === 'macaron' && p.baked) return 'b'; if (d.cat === 'bread' && d.main && !p.baked) return p.rolled >= 1 ? 'shape' : 'knead'; if (d.cat === 'pie' && !p.baked && d.fill > 0.5) return 'lat'; if (d.cat === 'pastry' && p.rolled >= 1 && !p.baked) return p.filled ? 'shape' : 'a'; if (T.some(q => q.id === 'b') && p.frost >= 0.9) return 't'; if ((d.cat === 'drink' && d.fill > 0.5)) return 'b'; if (p.baked && T.some(q => q.id === 'b')) return 'b'; return T[0]?.id || ''; }
-  open(id) { this.tab = id; const T = this.cur; this.key = T?.solo ? T.list[0] : (this.env.free && this.keys?.[id]) || ''; if (T && !T.list.includes(this.key)) this.key = ''; this.scroll = this.glide = 0; this.begin(); }
+  open(id) { this.tab = id; const T = this.cur; this.key = T?.kind === 'stamp' && this.dish?.p.stamped ? '' : T?.solo ? T.list[0] : (this.env.free && this.keys?.[id]) || ''; if (T && !T.list.includes(this.key)) this.key = ''; this.scroll = this.glide = 0; this.begin(); }
   begin() { this.prog = 0; this.hold = false; this.trail = []; this.idle = 0; this.lifts = 0; const d = this.dish; if (d && this.key && this.cur?.id === 'b') { if (d.bs.includes(this.key) && d.top === this.key) this.prog = d.iced || 0; } if (this.key === 'roll' || this.key === 'knead') this.prog = d.p.rolled || 0; }
   get list() { const d = this.dish; return d ? this.cur?.list || [] : this.env.bases || []; }
   cell() { return 74; }
@@ -49,7 +49,6 @@ export class Bench {
     if (k === 'crust') { d.r.crust = this.key; this.plop(this.G.cx, this.G.cy); this.later = [0.35, 'a', d]; return true; }
     if (k === 'scoop') { if ((p.scoops || 0) >= (d.cat === 'macaron' ? 3 : 6)) { this.env.word('The tray is full', 195, S.y - 46, '#7a6470', 18); return true; } p.scoops = (p.scoops || 0) + 1; addPart(d, this.key, 1); this.plop(...this.at(SPOTS[d.cat === 'macaron' ? 'pipe' : 'scoop'][p.scoops - 1])); }
     else if (k === 'fill') this.fillIn(d);
-    else if (k === 'stamp') { if (p.stamped) return true; const o = Math.abs(this.sway()), q = o < 0.26 * this.env.tol() ? 1 : o < 0.5 ? 0.8 : o < 0.78 ? 0.55 : 0.3; p.stamped = 1; d.main = 'dough'; d.skill.push(q); this.env.sfx('thud'); this.env.squish(); this.env.burst(this.G.cx, this.G.cy, '#f9e6c1', 10); this.env.score(q); this.key = ''; }
     else if (k === 'drop') this.drop(d);
     else if (k === 'place') this.put(x, y);
     return true;
@@ -65,14 +64,20 @@ export class Bench {
     else if (d.cat === 'macaron' || d.cat === 'layer') { const gap = this.env.gaps?.() && p.lay?.length > 1, top = (gap && p.lay.slice(0, -1).find(q => q.f !== this.key)) || p.lay?.at(-1); if (gap) this.gap = 1; if (!top) return this.env.word('Add a layer first', g.cx, g.cy - 30, '#7a6470', 19); top.f = this.key; if (d.cat === 'macaron') d.bs = [...new Set(p.lay.map(q => q.f).filter(Boolean))]; }
     this.plop(g.cx, g.cy); const nx = { pastry: 'shape', bread: 'knead', macaron: 'shell', layer: 'lay' }[d.cat], stay = this.gap; this.gap = 0; if (nx && !stay) this.later = [0.3, nx, d];
   }
+  // the donut cutter hangs under the finger, and it is never quite still. Where it comes down is where the donut is cut
+  ring() { const g = this.G, a = this.sway(), b = Math.cos(this.phase() * 1.37); return this.hold && this.where === 'dish' ? [this.lx + a * 8 * g.s, this.ly + b * 4 * g.s] : [g.cx + a * 30 * g.s, g.cy + b * 8 * g.s]; }
+  cut(d) {
+    const g = this.G, p = d.p, [x, y] = this.ring(), u = (x - g.cx) / g.s, v = (y - g.cy) / g.s, o = Math.hypot(u, v); if (p.stamped) return; if (o > 38) { this.env.sfx('wrong'); return this.env.word('Missed the dough!', g.cx, g.cy - 44, '#7a6470', 20); }
+    const q = o < 5.5 * this.env.tol() ? 1 : o < 12 ? 0.8 : o < 21 ? 0.55 : 0.3; if (q < 1) p.hole = [Math.round(u * 10) / 10, Math.round(v * 10) / 10]; p.stamped = 1; d.main = 'dough'; d.skill.push(q); this.env.sfx('thud'); this.env.squish(); this.env.burst(x, y, '#f9e6c1', 10); this.env.score(q); this.key = '';
+  }
   // layers, scoops and shells. As high as she dares: an unsteady tower falls.
   drop(d) {
     const p = d.p, g = this.G, L = (p.lay ||= []), from = this.sway(), o = this.lands(), a = Math.abs(o), tol = this.env.tol(), k = this.key === 'shell' ? d.r.a : this.key, under = L.at(-1); if (this.cool > 0) return; this.cool = 0.28;
     if (d.cat === 'layer') {
-      const x = o * 46, dx = under ? x - under.x : x, snap = 6 * tol; if (under && Math.abs(dx) > 36) { this.fall(d, [{ k, x }], L.length); return; }
-      L.push({ k, x: Math.abs(dx) < snap ? under?.x || 0 : x }); if (o !== from) { L.at(-1).o = from * 46 - L.at(-1).x; this.cool = 0.5; } const q = Math.abs(dx) < snap ? 1 : Math.abs(dx) < 14 ? 0.8 : Math.abs(dx) < 24 ? 0.55 : 0.3; if (under) { d.skill.push(q); this.env.score(q); }
+      const x = o * 46, dx = under ? x - under.x : x, snap = 4.8 * tol, [step, tip] = this.env.loose?.() ? [36, 30] : [29, 24]; if (under && Math.abs(dx) > step) { this.fall(d, [{ k, x }], L.length); return; }
+      L.push({ k, x: Math.abs(dx) < snap ? under?.x || 0 : x }); if (o !== from) { L.at(-1).o = from * 46 - L.at(-1).x; this.cool = 0.5; } const q = Math.abs(dx) < snap ? 1 : Math.abs(dx) < 11 ? 0.8 : Math.abs(dx) < 19 ? 0.55 : 0.3; if (under) { d.skill.push(q); this.env.score(q); }
       // does everything above each layer still balance on it?
-      for (let i = 0; i < L.length - 1; i++) { const up = L.slice(i + 1), m = up.reduce((s, v) => s + v.x, 0) / up.length; if (Math.abs(m - L[i].x) > 30) { this.fall(d, L.splice(i + 1), i + 1); return; } }
+      for (let i = 0; i < L.length - 1; i++) { const up = L.slice(i + 1), m = up.reduce((s, v) => s + v.x, 0) / up.length; if (Math.abs(m - L[i].x) > tip) { this.fall(d, L.splice(i + 1), i + 1); return; } }
     } else { if (L.length > 4 && a > 0.82) { this.fall(d, [{ k, x: o * 40 }], L.length); return; } const q = a < 0.24 * tol ? 1 : a < 0.5 ? 0.8 : a < 0.78 ? 0.55 : 0.3; L.push({ k, x: q === 1 ? 0 : o * 8 }); d.skill.push(q); this.env.score(q); }
     if (p.frost && d.cat === 'layer') { p.frost = Math.min(p.frost, (L.length - 1) / L.length); d.iced = Math.min(d.iced || 0, 0.4); } this.sway0 += 1.7; if (this.env.free && d.cat === 'macaron' && this.keys?.b) this.later = [0.3, 'b', d]; this.env.sfx('thud'); this.env.squish(); this.env.burst(g.cx, g.cy - 10, '#fff', 6); most('high', L.length); this.env.grew?.(L.length);
   }
@@ -81,7 +86,7 @@ export class Bench {
   local(d, x, y) { const g = this.G, { z, dy } = zoomOf(d.cat, d.p), ck = d.cat === 'cookie' && d.p.baked ? cookieSize(d.p.scoops || 4) : 1, u = (x - g.cx) / g.s, v = (y - g.cy) / g.s; if (ck !== 1) { const a = -(this.env.spin?.() || 0), C = Math.cos(a), Z = Math.sin(a); return [(u * C - v * Z) / ck, (u * Z + v * C) / ck]; } return z < 1 ? [u / z, (v - 44 - dy) / z + 44] : [u, v]; }
   put(x, y) {
     const d = this.dish, at = this.local(d, x, y), [u, v] = this.env.aim ? this.env.aim(...at) : at, top = topY(d.cat, d.p.lay?.length || 0) - 12; this.sx = x; this.sy = y; if (d.p.put.length >= 60) return;
-    const xs = d.cat === 'layer' && d.p.lay?.length ? d.p.lay.map(q => q.x) : [0]; if (u < Math.min(...xs) - 56 || u > Math.max(...xs) + 56 || v < top - 6 || v > 48) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
+    const xs = d.cat === 'layer' && d.p.lay?.length ? d.p.lay.map(q => q.x) : [0]; const [ox, oy] = d.p.hole || [0, 0]; if ((d.p.hole && ((u + ox * 0.9) / 49) ** 2 + ((v - 2 + oy * 0.9) / 47) ** 2 > 1) || u < Math.min(...xs) - 56 || u > Math.max(...xs) + 56 || v < top - 6 || v > 48) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
     d.p.put.push({ k: this.key, x: u, y: clamp(v, top, 40) }); this.env.sfx('plop'); this.env.squish(0.5); this.env.burst(x, y, this.color(), 4, 70);
   }
   move(x, y) {
@@ -103,8 +108,9 @@ export class Bench {
     if (this.prog >= 1) { this.env.squish(); const q = this.lifts > 1 ? 0.8 : 1; if (k !== 'spread' || !d.done1.b) { d.skill.push(q); this.env.score(q); } if (this.cur.id === 'b') d.done1.b = 1; const nx = { roll: 'a', knead: 'shape' }[k] || 't'; this.hold = false; this.trail = []; this.later = [0.25, nx, d]; }
   }
   nag(s) { if (this.t - (this.nagT || -9) > 1.2) { this.nagT = this.t; this.env.word(s, this.G.cx, this.G.cy - 40, '#7a6470', 19); } }
-  up() {
-    if (!this.hold) return; this.hold = false; this.trail = [];
+  // off = the finger was taken away by something else, such as a phone call or a pause, so nothing gets cut
+  up(off) {
+    if (!this.hold) return; if (this.where === 'dish' && this.cur?.kind === 'stamp' && this.dish && this.key && !off) this.cut(this.dish); this.hold = false; this.trail = [];
     if (this.where === 'shelf') { if (!this.moved) { const m = this.maxScroll(), dir = this.sx > 364 && this.scroll < m - 4 ? 1 : this.sx < 26 && this.scroll > 4 ? -1 : 0; if (dir) { this.glide = dir * 900; this.env.sfx('tap'); return; } const i = this.list.findIndex((_, j) => Math.abs(this.itemX(j) - this.sx) < this.cell() / 2); if (i >= 0) this.choose(this.list[i]); } return; }
     const d = this.dish, k = this.cur?.kind; if (!d) return;
     if ((k === 'pour' || k === 'dunk') && this.poured > 0.05) { const f = k === 'pour' ? d.fill : d.dunk, key = k; if (!d.done1[key] && f > 0.3) { d.done1[key] = 1; const q = this.env.brim?.() && k === 'pour' ? pourScore(f, 0.5, this.env.brim()) : pourScore(f, this.env.tol()); if (k === 'dunk') d.skill.push(q); this.env.score(q); if (k === 'dunk' && f > 0.6) this.later = [0.25, 't', d]; } if (k === 'pour' && f > 0.7 && ['pie', 'drink'].includes(d.cat)) this.later = [0.3, d.cat === 'drink' ? 'b' : this.env.tabs ? 't' : 'lat', d]; }
@@ -112,7 +118,7 @@ export class Bench {
   }
   choose(k) {
     if (this.dish && this.cur && this.env.locked?.(k)) return;
-    const d = this.dish; if (!d) return this.env.start(k); const T = this.cur; if (!T) return; this.env.sfx('pick');
+    const d = this.dish; if (!d) return this.env.start(k); const T = this.cur; if (!T || (T.kind === 'stamp' && d.p.stamped)) return; this.env.sfx('pick');
     if (T.kind === 'shape') {
       if (!(d.p.rolled >= 1)) return this.env.word(d.cat === 'bread' ? 'Knead it first' : 'Roll it flat first', this.G.cx, this.G.cy - 50, '#7a6470', 19);
       d.r.shape = k; if (d.cat === 'pastry') d.p.cuts = 2; else this.later = [0.2, 'score', d]; this.key = k; this.env.sfx('swish'); this.env.squish(); return;
@@ -140,8 +146,8 @@ export class Bench {
     if (dip) { const q = FLAVORS[this.key][1], y = g.cy + 24 * g.s * 0.7, rx = 64 * g.s, ry = 33 * g.s; c.beginPath(); c.ellipse(g.cx, y, rx, ry, 0, 0, Math.PI); c.ellipse(g.cx, y, rx, ry * (0.8 - 0.62 * dunk), 0, Math.PI, 0, true); c.closePath(); c.fillStyle = q; c.fill(); }
     const { z, dy } = zoomOf(d.cat, p), toY = v => (z < 1 ? (v - 44) * z + 44 + dy : v) * g.s + g.cy, toX = u => u * z * g.s + g.cx;
     for (const b of this.lost) { c.save(); c.globalAlpha = clamp(2 - b.t * 2); c.translate(toX(b.x), toY(b.y)); c.rotate(b.r); c.scale(z * g.s, z * g.s); this.piece(c, b.cat, b.k, d); c.restore(); }
-    if (k === 'stamp' && !p.stamped) { const x = g.cx + this.sway() * 80, R = 47 * g.s; for (const [kk, w] of [['#fff', 11], ['#aab3c0', 6]]) { c.beginPath(); c.ellipse(x, g.cy, R, R * 0.88, 0, 0, TAU); c.strokeStyle = kk; c.lineWidth = w; c.stroke(); } c.beginPath(); c.arc(x, g.cy, 14 * g.s, 0, TAU); c.stroke(); }
-    if (k === 'drop' && this.key) { const n = p.lay?.length || 0, x = d.cat === 'layer' ? toX(this.sway() * 46) : g.cx + this.sway() * 60, yT = toY(topY(d.cat, n)), y = Math.max(g.top + 12, yT - 34 * z * g.s); c.save(); c.translate(x, y); c.scale(z * g.s, z * g.s); this.piece(c, d.cat, this.key === 'shell' ? d.r.a : this.key, d); c.restore(); if (yT - y > 24) { c.setLineDash([3, 7]); line(c, [[x, y + 14], [x, yT - 4]], 'rgba(67,18,31,.35)', 2.5); c.setLineDash([]); } }
+    if (k === 'stamp' && !p.stamped) { const [x, y] = this.ring(), R = 43 * g.s; for (const [kk, w] of [['#fff', 11], ['#aab3c0', 6]]) { c.beginPath(); c.ellipse(x, y, R, R * 0.92, 0, 0, TAU); c.strokeStyle = kk; c.lineWidth = w; c.stroke(); } c.beginPath(); c.arc(x, y, 13 * g.s, 0, TAU); c.stroke(); }
+    if (k === 'drop' && this.key) { const n = p.lay?.length || 0, x = d.cat === 'layer' ? toX(this.sway() * 46) : g.cx + this.sway() * 60, yT = toY(topY(d.cat, n)), y = Math.max(g.top + 12, yT - 34 * z * g.s); c.save(); c.translate(x, y); c.scale(z * g.s, z * g.s); this.piece(c, d.cat, this.key === 'shell' ? d.r.a : this.key, d); c.restore(); if (yT - y > 24) { c.setLineDash([3, 7]); line(c, [[x, y + 14], [x, d.cat === 'layer' ? y + 14 + (yT - y - 18) * 0.8 : yT - 4]], `rgba(67,18,31,${d.cat === 'layer' ? 0.28 : 0.35})`, 2.5); c.setLineDash([]); } }
     if ((k === 'pour' || k === 'dunk') && this.key) {
       const x = 296, H = Math.min(128, this.shelf.y - g.top - 58), y0 = g.top + H + 6, f = k === 'pour' ? d.fill || 0 : d.dunk || 0, lv = q => y0 - clamp(q, 0, 1.14) / 1.14 * H, tol = 0.085 * this.env.tol(), kk = FLAVORS[this.key][1];
       rr(c, x - 14, y0 - H - 5, 28, H + 10, 14, '#fff'); rr(c, x - 9, y0 - H, 18, H, 9, '#f6dfe4'); const top = this.env.brim?.() || 0, hi = top ? Math.min(1, top + 0.045) : 0.86 + tol, lo = top ? top - 0.045 : 0.86 - tol; rr(c, x - 9, lv(hi), 18, lv(lo) - lv(hi), 4, '#ff6f91'); if (f > 0.03) { c.globalAlpha = 0.9; rr(c, x - 6, lv(f), 12, y0 - lv(f), 6, kk); c.globalAlpha = 1; } line(c, [[x - 17, lv(f)], [x + 17, lv(f)]], INK, 3.5);
@@ -155,7 +161,7 @@ export class Bench {
   piece(c, cat, k, d) { const kk = FLAVORS[k]?.[1] || (k?.[0] === '#' ? k : '#f0cf94'); if (cat === 'sundae') { ell(c, 0, 0, 19, 18, kk); ell(c, -6, -7, 6, 3.6, light(kk, 0.5), -0.5); } else if (cat === 'macaron') { ell(c, 0, 5, 37, 5, light(kk, 0.2)); c.beginPath(); c.moveTo(-37, 4); c.bezierCurveTo(-40, -22, 40, -22, 37, 4); c.fillStyle = kk; c.fill(); } else { rr(c, -38, -9, 76, 20, 5, mix(kk, '#3a0d1c', 0.14)); rr(c, -38, -9, 76, 15, 5, kk); } }
   // a little fingertip that shows the gesture if she is not sure
   ghost(c, k) {
-    const g = this.G, t = this.t % 1.5 / 1.5; let x = g.cx, y = g.cy; if (k === 'swirl') { x += Math.cos(t * TAU) * 46; y += Math.sin(t * TAU) * 40; } else if (k === 'roll') y += Math.sin(t * TAU) * 48; else if (RUBS.includes(k)) x += Math.sin(t * TAU) * 60; else if (k === 'swipe') { x += lerp(-46, 46, t); y += lerp(30, -30, t); } else if (['pour', 'dunk', 'scoop', 'fill', 'drop', 'stamp', 'crust'].includes(k)) y += 22 + Math.sin(t * TAU) * 4; else return;
+    const g = this.G, t = this.t % 1.5 / 1.5; let x = g.cx, y = g.cy; if (k === 'swirl') { x += Math.cos(t * TAU) * 46; y += Math.sin(t * TAU) * 40; } else if (k === 'roll') y += Math.sin(t * TAU) * 48; else if (RUBS.includes(k)) x += Math.sin(t * TAU) * 60; else if (k === 'swipe') { x += lerp(-46, 46, t); y += lerp(30, -30, t); } else if (k === 'stamp') { const q = 1 - clamp(t / 0.6); x += 34 * q; y += 20 * q; } else if (['pour', 'dunk', 'scoop', 'fill', 'drop', 'crust'].includes(k)) y += 22 + Math.sin(t * TAU) * 4; else return;
     c.globalAlpha = 0.92; ell(c, x + 6, y + 21, 15.5, 27.5, INK, -0.3); ell(c, x, y, 11.5, 11.5, INK); ell(c, x + 6, y + 20, 13, 25, '#fff', -0.3); ell(c, x, y, 16, 16, 'rgba(255,111,145,.45)'); ell(c, x, y, 9, 9, '#fff'); c.globalAlpha = 1;
   }
   drawShelf(c, bottom) {

@@ -3,7 +3,7 @@
 import { S } from './store.js';
 import { track, grunt, critter, RATE } from './synth.js';
 let ac, master, mus, sfxBus, noiseBuf, want = 'home', on = null, seenAt = -1, stuck = 0, deaf = 0, worker;
-const hz = n => 440 * 2 ** ((n - 69) / 12), songs = {}, asked = {}, heard = new Map(), LOUD = 0.42;
+const hz = n => 440 * 2 ** ((n - 69) / 12), songs = {}, heard = new Map(), LOUD = 0.42;
 
 function build() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -23,37 +23,47 @@ export function wake() {
 export function rest() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }
 export function setMusic(v) { S.set.music = v; if (v) wake(); else play(); }
 // which tune: 'home' for the shopfront and menus, 'shift' in the kitchen, 'rush' for the same tune but quicker, 'contest' under the marquee
-// one town's music at a time, so the phone does not have to hold all of it
-const TOWNS = ['sea', 'china', 'snow', 'space'], place = n => n.replace('!', '');
-export function setTune(name) { want = name; if (TOWNS.includes(place(name))) for (const k in songs) if (TOWNS.includes(place(k)) && place(k) !== place(name) && k !== on?.name) { delete songs[k]; delete asked[k]; } play(); }
+// the music box: every song there is, and where it belongs. The mix takes turns by day: the town's own song one day, a cozy one the next
+export const SONGS = { home: 'Shop Window', candle: 'Candlelight', sunday: 'Sunday Slippers', shift: 'Flour Power', honey: 'Honey Butter', rain: 'Rain on the Window', bossa: 'Buttercream Bossa' };
+const MENU = ['home', 'candle', 'sunday'], WORK = ['shift', 'honey', 'bossa', 'rain'], turn = (L, n) => L[((n % L.length) + L.length) % L.length], day = () => Math.max(1, S.day | 0) - 1, mine = () => (Object.hasOwn(SONGS, S.set.song || '') ? S.set.song : '');
+export const kitchen = () => mine() || (S.town === 'home' ? turn(WORK, day()) : day() % 2 ? turn(WORK, 1 + (day() >> 1)) : S.town);
+export const menuTune = () => mine() || (S.town === 'home' ? turn(MENU, day()) : S.town);
+export const hurried = n => (n === 'shift' ? 'rush' : n + '!');
+// a few songs at a time, so the phone does not have to hold all of them
+const place = n => n.replace('!', '');
+// what is wanted now, then what will be wanted next: the kitchen song, and its quick version
+const soon = () => [want, ...(want === 'contest' ? [] : [kitchen(), hurried(kitchen())])], keep = () => [...soon(), place(want), menuTune(), want === 'rush' && 'shift', on?.name];
+export function setTune(name) { want = name; if (name) { const K = keep(); for (const k in songs) if (!K.includes(k)) delete songs[k]; } play(); }
 
 // Once a second or so: if the sound was taken away, take it back. A clock that stands still means the player itself has died, so make a new one.
 function watch() {
   if (!ac || document.hidden) { seenAt = -1; stuck = 0; return; }
+  if (job && worker && !worker.dead && ++job.waited > 20) { worker.dead = true; worker.terminate(); job.here(); }
   if (ac.state !== 'running') { ac.resume().catch(() => {}); seenAt = -1; return; }
   if (ac.currentTime === seenAt) { if (++stuck >= 2) { build(); ac?.resume().catch(() => {}); } } else { stuck = 0; seenAt = ac.currentTime; }
   play();
 }
 setInterval(watch, 1200);
 
-function compose(name) {
-  if (songs[name] || asked[name]) return; asked[name] = true;
-  const got = data => { if (songs[name]) return; songs[name] = data; play(); }, here = () => { if (!songs[name]) got(track(name)); };
+// One song at a time is composed in the background, always the one that is needed first, so a song she has already skipped never holds up the next.
+// Only a phone whose background worker is dead or never answers has to do it in the foreground
+let job = null;
+function compose() {
+  if (job || !want || !S.set.music) return; const name = soon().find(k => !songs[k]); if (!name) return;
+  const me = (job = { name, waited: 0, got: data => { if (job !== me) return; job = null; if (keep().includes(name)) songs[name] = data; play(); }, here: () => { if (job === me) me.got(track(name)); } });
   try {
-    if (!worker) { worker = new Worker(new URL('./synth.js', import.meta.url), { type: 'module' }); worker.jobs = {}; worker.onmessage = e => worker.jobs[e.data.name]?.got(e.data.data); worker.onerror = () => { worker.dead = true; for (const j of Object.values(worker.jobs)) j.here(); }; }
-    if (worker.dead) return void setTimeout(here, 50);
-    worker.jobs[name] = { got, here }; worker.postMessage(name); setTimeout(here, 12000);
-  } catch { setTimeout(here, 50); }
+    if (!worker) { worker = new Worker(new URL('./synth.js', import.meta.url), { type: 'module' }); worker.onmessage = e => { if (job?.name === e.data.name) job.got(e.data.data); }; worker.onerror = () => { worker.dead = true; job?.here(); }; }
+    if (worker.dead) setTimeout(me.here, 50); else worker.postMessage(name);
+  } catch { setTimeout(me.here, 50); }
 }
 function play() {
   if (!ac) return; const t = ac.currentTime, name = S.set.music ? want : null;
-  if (name) compose(name);
+  compose();
   if (on && on.name !== name && (!name || songs[name])) { const o = on; on = null; o.src.onended = null; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, name ? 0.35 : 0.12); o.src.stop(t + 2.5); }
   if (!name || on || !songs[name] || ac.state !== 'running') return;
   const buf = (songs[name].buf ||= (() => { const b = ac.createBuffer(1, songs[name].length, RATE); b.getChannelData(0).set(songs[name]); songs[name] = { buf: b }; return b; })());
   const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(LOUD, t, 0.45); src.connect(g); g.connect(mus);
   const me = (on = { name, src, g }); src.onended = () => { if (on === me) { on = null; play(); } }; src.start(t);
-  if (TOWNS.includes(place(name))) compose(place(name) + '!'); else if (name === 'home') compose(S.town === 'home' ? 'shift' : S.town); else if (name !== 'contest') compose('rush');
 }
 export const musicState = () => ({ state: ac?.state, playing: on?.name || null, ctx: ac });
 
@@ -125,6 +135,9 @@ export function sfx(name, v = 0) {
     case 'smash': noise(t, 0.16, 0.3, 900, 0.7); T(57, 0, 0.12, 0.2, 'triangle', { slide: hz(43) }); for (let i = 0; i < 4; i++) noise(t + 0.05 + i * 0.035, 0.03, 0.12, 2600 + i * 500, 1.6); break;
     case 'boom': T(41, 0, 0.4, 0.5, 'sine', { slide: hz(28) }); noise(t, 0.3, 0.32, 320, 0.7); break;
     case 'peel': noise(t, 0.16, 0.2, 2400, 0.7); T(79, 0.08, 0.12, 0.2, 'sine', { slide: hz(91) }); break;
+    case 'squeak': T(98, 0, 0.07, 0.14, 'sine', { slide: hz(104) }); T(100, 0.1, 0.09, 0.14, 'sine', { slide: hz(106) }); break;
+    case 'chirp': for (const [d, n] of [[0, 91], [0.09, 95], [0.2, 93]]) T(n, d, 0.1, 0.13, 'triangle', { slide: hz(n + 6) }); break;
+    case 'buzz': for (let i = 0; i < 7; i++) T(57 + (i % 2) * 1.5, i * 0.06, 0.08, 0.07, 'sawtooth', { slide: hz(58 - (i % 2)) }); break;
     case 'purr': for (let i = 0; i < 9; i++) noise(t + i * 0.055, 0.05, 0.3, 190 + (i % 3) * 30, 2.4); T(67, 0.05, 0.4, 0.08, 'sine', { slide: hz(74) }); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }

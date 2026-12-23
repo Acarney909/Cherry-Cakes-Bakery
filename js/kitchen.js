@@ -103,6 +103,7 @@ export function judge(o, d, tol = 1) {
   if (['cupcake', 'drink', 'pie'].includes(o.cat) && d.main) { const s = pourScore(d.fill || 0, tol); if ((d.fill || 0) < 0.5) hit(0.3, 'It is half empty'); else if (s < 1) hit((1 - s) * 0.2, d.fill > 0.86 ? 'It is spilling over' : 'Could be fuller'); }
   if (['pastry', 'bread'].includes(o.cat) && !(p.rolled >= 1)) hit(0.3, 'The dough is lumpy'); if (o.cat === 'pastry' && !p.filled) hit(0.4, 'There is nothing inside'); if (o.cat === 'bread' && (p.cuts || 0) < 3) hit(0.1, 'No slashes on top');
   if (o.cat === 'pie') { const n = p.cuts || 0; if (o.lat && n < 3) hit(0.25, 'Where are the strips?'); if (!o.lat && n) hit(0.3, 'I said open top!'); }
+  if (o.cat === 'donut' && p.hole) { const h = Math.hypot(...p.hole); if (h >= 21) hit(0.3, 'Half of my donut is missing!'); else if (h >= 12) hit(0.16, 'The hole is not in the middle'); }
   // frosting, glaze, sauce
   const word = icing(o.cat), f = o.cat === 'macaron' ? (d.bs.length ? 1 : 0) : p.frost || 0;
   if (o.b) { if (f < 0.15) { if (o.cat !== 'macaron') hit(0.35, `Where is the ${word}?`); } else if (!d.bs.includes(o.b)) hit(0.4, `I said ${flav(o.b)} ${o.b === 'cream' ? '' : word}`.trim() + '!'); else { if (d.bs.length > 1) hit(0.25, `Too many kinds of ${word}`); if (f < 0.8) hit(0.12, `Not enough ${word}`); } } else if (f > 0.05) hit(o.no.includes('b') ? 0.45 : 0.3, `I did not want ${word}`);

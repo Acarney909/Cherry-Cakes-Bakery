@@ -8,19 +8,19 @@ import { describe, isEmpty } from './kitchen.js';
 import { food, icon, finished } from './art-food.js';
 import { person } from './art-people.js';
 import { shopBack, counterFront, valance, lights, Drift, RAINBOW } from './scene.js';
-import { sfx, setTune, grumble } from './audio.js';
+import { sfx, setTune, grumble, kitchen, hurried } from './audio.js';
 import { gull, frost, dragon, gong, saucer, rock } from './art-towns.js';
 import { check, stickerPic } from './stickers.js';
 import { says } from './synth.js';
-import { Nap } from './pet.js';
+import { Nap, voice } from './pet.js';
 
 const W = 390, SHELF = 98;
 export class Play {
   constructor(view, opts) {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.says = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false; this.mode = opts.mode;
     this.shift = new Shift({ ...opts, emit: (e, a, b, x) => this.on(e, a, b, x), onOffer: opts.onOffer && ((o, cb) => { this.freeze(); opts.onOffer(o, ok => { this.thaw(); cb(ok); }); }) }); const s = this.shift, cats = [...new Set(s.menu.map(r => r.cat))];
-    this.bench = new Bench({ dish: () => s.bench, shelf: c => s.pantry[c] || { a: [], b: [], t: [] }, free: false, tol: () => s.tol, hint: () => s.hint(), bases: cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])), look: (c, sh) => s.menu.find(r => r.cat === c && (!sh || r.shape === sh)) || RECIPES.find(r => r.cat === c && (!sh || r.shape === sh)), start: k => { const [c, sh] = k.split(':'); sfx('pick'); s.start(c, sh || ''); }, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, word: (...q) => this.word(...q), score: q => s.score(q, 'bench') });
-    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); setTune(S.town === 'home' ? 'shift' : S.town); this.won = []; this.gullAt = null; this.nap = new Nap(s);
+    this.bench = new Bench({ dish: () => s.bench, shelf: c => s.pantry[c] || { a: [], b: [], t: [] }, free: false, tol: () => s.tol, hint: () => s.hint(), bases: cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])), look: (c, sh) => s.menu.find(r => r.cat === c && (!sh || r.shape === sh)) || RECIPES.find(r => r.cat === c && (!sh || r.shape === sh)), start: k => { const [c, sh] = k.split(':'); sfx('pick'); s.start(c, sh || ''); s.suit(); }, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, word: (...q) => this.word(...q), score: q => s.score(q, 'bench') });
+    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); this.song = kitchen(); setTune(this.song); this.won = []; this.gullAt = null; this.nap = new Nap(s);
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.5, 332, 440), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.shelf = H - sb - SHELF;
@@ -38,7 +38,7 @@ export class Play {
   get busy() { return this.bench.busy && !!this.shift.bench; }
 
   // ---- Pip steps in. The clock stops while there is something to read.
-  freeze() { this.frozen = (this.frozen || 0) + 1; this.bench.up(); }
+  freeze() { this.frozen = (this.frozen || 0) + 1; this.bench.up(true); }
   thaw() { this.frozen = Math.max(0, this.frozen - 1); }
   tip(id, x, y, w, h) { if (!this.opts.onTip || S.seen['t_' + id]) return false; this.freeze(); const k = this.view.k; this.opts.onTip(id, x == null ? null : { x: x * k, y: y * k, w: w * k, h: h * k }, () => this.thaw()); return true; }
   lessons() {
@@ -55,7 +55,7 @@ export class Play {
   // the pet lies on the counter between the last two places, small enough to look over
   get petAt() { return [this.slotX(this.shift.slots - 1) - W / this.shift.slots / 2, this.L.counter + 5]; }
   friend(c, dt) { const N = this.nap, [x, y] = this.petAt; if (N.update(this.shift.over ? 0 : dt) === 'found') { sfx('bell'); this.tip('petcoin', x - 36, y - 74, 72, 80); } N.draw(c, x, y, 0.4); }
-  petted(x, y) { const [a, b] = this.petAt, gold = this.nap.gold > 0; if (Math.hypot(x - a, y - (b - (gold ? 30 : 16))) > (gold ? 36 : 24)) return false; const r = this.nap.tap(); if (!r) return false; if (r.coins) { sfx('coin'); this.shift.stat.coins += r.coins; tally('petcoins', r.coins); tally('petfinds'); this.look4 = true; this.word('+' + r.coins, a, b - 52, '#b06a00', 26); this.burst(a, b - 40, ['#ffd23e', '#fff2b0', '#ff9db0'], 14, 150); } else { sfx('purr'); for (let i = 0; i < 3; i++) this.word('♥', a - 14 + i * 14, b - 34 - i * 6, '#e0405b', 17); } return true; }
+  petted(x, y) { const [a, b] = this.petAt, gold = this.nap.gold > 0; if (Math.hypot(x - a, y - (b - (gold ? 30 : 16))) > (gold ? 36 : 24)) return false; const r = this.nap.tap(); if (!r) return false; if (r.coins) { sfx('coin'); this.shift.stat.coins += r.coins; tally('petcoins', r.coins); tally('petfinds'); this.look4 = true; this.word('+' + r.coins, a, b - 52, '#b06a00', 26); this.burst(a, b - 40, ['#ffd23e', '#fff2b0', '#ff9db0'], 14, 150); } else { sfx(voice(this.nap.g)); for (let i = 0; i < 3; i++) this.word('♥', a - 14 + i * 14, b - 34 - i * 6, '#e0405b', 17); } return true; }
 
   // ---- fingers
   down(x, y) {
@@ -67,18 +67,18 @@ export class Play {
     if (this.ate && this.t < this.ate.until && Math.hypot(x - this.ate.x, y - this.ate.y) < 46) return;
     if (s.ice && y >= L.rail - 14 && y < L.bench) { const i = s.ice.findIndex((n, k) => n && Math.abs(this.ovenX(k).x - x) <= this.ovenX(k).w / 2 + 3); if (i >= 0) return s.chip(i); }
     if (y >= L.bench) {
-      if (y < L.shelf - 34) { if (near(this.btn.serve)) return s.serve(); if (near(this.btn.bake)) return s.bake(); if (near(this.btn.bin)) return s.bin(); const i = this.plates.findIndex(q => near(q)); if (i >= 0) { if (s.swap(i)) sfx('tap'); return; } if (y < L.bench + 54) { if (s.ticket) { const list = s.guests.filter(g => g.state === 'wait').flatMap(g => g.items.filter(q => !q.done)), n = list.indexOf(s.ticket); s.pin(list[(n + 1) % list.length]); } return; } }
+      if (y < L.shelf - 34) { if (near(this.btn.serve)) return s.serve(); if (near(this.btn.bake)) return s.bake(); if (near(this.btn.bin)) return s.bin(); const i = this.plates.findIndex(q => near(q)); if (i >= 0) { if (s.swap(i)) { sfx('tap'); s.suit(); } return; } if (y < L.bench + 54) { if (s.ticket) { const list = s.guests.filter(g => g.state === 'wait').flatMap(g => g.items.filter(q => !q.done)), n = list.indexOf(s.ticket); s.pin((s.picked = list[(n + 1) % list.length])); } return; } }
       this.bench.down(x, y); return;
     }
     const under = i => Math.abs(this.ovenX(i).x - x) <= this.ovenX(i).w / 2 + 3;
-    if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (this.chipped?.i === i && this.t < this.chipped.until) return; if (s.ovens[i]) { if (!s.take(i, this.busy) && this.busy) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
+    if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (this.chipped?.i === i && this.t < this.chipped.until) return; if (s.ovens[i]) { const quiet = this.busy; if (s.take(i, quiet)) { if (!quiet) s.suit(); } else if (quiet) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
     if (this.nap.gold > 0 && this.petted(x, y)) return; let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
     if (!best && this.petted(x, y)) return;
     if (!best) { const g = s.guests.find(q => q.state !== 'leave' && Math.abs(this.slotX(q.slot) - x) < W / s.slots / 2); if (g) best = g.items.find(i => !i.done); }
-    if (best) { sfx('tap'); s.pin(best); }
+    if (best) { sfx('tap'); s.pin((s.picked = best)); }
   }
   move(x, y) { if (!this.paused && !this.frozen) this.bench.move(x, y); }
-  up() { this.bench.up(); }
+  up(off) { this.bench.up(off); }
 
   // ---- things that happen
   word(s, x, y, k, size = 26) { this.words.push({ s, x, y, k, size, t: 0 }); if (this.words.length > 14) this.words.shift(); }
@@ -93,7 +93,7 @@ export class Play {
       if (a >= 0.95) { sfx('perfect', Math.min(9, s.combo - 1)); this.word('Perfect!', x, y, '#e0405b', 28); this.burst(x, y + 22, ['#ffd23e', '#ff6f91', '#fff'], 10, 150); this.comboPop = 1; if (s.combo && s.combo % 10 === 0) { this.word(s.combo + ' in a row!', 195, G.cy, '#f39a2b', 38); this.burst(195, G.cy, RAINBOW, 40, 260); sfx('star', 2); } }
       else if (a >= 0.7) { sfx('good'); this.word('Great', x, y, '#34a39a', 24); } else if (a >= 0.5) { sfx('good'); this.word('Okay', x, y, '#4b83c4', 21); } else sfx('oops');
     }
-    if (e === 'baking') sfx(a.oven.fry ? 'sizzle' : 'oven'); if (e === 'ready') sfx('ding'); if (e === 'lift') { sfx('pick'); if (a.p.baked < 0.8 && CATS[a.cat].bake) this.word('Still raw!', ox(b), L.rail - 10, '#7a6470', 19); }
+    if (e === 'turn') this.turned = 1; if (e === 'baking') sfx(a.oven.fry ? 'sizzle' : 'oven'); if (e === 'ready') sfx('ding'); if (e === 'lift') { sfx('pick'); if (a.p.baked < 0.8 && CATS[a.cat].bake) this.word('Still raw!', ox(b), L.rail - 10, '#7a6470', 19); }
     if (e === 'burning') { sfx('warn'); this.tip('smoke', ...oven(b)); } if (e === 'helped') this.word('Helper!', ox(b), L.rail - 34, '#8f6cc0', 18); if (e === 'nope') { sfx('wrong'); this.word(a, G.cx, G.cy - 44, '#7a6470', 20); }
     if (e === 'fire') { sfx('alarm'); this.shakeT = 0.4; this.banner = { s: 'FIRE!', t: 0 }; this.burst(ox(a), L.rail + 30, ['#ff9d35', '#ffd23e', '#e0405b'], 24, 200); this.tip('fire', ...oven(a)); } if (e === 'spray') { sfx('spray'); this.burst(ox(a), L.rail + 40, ['#fff', '#d6f0fb', '#a9dcf2'], 12, 150); this.shakeT = 0.08; }
     if (e === 'doused' || e === 'lift') this.calmOven = { i: e === 'lift' ? b : a, until: this.t + 0.6 };
@@ -116,9 +116,9 @@ export class Play {
     if (e === 'pay') { const x = this.slotX(a.slot), y = L.counter - this.ph; setTimeout(() => { sfx('coin'); this.word('+' + (a.pay + a.tip), x, y - 6, '#c07d12', 27); for (let i = 0; i < 7; i++) this.fly.push({ coin: 1, x: x + Math.random() * 30 - 15, y: y + 20 + Math.random() * 20, tx: 34, ty: L.top - 26, t: -i * 0.05 }); if (a.mood === 2) this.burst(x, y + 20, ['#ff6f91', '#ffb3c8'], 10); if (a.heartUp) this.word('Friendship up!', x, y - 34, '#e0405b', 17); }, 260); }
     if (e === 'grumble') { const v = grumble(a.g, b); a.huff = 0.5; this.word(says(a.g, v), this.slotX(a.slot) + (a.slot < s.slots / 2 ? 26 : -26), L.counter - this.ph * 0.98, b ? '#c22240' : '#a0561c', 19); }
     if (e === 'walkout') { sfx('sad'); this.speak(a, a.cater ? 'Out of time!' : a.critic ? 'Dreadful!' : "I'm leaving!", '#a32442'); this.shakeT = 0.3; }
-    if (e === 'rush') { setTune(S.town === 'home' ? (a ? 'rush' : 'shift') : S.town + (a ? '!' : '')); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); this.tip('rush', 110, L.top - 46, 166, 38); } }
+    if (e === 'rush') { setTune(a ? hurried(this.song) : this.song); if (a) { this.banner = { s: 'Rush hour!', t: 0 }; sfx('star', 1); this.tip('rush', 110, L.top - 46, 166, 38); } }
     if (e === 'closing') this.banner = { s: 'Last orders!', t: 0 };
-    if (e === 'over') { this.bench.up(); if (s.failed) { this.banner = { s: 'Closed early!', t: 0 }; sfx('sad'); } setTimeout(() => this.opts.onOver(s), s.failed ? 1500 : 700); }
+    if (e === 'over') { this.bench.up(true); if (s.failed) { this.banner = { s: 'Closed early!', t: 0 }; sfx('sad'); } setTimeout(() => this.opts.onOver(s), s.failed ? 1500 : 700); }
   }
 
   frame(c, dt) {
@@ -217,7 +217,7 @@ export class Play {
     if (h && !this.bench.hold) { const p = h.act === 'oven' ? this.btn.bake : h.act === 'serve' ? this.btn.serve : h.act === 'bin' ? this.btn.bin : h.act === 'plate' ? this.plates[h.i] : null, lead = h.act === 'pin' && this.bubbles(h.it.guest).list.find(q => q.it === h.it); if (p) this.arrow(c, p[0], p[1] - R - 4, t); else if (lead) this.arrow(c, lead.x, lead.y - lead.z / 2 + 4, t); else if (!h.act) { const on = h.base ? this.bench.list.findIndex(k => k.split(':')[0] === h.base && (!h.shape || k.split(':')[1] === h.shape)) : h.tab === this.bench.tab && this.bench.key !== h.key ? this.bench.list.indexOf(h.key) : -1; if (on >= 0) { const ax = this.bench.itemX(on); if (ax > 40 && ax < W - 40) this.arrow(c, ax, L.shelf + (d ? 14 : -2), t); else this.bench.scroll = clamp(this.bench.scroll + (ax < W / 2 ? -6 : 6), 0, this.bench.maxScroll()); } } }
   }
   ticket(c, t) {
-    const L = this.L, s = this.shift, it = s.ticket, y = L.bench + 7; rr(c, 6, y + 2, 378, 47, 13, 'rgba(67,18,31,.16)'); rr(c, 6, y, 378, 46, 13, '#fffdf8'); if (!it) { text(c, 'Tap a customer to see their order', 195, y + 24, 15.5, '#8a4a5a'); return; }
+    const L = this.L, s = this.shift, it = s.ticket, y = L.bench + 7; rr(c, 6, y + 2, 378, 47, 13, 'rgba(67,18,31,.16)'); this.turned = Math.max(0, (this.turned || 0) - 0.03); rr(c, 6, y, 378, 46, 13, this.turned ? mix('#fffdf8', '#ffe28c', this.turned) : '#fffdf8'); if (!it) { text(c, 'Tap a customer to see their order', 195, y + 24, 15.5, '#8a4a5a'); return; }
     c.drawImage(this.pic(it), 10, y + 1, 44, 44); const o = it.o, chips = o.chips.join(', '); c.font = '900 13px Nunito, sans-serif'; const cw = chips ? Math.min(210, c.measureText(chips).width + 14) : 0; text(c, o.name, 58, y + (it.two ? 11 : 14), it.two ? 14.5 : 15.5, INK, { font: DISPLAY, align: 'left', max: 308 - (cw ? cw + 6 : 0) }); if (cw) { const h = it.two ? 16 : 20; rr(c, 380 - cw - 2, y + (it.two ? 3 : 4), cw, h, h / 2, '#c22240'); text(c, chips, 380 - cw / 2 - 2, y + (it.two ? 11.5 : 14.5), it.two ? 12 : 13, '#fff', { weight: 900, max: cw - 10 }); }
     // everything it needs, with its colour. A long order takes two lines, so it never gets too small to read
     const list = (it.words ||= describe(o)); c.font = '800 13px Nunito, sans-serif'; const wide = q => c.measureText(q[0]).width + 21, sum = L => L.reduce((n, q) => n + wide(q), 0), full = sum(list); let rows = [list];

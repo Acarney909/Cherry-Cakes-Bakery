@@ -182,14 +182,16 @@ const DRAW = {
     shadow(c, 40, 42);
     const d = toast('#f0c98c', p.baked);
     if (!p.stamped) { ell(c, 0, 3, 47, 41, dark('#f7e0b5', 0.12)); ell(c, 0, 0, 47, 41, '#f9e6c1'); for (let i = 0; i < 8; i++) ell(c, rnd(i) * 70 - 35, rnd(i * 4) * 56 - 28, 2, 1.4, '#fff'); return; }
-    const ring = (y, R, h, k) => { c.beginPath(); c.ellipse(0, y, R, R * 0.92, 0, 0, TAU); c.ellipse(0, y - 1, h, h * 0.88, 0, 0, TAU, true); c.fillStyle = k; c.fill(); };
+    // a crooked cut shows: the hole sits to one side, and the edge is missing where the cutter hung over the dough
+    const [ox, oy] = [0, 1].map(i => clamp(Number(p.hole?.[i]) || 0, -38, 38)), hx = ox * 0.5, hy = oy * 0.5; c.save(); if (ox || oy) { c.beginPath(); c.ellipse(-ox * 0.9, 2 - oy * 0.9, 49, 47, 0, 0, TAU); c.clip(); }
+    const ring = (y, R, h, k) => { c.beginPath(); c.ellipse(0, y, R, R * 0.92, 0, 0, TAU); c.ellipse(hx, y - 1 + hy, h, h * 0.88, 0, 0, TAU, true); c.fillStyle = k; c.fill(); };
     ring(4, 43, 12, dark(d, 0.28)); ring(0, 43, 13, d);
     if (p.frost > 0) {
       const g = col(r.b); c.save(); c.globalAlpha = clamp(p.frost * 1.4);
-      const wave = (R, dy, k) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, q = R + Math.sin(a * 6) * 2.4 + Math.sin(a * 4 + 2) * 1.5; c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.92 + dy); } c.ellipse(0, dy - 1, 14.5, 12.6, 0, 0, TAU, true); c.fillStyle = k; c.fill(); };
+      const wave = (R, dy, k) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, q = R + Math.sin(a * 6) * 2.4 + Math.sin(a * 4 + 2) * 1.5; c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.92 + dy); } c.ellipse(hx, dy - 1 + hy, 14.5, 12.6, 0, 0, TAU, true); c.fillStyle = k; c.fill(); };
       wave(37, 1.6, dark(g, 0.2)); wave(37, -1, g); curve(c, -28, -10, -22, -28, -2, -30, light(g, 0.6), 4); ell(c, 9, -29, 2.6, 1.8, light(g, 0.6)); c.restore();
     }
-    tops(c, r, p, 'donut', 0.85);
+    c.restore(); tops(c, r, p, 'donut', 0.85);
   },
   pie(c, r, p) {
     const ck = r.crust && FLAVORS[r.crust] ? r.crust : '', cr = ck ? toast(light(col(ck), 0.08), 0.75) : toast('#f3cf92', p.baked), k = p.baked > 1 ? toast(col(r.a), p.baked) : col(r.a);

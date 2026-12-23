@@ -169,3 +169,4 @@ body:has(.veil) #toast { bottom: auto; top: calc(var(--st) + 14px); z-index: 60;
 .tile canvas.wide { width: 86px; height: 60px; } .two .tile canvas.wide { width: 130px; height: 92px; } .secrets .tile.off canvas { filter: none; opacity: 1; }
 .card .goal .btn { width: auto; margin: 0; flex: none; }
 .card .two .tile:has(canvas.wide) { flex-direction: column; text-align: center; } .card .two .tile canvas.wide { width: 100%; max-width: 120px; height: auto; }
+.rare { margin-bottom: 4px; } .tile.shade { background: #f3e6e9; color: var(--soft); } .tile.shade small .coins, .tile.shade small { opacity: .75; } .songs .row b { white-space: nowrap; }
