@@ -90,7 +90,7 @@ function human(c, g) {
 function ear(c, s, a, tip, b, k) { const X = x => 50 + s * x; c.beginPath(); c.moveTo(X(a[0]), a[1]); c.quadraticCurveTo(X((a[0] + tip[0]) / 2 - 1), (a[1] + tip[1]) / 2 - 3, X(tip[0]), tip[1]); c.quadraticCurveTo(X((b[0] + tip[0]) / 2 + 3), (b[1] + tip[1]) / 2 - 3, X(b[0]), b[1]); c.closePath(); c.fillStyle = k; c.fill(); }
 function animal(c, g) {
   const k = g.fur, d = dark(k, 0.18), pale = light(k, 0.6), a = g.animal, pink = '#f6a3ac';
-  body(c, g.cloth);
+  if (!g.bust) body(c, g.cloth);
   if (a === 'bunny') for (const [x, r] of [[34, -0.16], [66, 0.16]]) { ell(c, x, 8, 10, 28, k, r); ell(c, x, 10, 5, 20, pink, r); }
   if (a === 'cat' || a === 'fox' || a === 'raccoon') for (const s of [-1, 1]) { ear(c, s, [5, 34], [31, 1], [34, 54], a === 'raccoon' ? d : k); ear(c, s, [14, 32], [29, 12], [31, 40], a === 'fox' ? '#3a1822' : pink); }
   if (a === 'panda') for (const x of [24, 76]) ell(c, x, 26, 13, 13, '#3a3038');
@@ -116,7 +116,7 @@ function animal(c, g) {
   if (a === 'duck') { ell(c, 50, 68, 19, 9, '#f39a2b'); line(c, [[34, 69], [66, 69]], '#c06f14', 2); curve(c, 50, 26, 46, 14, 56, 12, k, 6); }
   if (a === 'frog') { for (const x of [32, 68]) { ell(c, x, 27, 9.5, 9.5, '#fff'); } ell(c, 50, 74, 26, 13, light(k, 0.35)); }
   ell(c, 24, 66, 6, 4, 'rgba(240,80,100,.3)'); ell(c, 76, 66, 6, 4, 'rgba(240,80,100,.3)');
-  poly(c, [[37, 92], [63, 92], [50, 110]], light(g.cloth, 0.55)); ell(c, 50, 93, 15, 4.6, light(g.cloth, 0.35));
+  if (!g.bust) { poly(c, [[37, 92], [63, 92], [50, 110]], light(g.cloth, 0.55)); ell(c, 50, 93, 15, 4.6, light(g.cloth, 0.35)); }
   extras(c, g, 18);
 }
 // the locals in space. look: how many eyes, then a antennae, b round ears, c crown, d freckles, f fins, h horns, r robot, s spots, t tentacles
@@ -141,6 +141,12 @@ function alienFace(c, g, mood, blink) {
   mouth(c, mood, g.look?.[0] === '1' ? 5 : 3);
 }
 const FACE_Y = { frog: [-27, 5], hamster: [0, 2] };
+
+// just the head of an animal, for the shop pet
+export const critterHead = (c, g) => animal(c, { ...g, bust: true });
+export function faceOf(c, g, mood, blink) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; face(c, mood, blink, dy, w); }
+export function eyesShut(c, g) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; for (const x of [37 - w, 63 + w]) curve(c, x - 6, 53 + dy, x, 60 + dy, x + 6, 53 + dy, '#3a1822', 3); }
+export function mouthOf(c, g, mood) { if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal === 'pig' || g.animal === 'koala' ? 8 : 3); }
 
 const cache = new Map();
 export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1, air = false) {

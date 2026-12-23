@@ -10,8 +10,12 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - 170 regulars to befriend, plus your own family and pets
 - Five shops, opened in order: Cherry Cakes, Seaside, Chinatown, the Arctic and Space. The next one opens when every day and every story of the one before it is done. Each has its own look, music, 12 recipes, 12 locals, at least three stories, and trouble: seagulls, a dragon parade, frozen ovens, a tiny thief in a saucer and asteroids
 - 18 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
-- A sticker book with 95 achievements, some of them secret
+- A sticker book with 105 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
+- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in
+- A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
+- 24 secret recipes to work out from riddles in the test kitchen
+- Photos of her best bakes, kept in an album and sent through the phone's own share menu
 - 9 kitchen upgrades, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
@@ -37,7 +41,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`).
 
 ## Where things are
 
@@ -51,6 +55,11 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/coach.js` | Pip, who explains each new thing once |
 | `js/towns.js`, `js/stories.js`, `js/stickers.js` | Towns, customer stories and achievements. Add an entry to add one |
 | `js/pages.js` | Their screens |
+| `js/pet.js` | The shop pet: how it looks, its outfits, its naps |
+| `js/week.js` | The weekly challenges. To add one, add a rule, its prize name in `store.js` and its drawing in `scene.js` |
+| `js/secrets.js` | The secret recipes and their riddles |
+| `js/album.js` | Paints the photos |
+| `js/extras.js` | Screens for the pet, the week, photos and secrets |
 | `js/shift.js` | Rules of a working day: arrivals, patience, ovens, pay, fires, events, goals |
 | `js/play.js`, `js/scene.js`, `js/art-*.js` | Drawing |
 | `js/ui.js`, `css/style.css` | Menus |

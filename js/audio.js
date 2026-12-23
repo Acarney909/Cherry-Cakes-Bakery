@@ -125,6 +125,7 @@ export function sfx(name, v = 0) {
     case 'smash': noise(t, 0.16, 0.3, 900, 0.7); T(57, 0, 0.12, 0.2, 'triangle', { slide: hz(43) }); for (let i = 0; i < 4; i++) noise(t + 0.05 + i * 0.035, 0.03, 0.12, 2600 + i * 500, 1.6); break;
     case 'boom': T(41, 0, 0.4, 0.5, 'sine', { slide: hz(28) }); noise(t, 0.3, 0.32, 320, 0.7); break;
     case 'peel': noise(t, 0.16, 0.2, 2400, 0.7); T(79, 0.08, 0.12, 0.2, 'sine', { slide: hz(91) }); break;
+    case 'purr': for (let i = 0; i < 9; i++) noise(t + i * 0.055, 0.05, 0.3, 190 + (i % 3) * 30, 2.4); T(67, 0.05, 0.4, 0.08, 'sine', { slide: hz(74) }); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }
 }

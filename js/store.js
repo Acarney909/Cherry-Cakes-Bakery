@@ -1,7 +1,8 @@
 // Everything that is remembered between visits, kept on the phone only.
 import { RECIPES, LOCALS, CATS, FLAVORS, TOPPINGS } from './recipes.js';
-import { GUESTS, TOWNIES, HAIR, SKIN } from './people.js';
+import { GUESTS, TOWNIES, HAIR, SKIN, ANIMALS } from './people.js';
 import { rnd } from './draw.js';
+import { SECRETS } from './secrets.js';
 
 const KEY = 'cherry-cakes-v1';
 export const fresh = () => ({ was: 0,
@@ -11,6 +12,7 @@ export const fresh = () => ({ was: 0,
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c', sex: 'f', hat: 'chef', beard: '' },
   personal: null, giftHash: '', dates: {},
   town: 'home', trips: {}, tally: {}, stick: {}, pages: {}, tale: {}, taleDay: 0, taleN: 0, famDay: 0, done: 0,
+  pet: { kind: '', name: '', fur: '', wear: '', from: '', own: {} }, week: { no: 0, won: 0, best: 0 }, secret: {}, album: [],
 });
 export let S = load();
 export function load() {
@@ -22,7 +24,12 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+// a picture is kept as what was baked, not as an image, so an album takes hardly any room
+// (these are functions, not constants, because the save is read while this file is still loading)
+function paint(k) { return !k || Object.hasOwn(FLAVORS, k) || /^#[0-9a-f]{6}$/i.test(k); }
+function nums(q, ...K) { return K.every(k => Number.isFinite(q[k])); }
+function okPhoto(a) { const r = a?.r, p = a?.p; return !!(r && p && Object.hasOwn(CATS, r.cat) && typeof a.name === 'string' && paint(r.a) && paint(r.b) && paint(r.crust) && Array.isArray(p.put) && p.put.every(q => q && Object.hasOwn(TOPPINGS, q.k) && nums(q, 'x', 'y')) && (!p.lay || (Array.isArray(p.lay) && p.lay.every(q => q && paint(q.k) && paint(q.f) && nums(q, 'x'))))); }
 function okRecipe(r) {
   const fl = k => !k || k in FLAVORS, o = r?.spec; if (!r || !CATS[r.cat] || !fl(r.a) || !fl(r.b) || (r.t && !TOPPINGS[r.t]) || typeof r.name !== 'string' || !(r.price > 0)) return false;
   return !o || (o.cat === r.cat && fl(o.a) && fl(o.b) && (!o.lay || (Array.isArray(o.lay) && o.lay.every(k => k in FLAVORS))) && Array.isArray(o.ts) && o.ts.every(q => Array.isArray(q) && TOPPINGS[q[0]] && q[1] > 0 && q[1] < 20) && o.n >= 0 && o.n <= 9);
@@ -38,7 +45,9 @@ export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); ret
 export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (me.hat === 'gold') me.hat = 'chef'; if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
 
 // ---- codes: text people can copy, for backups and for the personal touches
-export const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// in small pieces: Safari gives up when a whole album is spread into one call
+const chars = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return s; };
+export const encode = o => btoa(chars(new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const decode = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.trim().replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 export function restore(code) {
   const d = decode(code);
@@ -46,7 +55,7 @@ export function restore(code) {
   const mine = S.personal, hash = S.giftHash; S = migrate(merge(fresh(), d), d);
   S.personal = cleanPersonal(S.personal) || mine; S.giftHash = hash; S.pending = null; save();
 }
-const str = (v, n) => String(v ?? '').slice(0, n).trim();
+function str(v, n) { return String(v ?? '').slice(0, n).trim(); }
 export function cleanPersonal(d) {
   if (!d || typeof d !== 'object') return null;
   const md = v => (/^\d\d-\d\d$/.test(v) ? v : ''), ids = new Set(), uid = (v, i) => { let k = /^f\w{1,12}$/.test(v) ? v : 'f' + i; while (ids.has(k)) k += 'x'; ids.add(k); return k; };
@@ -71,7 +80,8 @@ export const dayNow = () => trip().days + 1;
 export const townRank = (id = S.town) => RANKS.filter(n => (S.trips[id]?.stars || 0) >= n).length;
 export const localsNow = (id = S.town) => LOCALS.filter(r => r.town === id && r.rank <= townRank(id));
 export const recipesNow = () => [...(S.town === 'home' ? [] : localsNow()), ...RECIPES.filter(r => r.lvl <= S.lvl)];
-export const recipeById = id => RECIPES.find(r => r.id === id) || LOCALS.find(r => r.id === id) || S.custom.find(r => r.id === id);
+export const recipeById = id => RECIPES.find(r => r.id === id) || LOCALS.find(r => r.id === id) || SECRETS.find(r => r.id === id) || S.custom.find(r => r.id === id);
+export const secretsNow = () => SECRETS.filter(r => S.secret[r.id] && CATS[r.cat].lvl <= S.lvl);
 export const stars = id => { const p = S.rec[id]?.p || 0; return p >= 25 ? 5 : p >= 14 ? 4 : p >= 7 ? 3 : p >= 3 ? 2 : p >= 1 ? 1 : 0; };
 export const NEXT_STAR = [1, 3, 7, 14, 25];
 export const hearts = id => { const v = S.met[id]?.v || 0; return v >= 20 ? 5 : v >= 12 ? 4 : v >= 7 ? 3 : v >= 3 ? 2 : v >= 1 ? 1 : 0; };
@@ -126,12 +136,14 @@ export const DECO = {
   counter: { name: 'Counter', list: [['Rosewood', 0], ['White marble', 220], ['Teal tile', 320], ['Butter yellow', 420], ['Chocolate bar', 1400], ['Royal gold', 6000]] },
   lights: { name: 'Lights', list: [['Paper lamps', 0], ['Fairy lights', 200], ['Heart lamps', 360], ['Cherry lamps', 540], ['Star garland', 1500], ['Crystal drops', 4000]] },
   plant: { name: 'Shelf corner', list: [['Bread basket', 0], ['Tulips', 140], ['Cookie jars', 260], ['Gumball machine', 440], ['Teapots', 600], ['Sleeping cat', 3500]] },
+  // these cannot be bought: each is won in its own week, in the order of RULES in week.js
+  prize: { name: 'Window sill', won: true, list: [['Nothing', 0], ...['Chocolate fountain', 'Kissing swans', 'Pink flamingo', 'Little brass stove', 'Strawberry pot', 'Goldfish bowl', 'Cuckoo clock', 'Sprinkle globe', 'Lava lamp', 'Crystal heart', 'Tiny giraffe', 'Little cactus'].map(n => [n, null])] },
 };
 export const charm = () => Object.values(S.own).reduce((n, a) => n + Object.keys(a).length, 0);
 export const eq = slot => S.deco[slot] || 0;
 
 // XP arrives as { source: amount } so the level screen can show where it came from.
-export const XP_FROM = { bake: ['Treats baked', '7 for every order you get right'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'], story: ['Customer stories', '30 or more for every chapter'], contest: ['Baking contests', 'A big prize for each contest you win'] };
+export const XP_FROM = { bake: ['Treats baked', '7 for every order you get right'], skill: ['Baking skill', 'Up to 6 more for a perfect treat'], fancy: ['Fancy recipes', 'Pricier treats teach you more'], stars: ['Day stars', '8 for each star at closing time'], goal: ['Daily goals', '15 for each goal you reach'], story: ['Customer stories', '30 or more for every chapter'], contest: ['Baking contests', 'A big prize for each contest you win'], week: ['Weekly challenges', 'A prize for every week you win'] };
 export const xpTotal = () => { let n = S.xp; for (let l = 1; l < S.lvl; l++) n += xpNeed(l); return n; };
 export function addXp(by) {
   let sum = 0; for (const k in by) { const v = Math.round(by[k]) || 0; sum += v; S.xpBy[k] = (S.xpBy[k] || 0) + v; }

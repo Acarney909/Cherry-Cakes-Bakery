@@ -1,7 +1,7 @@
 // The play screen: customers and ovens on top, the workbench below. Draws the shift and turns fingers into actions.
 import { TAU, clamp, lerp, ease, INK, DISPLAY, ell, rr, text, line, poly, light, dark, mix, heart, coin, star, sprite } from './draw.js';
 import { CATS, RECIPES } from './recipes.js';
-import { S, dayNow } from './store.js';
+import { S, dayNow, tally } from './store.js';
 import { Shift } from './shift.js';
 import { Bench } from './bench.js';
 import { describe, isEmpty } from './kitchen.js';
@@ -12,6 +12,7 @@ import { sfx, setTune, grumble } from './audio.js';
 import { gull, frost, dragon, gong, saucer, rock } from './art-towns.js';
 import { check, stickerPic } from './stickers.js';
 import { says } from './synth.js';
+import { Nap } from './pet.js';
 
 const W = 390, SHELF = 98;
 export class Play {
@@ -19,7 +20,7 @@ export class Play {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.says = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false; this.mode = opts.mode;
     this.shift = new Shift({ ...opts, emit: (e, a, b, x) => this.on(e, a, b, x), onOffer: opts.onOffer && ((o, cb) => { this.freeze(); opts.onOffer(o, ok => { this.thaw(); cb(ok); }); }) }); const s = this.shift, cats = [...new Set(s.menu.map(r => r.cat))];
     this.bench = new Bench({ dish: () => s.bench, shelf: c => s.pantry[c] || { a: [], b: [], t: [] }, free: false, tol: () => s.tol, hint: () => s.hint(), bases: cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])), look: (c, sh) => s.menu.find(r => r.cat === c && (!sh || r.shape === sh)) || RECIPES.find(r => r.cat === c && (!sh || r.shape === sh)), start: k => { const [c, sh] = k.split(':'); sfx('pick'); s.start(c, sh || ''); }, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, word: (...q) => this.word(...q), score: q => s.score(q, 'bench') });
-    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); setTune(S.town === 'home' ? 'shift' : S.town); this.won = []; this.gullAt = null;
+    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); setTune(S.town === 'home' ? 'shift' : S.town); this.won = []; this.gullAt = null; this.nap = new Nap(s);
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.5, 332, 440), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.shelf = H - sb - SHELF;
@@ -51,6 +52,11 @@ export class Play {
     if (s.ticket?.o.chips.length && this.tip('chips', 6, L.bench + 5, 378, 50)) return;
   }
 
+  // the pet lies on the counter between the last two places, small enough to look over
+  get petAt() { return [this.slotX(this.shift.slots - 1) - W / this.shift.slots / 2, this.L.counter + 5]; }
+  friend(c, dt) { const N = this.nap, [x, y] = this.petAt; if (N.update(this.shift.over ? 0 : dt) === 'found') { sfx('bell'); this.tip('petcoin', x - 36, y - 74, 72, 80); } N.draw(c, x, y, 0.4); }
+  petted(x, y) { const [a, b] = this.petAt, gold = this.nap.gold > 0; if (Math.hypot(x - a, y - (b - (gold ? 30 : 16))) > (gold ? 36 : 24)) return false; const r = this.nap.tap(); if (!r) return false; if (r.coins) { sfx('coin'); this.shift.stat.coins += r.coins; tally('petcoins', r.coins); tally('petfinds'); this.look4 = true; this.word('+' + r.coins, a, b - 52, '#b06a00', 26); this.burst(a, b - 40, ['#ffd23e', '#fff2b0', '#ff9db0'], 14, 150); } else { sfx('purr'); for (let i = 0; i < 3; i++) this.word('♥', a - 14 + i * 14, b - 34 - i * 6, '#e0405b', 17); } return true; }
+
   // ---- fingers
   down(x, y) {
     const s = this.shift, L = this.L, near = ([a, b], r = this.R + 3) => Math.hypot(x - a, y - b) <= r; if (this.paused || this.frozen || s.over) return;
@@ -66,7 +72,8 @@ export class Play {
     }
     const under = i => Math.abs(this.ovenX(i).x - x) <= this.ovenX(i).w / 2 + 3;
     if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (this.chipped?.i === i && this.t < this.chipped.until) return; if (s.ovens[i]) { if (!s.take(i, this.busy) && this.busy) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
-    let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
+    if (this.nap.gold > 0 && this.petted(x, y)) return; let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
+    if (!best && this.petted(x, y)) return;
     if (!best) { const g = s.guests.find(q => q.state !== 'leave' && Math.abs(this.slotX(q.slot) - x) < W / s.slots / 2); if (g) best = g.items.find(i => !i.done); }
     if (best) { sfx('tap'); s.pin(best); }
   }
@@ -104,7 +111,7 @@ export class Play {
     if (e === 'bin') { sfx('splat'); this.burst(...this.btn.bin, '#b9a0a7', 12); if (b) this.word('−' + b, this.btn.bin[0], this.btn.bin[1] - 26, '#a32442', 20); }
     if (e === 'plate') { const g = a.guest, q = this.bubbles(g).list.find(v => v.it === a); this.fly.push({ r: { ...b.r }, p: b.p, x: G.cx, y: G.cy, tx: q.x, ty: q.y, t: 0 }); sfx(z.q >= 0.8 ? 'serve' : 'oops'); if (z.q < 0.8) this.speak(g, z.notes[0] || 'Hmm...', z.q < 0.55 ? '#a32442' : '#8a5a16'); }
     if (e === 'refuse') { sfx('refuse'); this.shakeT = 0.3; this.speak(a, z || 'No thank you!', '#a32442'); const x = this.slotX(a.slot); this.fly.push({ r: { ...b.r }, p: b.p, x: G.cx, y: G.cy, tx: x, ty: L.counter - 30, t: 0, back: 1 }); this.word('Sent back!', x, top(a) - 14, '#a32442', 20); }
-    if (e === 'heart') { this.lostHeart = 0.8; if (s.lives === 1 && s.maxLives > 1) this.banner = { s: 'Last heart!', t: 0 }; } if (e === 'goal') { this.word('Goal! +' + a.pay, 195, L.top + 44, '#4faa48', 24); sfx('star', 1); }
+    if (e === 'heart') { this.lostHeart = 0.8; if (s.lives === 1 && s.maxLives > 1) this.banner = { s: 'Last heart!', t: 0 }; } if (e === 'goal') { if (s.week) { this.banner = { s: 'You did it!', t: 0 }; sfx('level'); } else { this.word('Goal! +' + a.pay, 195, L.top + 44, '#4faa48', 24); sfx('star', 1); } }
     if (e === 'review') this.banner = { s: b ? 'Rave review!' : 'Bad review', t: 0 };
     if (e === 'pay') { const x = this.slotX(a.slot), y = L.counter - this.ph; setTimeout(() => { sfx('coin'); this.word('+' + (a.pay + a.tip), x, y - 6, '#c07d12', 27); for (let i = 0; i < 7; i++) this.fly.push({ coin: 1, x: x + Math.random() * 30 - 15, y: y + 20 + Math.random() * 20, tx: 34, ty: L.top - 26, t: -i * 0.05 }); if (a.mood === 2) this.burst(x, y + 20, ['#ff6f91', '#ffb3c8'], 10); if (a.heartUp) this.word('Friendship up!', x, y - 34, '#e0405b', 17); }, 260); }
     if (e === 'grumble') { const v = grumble(a.g, b); a.huff = 0.5; this.word(says(a.g, v), this.slotX(a.slot) + (a.slot < s.slots / 2 ? 26 : -26), L.counter - this.ph * 0.98, b ? '#c22240' : '#a0561c', 19); }
@@ -122,7 +129,7 @@ export class Play {
     c.drawImage(this.back, 0, 0, this.back.w, this.back.h); if (this.opts.look) { c.save(); c.beginPath(); c.rect(0, L.top, W, L.counter - L.top); c.clip(); this.drift.draw(c, dt, L.counter, t); c.restore(); } lights(c, L.top + 14, W, t);
     if (s.parade) this.passing(c, t);
     for (const g of s.guests) { const m = g.state === 'leave' ? g.mood : g.pat > 0.55 ? 1 : g.pat > 0.25 ? 0 : -1, jit = m < 0 && g.state === 'wait' ? Math.sin(t * 30) * 1.2 : 0, hf = (g.huff = Math.max(0, (g.huff || 0) - dt)), puff = hf ? Math.sin((0.5 - hf) * 6.28) : 0; person(c, g.g, this.gx(g) + jit + puff * Math.sin(t * 42) * 2, L.counter + 8 - Math.max(0, puff) * 6, this.ph * (g.g.kid ? 0.88 : 1), m, t, 1, S.town === 'space' && g.g.animal !== 'alien'); }
-    counterFront(c, L.counter, W, 90); valance(c, L.top, W);
+    counterFront(c, L.counter, W, 90); this.friend(c, dt); valance(c, L.top, W);
     for (const g of s.guests) if (g.state === 'wait' || (g.state === 'come' && g.t > 0.4) || (g.state === 'leave' && g.t < 0.35 && !g.left)) this.bubble(c, g, t);
     this.speech(c, dt); this.rail(c, t); if (s.dark) this.gloom(c, t); if (s.parade) this.call(c, dt); if (s.rocks) this.shower(c, t); if (this.wet > 0) { this.wet -= dt; for (let i = 0; i < 40; i++) { const x = (i * 53 + t * 90) % W, y = L.top + ((i * 97 + t * 620) % (L.bench - L.top)); line(c, [[x, y], [x - 2, y + 12]], 'rgba(150,210,240,.75)', 2.4); } } this.hud(c, t);
     this.workbench(c, t, H, sb); this.bird(c, dt, t); this.effects(c, dt); this.prize(c, dt); c.restore();
@@ -131,11 +138,11 @@ export class Play {
     const s = this.shift, y = this.L.top - 26; this.coinShown = lerp(this.coinShown, s.stat.coins, 0.14); this.bump = Math.max(0, this.bump - 0.06); const n = Math.round(this.coinShown);
     rr(c, 10, y - 17, 92, 34, 17, '#fff'); coin(c, 28, y, 12 * (1 + this.bump * 0.3)); text(c, n < 0 ? '−' + -n : String(n), 46, y + 1, 19, n < 0 ? '#a32442' : INK, { font: DISPLAY, align: 'left' });
     rr(c, 112, y - 17, 162, 34, 17, '#fff'); if (s.mode === 'rush') text(c, s.stat.served + ' served', 193, y + 1, 18, INK, { font: DISPLAY });
-    else { const f = clamp(s.t / s.dur); rr(c, 122, y + 2, 142, 9, 4.5, '#f6dfe4'); if (!s.calm) rr(c, 122 + 142 * 0.42, y + 2, 142 * 0.24, 9, 0, '#ffd98a'); rr(c, 122, y + 2, Math.max(9, 142 * f), 9, 4.5, s.rushing ? '#f39a2b' : '#ff6f91'); text(c, f >= 1 ? 'Last orders' : s.rushing ? 'Rush hour!' : 'Day ' + dayNow(), 193, y - 7, 14, INK, { weight: 900 }); }
+    else { const f = clamp(s.t / s.dur); rr(c, 122, y + 2, 142, 9, 4.5, '#f6dfe4'); if (!s.calm) rr(c, 122 + 142 * 0.42, y + 2, 142 * 0.24, 9, 0, '#ffd98a'); rr(c, 122, y + 2, Math.max(9, 142 * f), 9, 4.5, s.rushing ? '#f39a2b' : '#ff6f91'); text(c, f >= 1 ? 'Last orders' : s.rushing ? 'Rush hour!' : s.week ? s.week.name : 'Day ' + dayNow(), 193, y - 7, 14, INK, { weight: 900 }); }
     if (s.combo > 1) { const q = 1 + this.comboPop * 0.25; c.save(); c.translate(306, y); c.scale(q, q); rr(c, -23, -16, 46, 32, 16, s.combo > 9 ? '#f39a2b' : '#e0405b'); text(c, '×' + s.combo, 0, 1, 18, '#fff', { font: DISPLAY, max: 40 }); c.restore(); }
     rr(c, W - 48, y - 18, 38, 36, 14, '#fff'); rr(c, W - 36, y - 8, 5, 16, 2, INK); rr(c, W - 27, y - 8, 5, 16, 2, INK);
     if (!s.cozy && !s.teach) { const w = s.maxLives * 17 + 12, y2 = this.L.top + 12; rr(c, 10, y2 - 11, w, 22, 11, '#fff'); for (let i = 0; i < s.maxLives; i++) { const gone = i >= s.lives, q = gone && i === s.lives && this.lostHeart ? 1 + this.lostHeart : 1; heart(c, 24 + i * 17, y2, 6.8 * q, gone ? (q > 1.05 ? '#e0405b' : '#ecd5da') : '#e0405b'); } }
-    const G = s.plan.goals; if (G.length && !s.teach) { const y2 = this.L.top + 12; rr(c, W - 78, y2 - 11, 68, 22, 11, '#fff'); G.forEach((_, i) => { const x = W - 64 + i * 20; s.met[i] ? (ell(c, x, y2, 7.5, 7.5, '#5fb45a'), line(c, [[x - 3.4, y2], [x - 1, y2 + 2.8], [x + 3.6, y2 - 3]], '#fff', 2.2)) : (ell(c, x, y2, 7, 7), (c.strokeStyle = '#e7bfc8'), (c.lineWidth = 2.2), c.stroke()); }); }
+    const G = s.plan.goals; if (s.week) { const y2 = this.L.top + 12, n = s.stat.week, m = G[0].n, ok = n >= m; rr(c, W - 78, y2 - 11, 68, 22, 11, ok ? '#5fb45a' : '#fff'); star(c, W - 64, y2, 8, ok ? '#fff' : '#ffb02e'); text(c, `${n}/${m}`, W - 35, y2 + 1, 15, ok ? '#fff' : INK, { font: DISPLAY, max: 42 }); } else if (G.length && !s.teach) { const y2 = this.L.top + 12; rr(c, W - 78, y2 - 11, 68, 22, 11, '#fff'); G.forEach((_, i) => { const x = W - 64 + i * 20; s.met[i] ? (ell(c, x, y2, 7.5, 7.5, '#5fb45a'), line(c, [[x - 3.4, y2], [x - 1, y2 + 2.8], [x + 3.6, y2 - 3]], '#fff', 2.2)) : (ell(c, x, y2, 7, 7), (c.strokeStyle = '#e7bfc8'), (c.lineWidth = 2.2), c.stroke()); }); }
   }
   pic(it, z = 52) { return (it.pic ||= icon({ id: it.o.id, name: '', cat: it.o.cat, spec: it.o }, z)); }
   bubble(c, g, t) {

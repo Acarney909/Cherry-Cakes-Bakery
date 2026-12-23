@@ -127,6 +127,11 @@ export function toSpec(d) {
   const ts = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => [k, Math.min(8, n)]), lay = p.lay ? p.lay.slice(0, 6).map(q => (FLAVORS[q.k] ? q.k : d.main)) : null, mixed = lay && lay.some(k => k !== lay[0]);
   return { cat: d.cat, a: lay ? lay[0] || '' : FLAVORS[d.main] ? d.main : '', b: d.cat === 'macaron' ? d.bs[0] || '' : p.frost > 0.15 ? d.top : '', shape: d.r.shape || '', n: lay ? lay.length : d.cat === 'cookie' ? p.scoops : 0, lay: mixed ? lay : null, ts, lat: d.cat === 'pie' ? p.cuts || 0 : 0 };
 }
+// a dish as it stands, small enough to keep: what a photo is made of
+export function snap(d) {
+  const p = structuredClone({ ...d.p, under: undefined }), r2 = v => Math.round(v * 100) / 100; for (const k of ['under', 'cam', 'spin', 'pour']) delete p[k];
+  p.put = (p.put || []).slice(-140).map(q => ({ ...q, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 })); if (p.lay) p.lay = p.lay.slice(0, 80).map(q => ({ ...q, x: Math.round((q.x || 0) * 10) / 10 })); for (const k in p) if (typeof p[k] === 'number') p[k] = r2(p[k]); return { r: { cat: d.cat, a: d.r.a || '', b: d.r.b || '', shape: d.r.shape || '', ...(d.r.crust ? { crust: d.r.crust } : {}) }, p };
+}
 export const priceOf = o => Math.round(CATS[o.cat].price * 1.5 + o.ts.reduce((s, t) => s + t[1] * 0.4, 0) + (o.cat === 'layer' ? Math.max(0, o.n - 3) * 4 : 0));
 
 // Today's jars. Every recipe on today's menu can be made from them.

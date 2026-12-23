@@ -24,7 +24,7 @@ export function stickers(go, tab = null) {
   if (tab == null) tab = Math.max(0, PAGES.findIndex(p => p.list.some(s => S.stick[s.id] === 1))); const P = PAGES[tab], news = fresh(), got = STICKERS.filter(s => S.stick[s.id]).length, mine = P.list.filter(s => S.stick[s.id] === 2).length;
   const p = page('Sticker book', { onBack: () => go('home'), tabs: `<div class="tabs" role="tablist">${PAGES.map((q, i) => `<button role="tab" data-t="${i}" aria-selected="${i === tab}">${q.name}${q.list.some(s => S.stick[s.id] === 1) ? '<span class="new"></span>' : ''}</button>`).join('')}</div>` });
   const turn = i => { const x = p.querySelector('.tabs').scrollLeft, y = i === tab ? p.b.scrollTop : 0; stickers(go, i); document.querySelector('.tabs').scrollLeft = x; document.querySelector('.page .body').scrollTop = y; }; on(p, '[data-t]', b => turn(+b.dataset.t)); p.querySelector('[aria-selected=true]').scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
-  p.b.style.background = P.color; p.b.append(el(`<p class="lead">${got} of ${STICKERS.length} stickers. ${S.pages[tab] ? 'This page is complete!' : `${mine} of ${P.list.length} on this page. Fill it for ${coins(PAGE_BONUS)}.`}</p>`));
+  p.b.style.background = P.color; p.b.append(el(`<p class="lead">${got} of ${STICKERS.length} stickers. ${mine === P.list.length ? 'This page is complete!' : `${mine} of ${P.list.length} on this page. Fill it for ${coins(PAGE_BONUS)}.`}</p>`));
   if (news.length > 1) { const b = el(`<button class="btn sun" style="width:100%;margin-bottom:12px" data-all>Peel all ${news.length} new stickers</button>`); p.b.append(b); on(p.b, '[data-all]', () => { let n = 0; for (const s of news) { const r = peel(s); if (r) n += r.coins + r.bonus; } sfx('buy'); turn(tab); toast(`+${n.toLocaleString('en-US')} coins`); }); }
   const g = el('<div class="grid stick"></div>'); p.b.append(g);
   for (const s of P.list) {
@@ -113,6 +113,8 @@ export const road = () => whole().map(([n, a, b]) => `<div class="check ${a >= b
 
 // ---- little pictures for the home screen
 export const sidePics = {
+  album: c => { c.save(); c.translate(20, 20); c.rotate(0.14); rr(c, -14, -15, 28, 32, 3, '#e6c3cc'); c.restore(); c.save(); c.translate(20, 20); c.rotate(-0.1); rr(c, -15, -16, 30, 34, 3, '#fff'); rr(c, -12, -13, 24, 22, 2, '#8fd3f4'); c.beginPath(); c.arc(0, 9, 11, Math.PI, 0); c.closePath(); c.fillStyle = '#ff8fa3'; c.fill(); ell(c, 0, -5, 4, 4, '#e0405b'); rr(c, -9, 12, 18, 2.6, 1, '#e6c3cc'); c.restore(); },
+  week: c => { rr(c, 4, 7, 32, 30, 5, '#fff'); rr(c, 4, 7, 32, 10, 5, '#e0405b'); rr(c, 4, 12, 32, 5, 0, '#e0405b'); for (const x of [12, 28]) rr(c, x - 2, 3, 4, 8, 2, '#8e1c33'); star(c, 20, 27, 9, '#ffb02e'); },
   gift: c => { rr(c, 6, 14, 28, 21, 4, '#d8314f'); rr(c, 4, 10, 32, 9, 3, '#f0536e'); c.fillStyle = '#ffd23e'; c.fillRect(17.5, 10, 5, 25); curve(c, 20, 10, 8, -2, 10, 9, '#ffd23e', 3.4); curve(c, 20, 10, 32, -2, 30, 9, '#ffd23e', 3.4); },
   notes: c => { rr(c, 4, 9, 32, 24, 4, '#fff0f2'); c.lineJoin = 'round'; line(c, [[4, 11], [20, 23], [36, 11]], '#f0a5b2', 2.6); rr(c, 4, 31, 32, 2.5, 1, '#f3c2cc'); heart(c, 20, 22, 7, '#e0405b'); },
   stick: c => { rr(c, 6, 5, 28, 31, 4, '#7a4fb5'); rr(c, 9, 5, 26, 29, 3, '#a987d8'); star(c, 22, 20, 11.5, '#fff'); star(c, 22, 20, 8.5, '#ffd23e'); },

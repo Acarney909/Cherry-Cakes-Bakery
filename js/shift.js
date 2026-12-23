@@ -1,10 +1,12 @@
 // The rules of one working day. No drawing here, so it can be tested on its own.
 import { CATS } from './recipes.js';
-import { S, up, recipesNow, guestsNow, stars, hearts, charm, today, occasion, tally, most } from './store.js';
+import { S, up, recipesNow, secretsNow, guestsNow, stars, hearts, charm, today, occasion, tally, most } from './store.js';
+import { thisWeek, weekNo, weekMenu } from './week.js';
 import { HAZARDS } from './towns.js';
+import { GUESTS } from './people.js';
 import { orderNow, castNow, delivered } from './stories.js';
 import { clamp, lerp, rnd } from './draw.js';
-import { specOf, fussy, stock, newDish, isEmpty, bakeDone, judge, verdict, plan } from './kitchen.js';
+import { specOf, fussy, stock, newDish, isEmpty, bakeDone, judge, verdict, plan, snap } from './kitchen.js';
 
 export const PACE = { cozy: { name: 'Cozy', text: 'Nobody walks out, the shop never closes early, and fires start slowly', speed: 0.75, wait: 1.5, pay: 0.8 }, lively: { name: 'Lively', text: 'Five hearts. Lose them all and the day is lost', speed: 1, wait: 1, pay: 1 }, frenzy: { name: 'Frenzy', text: 'Three hearts, fussier orders, 40% more coins', speed: 1.35, wait: 0.78, pay: 1.4 } };
 export const EVENTS = [
@@ -30,12 +32,19 @@ export function dayPlan(day = S.day) {
   const seed = day * 7.3 + S.lvl * 0.31, ev = { ...EVENTS[calm(day) || day % 2 ? 0 : 1 + Math.floor(rnd(day * 7.3) * (EVENTS.length - 1))] }, open = Object.keys(CATS).filter(c => CATS[c].lvl <= S.lvl);
   if (ev.id === 'craze') { ev.cat = open[Math.floor(rnd(seed + 2) * open.length)]; ev.name = CATS[ev.cat].one + ' craze'; }
   const list = recipesNow(), special = calm(day) ? null : list[Math.floor(rnd(seed + 5) * list.length)], menu = dayMenu(seed, special), pace = PACE[S.set.pace] || PACE.lively, dur = Math.min(150, 88 + S.lvl * 2.2);
-  const guests = Math.max(4, Math.round(dur / (lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - up('sign') * 0.05) * (day < 3 ? 1 : 0.9) / pace.speed) * (S.learn ? lerp(0.9, 0.72, clamp(S.lvl / 28)) : 0.7)));
+  const guests = crowd(dur, pace, day);
   return { ev, special, menu, dur, guests, goals: goalsFor(day, seed, menu, guests, ev), lives: S.set.pace === 'cozy' ? 0 : S.set.pace === 'frenzy' ? 3 : 5 };
 }
+// about how many people come in
+const crowd = (dur, pace, day) => Math.max(4, Math.round(dur / (lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - up('sign') * 0.05) * (day < 3 ? 1 : 0.9) / pace.speed) * (S.learn ? lerp(0.9, 0.72, clamp(S.lvl / 28)) : 0.7)));
+// The weekly challenge: one shift under one special rule, with one goal. It does not use up a day.
+export function weekPlan(rule = thisWeek()) {
+  const pace = PACE[S.set.pace] || PACE.lively, dur = 105, guests = crowd(dur, pace, 9), n = Math.max(3, Math.round(guests * rule.share)), menu = dayMenu(weekNo() * 3.7 + S.lvl, null, weekMenu(rule, recipesNow()));
+  return { ev: { id: rule.animals ? 'critters' : 'week', name: rule.name, text: rule.text }, special: null, menu, dur, guests, goals: [{ id: 'week', n, text: `Hand over ${n} great orders`, pay: 0 }], lives: rule.lives || (S.set.pace === 'cozy' ? 0 : S.set.pace === 'frenzy' ? 3 : 5) };
+}
 // A day serves up to eight recipes of each kind, so the shelves stay readable. Tomorrow has different ones.
-function dayMenu(seed, special) {
-  const cats = {}, out = []; for (const r of [...recipesNow(), ...S.custom]) (cats[r.cat] ||= []).push(r); let i = 0;
+function dayMenu(seed, special, from = [...recipesNow(), ...secretsNow(), ...S.custom]) {
+  const cats = {}, out = []; for (const r of from) (cats[r.cat] ||= []).push(r); let i = 0;
   for (const L of Object.values(cats)) { const w = r => (r.id === special?.id ? 99 : 0) + (r.town ? 50 : 0) + (r.lvl === S.lvl ? 3 : 0) + (S.rec[r.id] ? 0 : 1.2) + (r.mine ? 1 : 0) + rnd(seed + ++i * 1.7) * 2; out.push(...L.map(r => [w(r), r]).sort((a, b) => b[0] - a[0]).map(q => q[1]).slice(0, S.town === 'home' ? Math.min(8, 3 + Math.floor(S.lvl / 3)) : Math.min(8, 4 + L.filter(r => r.town).length))); }
   return out;
 }
@@ -52,21 +61,21 @@ export function goalMet(g, stat, closed) { if (g.id === 'great') return (stat.gr
 
 export class Shift {
   constructor({ mode = 'day', emit = () => {}, tips = 1, onOffer = null } = {}) {
-    this.mode = mode; this.emit = emit; this.onOffer = onOffer; this.plan = mode === 'day' ? dayPlan() : { ev: EVENTS[0], special: null, goals: [], menu: dayMenu(Math.random() * 99, null) }; const day = mode === 'day', L = S.lvl, ev = this.plan.ev.id;
-    this.pace = PACE[day ? S.set.pace : 'lively'] || PACE.lively; this.cozy = day && S.set.pace === 'cozy'; this.tipBonus = tips; this.teach = day && !S.learn; this.calm = day && calm();
-    this.t = 0; this.dur = day ? this.plan.dur : Infinity; this.menu = this.plan.menu; this.tale = day && !this.teach ? orderNow() : null; this.pantry = stock(this.tale ? [...this.menu, this.tale.r] : this.menu); this.met = this.plan.goals.map(() => false);
-    this.slots = 3 + up('counter'); this.ovens = Array(2 + up('oven')).fill(null); this.fires = this.ovens.map(() => null); this.park = [null, null, null]; this.guests = []; this.bench = null; this.ticket = null; this.nextIn = 0.4;
-    this.combo = 0; this.row = 0; this.maxLives = day ? (S.set.pace === 'frenzy' ? 3 : 5) : 3; this.lives = this.maxLives; this.recent = []; this.recentR = []; this.over = false; this.failed = false; this.rushing = false; this.dark = 0; this.castDue = day && !this.teach ? castNow().filter(g => g.id !== this.tale?.who.id).sort(() => Math.random() - 0.5).slice(0, 3) : []; this.gull = null; this.ice = null; this.parade = null; this.rocks = null; this.outs = 0; this.slips = 0; this.familyDue = guestsNow().filter(g => g.family).sort(() => Math.random() - 0.5);
-    this.stat = { served: 0, lost: 0, sentBack: 0, coins: 0, tips: 0, waste: 0, by: { bake: 0, skill: 0, fancy: 0 }, perfect: 0, bestCombo: 0, bestRow: 0, happy: 0, items: 0, newGuests: [], starUps: [], quality: 0, great: {}, burnt: 0, fires: 0, cater: 0, rep0: S.rep };
+    this.week = mode === 'week' ? thisWeek() : null; this.weekNo = weekNo(); const W = this.week; this.mode = mode; this.emit = emit; this.onOffer = onOffer; this.plan = W ? weekPlan(W) : mode === 'day' ? dayPlan() : { ev: EVENTS[0], special: null, goals: [], menu: dayMenu(Math.random() * 99, null) }; const day = mode === 'day', timed = mode !== 'rush', L = S.lvl, ev = this.plan.ev.id;
+    this.pace = PACE[timed ? S.set.pace : 'lively'] || PACE.lively; this.cozy = timed && S.set.pace === 'cozy'; this.tipBonus = tips; this.teach = day && !S.learn; this.calm = day && calm();
+    this.t = 0; this.dur = timed ? this.plan.dur : Infinity; this.menu = this.plan.menu; this.tale = day && !this.teach ? orderNow() : null; this.pantry = stock(this.tale ? [...this.menu, this.tale.r] : this.menu); this.met = this.plan.goals.map(() => false);
+    this.slots = 3 + up('counter'); this.ovens = Array(W?.ovens || 2 + up('oven')).fill(null); this.fires = this.ovens.map(() => null); this.park = [null, null, null]; this.guests = []; this.bench = null; this.ticket = null; this.nextIn = 0.4;
+    this.combo = 0; this.row = 0; this.maxLives = W?.lives || (timed ? (S.set.pace === 'frenzy' ? 3 : 5) : 3); if (W?.lives) this.cozy = false; this.lives = this.maxLives; this.recent = []; this.recentR = []; this.over = false; this.failed = false; this.rushing = false; this.dark = 0; this.castDue = day && !this.teach ? castNow().filter(g => g.id !== this.tale?.who.id).sort(() => Math.random() - 0.5).slice(0, 3) : []; this.gull = null; this.ice = null; this.parade = null; this.rocks = null; this.outs = 0; this.slips = 0; { const beast = g => g.animal && g.animal !== 'alien'; this.zoo = W?.animals ? [...new Set([...guestsNow().filter(beast), ...GUESTS.filter(g => beast(g)).sort((a, b) => a.lvl - b.lvl).filter((g, i) => i < 10 || g.lvl <= L)])] : null; } this.familyDue = (this.zoo || guestsNow()).filter(g => g.family).sort(() => Math.random() - 0.5);
+    this.stat = { served: 0, lost: 0, sentBack: 0, coins: 0, tips: 0, waste: 0, by: { bake: 0, skill: 0, fancy: 0 }, perfect: 0, bestCombo: 0, bestRow: 0, happy: 0, items: 0, newGuests: [], starUps: [], quality: 0, great: {}, week: 0, burnt: 0, fires: 0, cater: 0, rep0: S.rep };
     this.tol = (1 + up('hands') * 0.09) * (this.teach ? 1.35 : L < 3 ? 1.15 : 1) * (this.cozy ? 1.2 : 1);
-    this.hot = ev === 'hot' ? 0.8 : 1;
+    this.hot = W?.hot || (ev === 'hot' ? 0.8 : 1);
     // what goes wrong today, and when
     this.todo = []; if (day && !this.calm) {
       // more can go wrong as the days go by, but only things she has already been shown, plus at most one new one
       const haz = HAZARDS[S.town] || [], all = [...haz, ...SURPRISES], known = all.filter(k => S.seen['t_' + k]), fresh = all.find(k => !S.seen['t_' + k]), heat = clamp((S.day - 4) / 40), list = fresh ? [fresh] : []; if (ev === 'cater' && !list.includes('cater')) list.push('cater'); for (const k of haz) if (fresh !== k && S.seen['t_' + k] && Math.random() < (haz.length > 1 ? 0.6 : 0.75)) list.push(k);
       const n = (Math.random() < 0.45 + heat * 0.5 ? 1 : 0) + (Math.random() < heat * 0.8 ? 1 : 0) + (Math.random() < heat - 0.45 ? 1 : 0); for (let i = 0; i < n && known.length; i++) list.push(known[Math.floor(Math.random() * known.length)]);
       list.sort(() => Math.random() - 0.5).forEach((id, i) => this.todo.push([id, this.dur * (0.14 + (i + Math.random() * 0.6) * 0.66 / list.length)]));
-    } else if (!day) this.todo.push(['cater', 55], ['dark', 95], ['critic', 130], ['cater', 170], ['dark', 220]); { const H = (HAZARDS[S.town] || []).filter(k => S.seen['t_' + k]); if (!day && H.length) this.todo.push(...[75, 150, 200].map((n, i) => [H[i % H.length], n])); }
+    } else if (!timed) this.todo.push(['cater', 55], ['dark', 95], ['critic', 130], ['cater', 170], ['dark', 220]); { const H = (HAZARDS[S.town] || []).filter(k => S.seen['t_' + k]); if (!timed && H.length) this.todo.push(...[75, 150, 200].map((n, i) => [H[i % H.length], n])); }
     if (this.tale) this.todo.push(['tale', this.dur * 0.24]);
   }
   get left() { return Math.max(0, this.dur - this.t); }
@@ -145,14 +154,14 @@ export class Shift {
     if (!pick && this.familyDue.length && this.t > 6 && Math.random() < 0.45) pick = this.familyDue.pop();
     if (!pick && this.castDue.length && this.t > 12 && Math.random() < 0.3) pick = this.castDue.pop();
     if (!pick || here.has(pick.id)) {
-      const list = guestsNow().filter(g => !here.has(g.id) && !this.recent.includes(g.id));
+      const all = (this.zoo || guestsNow()).filter(g => !here.has(g.id)), rested = all.filter(g => !this.recent.includes(g.id)), list = rested.length ? rested : all; if (!list.length) return null;
       pick = weighted(list, g => (S.met[g.id] ? 1 : 3) * (this.plan.ev.id === 'critters' && g.animal && g.animal !== 'alien' ? 7 : 1) * (g.family ? 0.6 : 1) * (S.town !== 'home' && !g.town && !g.family ? 0.3 : 1));
     }
     const day = this.mode === 'day', L = S.lvl, ev = this.plan.ev.id, party = ev === 'party', critic = pick === CRITIC; let n = 1;
     if (!who) { this.recent.push(pick.id); if (this.recent.length > 9) this.recent.shift(); }
-    if (!critic && !this.teach && L > 2) { if (Math.random() < clamp(0.06 + L * 0.007 + (pick.trait === 'hungry' ? 0.3 : 0) + (party ? 0.35 : 0), 0, 0.8)) n = 2; if (n === 2 && L > 9 && Math.random() < (party ? 0.35 : 0.04 + L * 0.002)) n = 3; }
+    if (!critic && !this.teach && L > 2) { if (Math.random() < clamp(0.06 + L * 0.007 + (pick.trait === 'hungry' ? 0.3 : 0) + (party ? 0.35 : 0), 0, 0.8)) n = 2; if (n === 2 && L > 9 && Math.random() < (party ? 0.35 : 0.04 + L * 0.002)) n = 3; } if (this.week) n = this.week.twins ? 2 : Math.min(n, 2);
     const g = { g: pick, items: [], slot: free.length ? free[Math.floor(Math.random() * free.length)] : 0, state: 'come', t: 0, pat: 1, critic, cater: pick === DRIVER, bonus: 0, isNew: !who && !S.met[pick.id] };
-    for (let i = 0; i < (fixed ? fixed.length : n); i++) g.items.push(this.item(fixed ? fixed[i] : this.recipe(pick), g, !fixed && !this.teach));
+    const twin = this.week?.twins && this.recipe(pick); for (let i = 0; i < (fixed ? fixed.length : n); i++) g.items.push(this.item(fixed ? fixed[i] : twin || this.recipe(pick), g, !fixed && !this.teach && !twin));
     const work = g.items.reduce((s, i) => s + 0.75 + (i.o.cat === 'layer' ? 0.7 : 0) + (CATS[i.o.cat].bake ? 0.25 : 0) + Math.max(0, i.o.n - 3) * 0.12, 0);
     g.max = (lerp(this.calm || !day ? 48 : 42, 26, clamp((L - 1) / 24)) * (this.mode === 'rush' ? Math.max(0.35, 1 - this.t / 520) : 1) + 13 * (work - 1)) * this.pace.wait * (1 + up('chairs') * 0.08) * ({ calm: 1.25, quick: 0.84 }[pick.trait] || 1);
     if (!who) { if (g.isNew) this.stat.newGuests.push(pick); S.met[pick.id] ||= { v: 0 }; }
@@ -168,8 +177,15 @@ export class Shift {
     this.recentR.push(r.id); if (this.recentR.length > 8) this.recentR.shift(); return r;
   }
   item(r, guest, picky = false) {
-    const o = specOf(r); (this.asked ||= {})[o.cat] = (this.asked[o.cat] || 0) + 1; if (picky) { const p = clamp(0.12 + S.lvl * 0.022, 0, 0.55) + (this.plan.ev.id === 'fussy' ? 0.4 : 0) + (S.set.pace === 'frenzy' && this.mode === 'day' ? 0.12 : 0) + (guest.critic ? 1 : 0); if (S.learn > 1 && Math.random() < p) fussy(o, this.pantry[o.cat], S.lvl); }
-    return { r, o, guest, done: false, q: 0 };
+    const o = specOf(r); (this.asked ||= {})[o.cat] = (this.asked[o.cat] || 0) + 1; if (picky) { const p = clamp(0.12 + S.lvl * 0.022, 0, 0.55) + (this.plan.ev.id === 'fussy' ? 0.4 : 0) + (S.set.pace === 'frenzy' && this.mode === 'day' ? 0.12 : 0) + (guest.critic ? 1 : 0); if (S.learn > 1 && !this.week && Math.random() < p) fussy(o, this.pantry[o.cat], S.lvl); }
+    if (this.week) this.bend(o); return { r, o, guest, done: false, q: 0 };
+  }
+
+  // this week's rule, applied to one order
+  bend(o) {
+    const w = this.week, t = o.ts[0]?.[0]; if (w.double && t) { o.ts = o.ts.map(([k, n]) => [k, Math.min(12, n * 2)]); o.chips.push('DOUBLE'); }
+    if (w.plain && t) { o.no = o.ts.map(q => q[0]); o.ts = []; o.chips.push('NO TOPPINGS'); }
+    if (w.tall && o.n) { o.n += w.tall; if (o.lay) o.lay = Array.from({ length: o.n }, (_, i) => o.lay[i % o.lay.length]); o.chips.push(o.n + ({ layer: ' LAYERS', sundae: ' SCOOPS' }[o.cat] || ' SHELLS HIGH')); }
   }
 
   // ---- what the player does. Nothing here asks whether it is a good idea.
@@ -219,7 +235,7 @@ export class Shift {
     const g = it.guest, best = g.items.filter(i => !i.done).map(i => [judge(i.o, d, this.tol), i]).sort((a, b) => b[0].q - a[0].q)[0], [v] = best; it = best[1]; this.bench = null; this.note(d, it, v, g); if (this.teach && !v.refuse) this.taught = true;
     const kind = verdict(v.q); it.q = v.q; S.rep = clamp(S.rep + (1 + 4 * v.q - S.rep) * (g.critic ? 0.16 : 0.03), 1, 5);
     if (v.refuse) { this.row = 0; this.combo = 0; this.stat.sentBack++; most('backs', this.stat.sentBack); this.spend(this.cost(d)); if (!this.teach) g.pat -= g.critic ? 1 : 0.3; if (this.cozy) g.pat = Math.max(0.12, g.pat); this.emit('refuse', g, d, v.notes[0]); if (g.pat <= 0) this.walkout(g); else if (!this.teach) this.loseHeart(); this.emit('bench'); return; }
-    it.done = true; it.mark = kind; if (v.q >= 0.7) S.seen['c_' + it.o.cat] = 1; this.stat.items++; this.stat.quality += v.q; if (v.q >= 0.8) { this.stat.great[it.o.cat] = (this.stat.great[it.o.cat] || 0) + 1; this.row++; this.stat.bestRow = Math.max(this.stat.bestRow, this.row); most('row', this.row); } else { this.row = 0; this.slips++; if (v.q < 0.55) this.combo = 0; }
+    it.done = true; it.mark = kind; if (v.q >= 0.7) S.seen['c_' + it.o.cat] = 1; this.stat.items++; this.stat.quality += v.q; if (v.q >= 0.9 && !this.teach && d.cat === it.o.cat) { const s = it.r.price * v.q + Math.min(20, d.p.put.length); if (s > (this.star?.s || 0)) this.star = { s, name: it.r.name, ...snap(d) }; } if (v.q >= 0.8) { this.stat.week++; this.stat.great[it.o.cat] = (this.stat.great[it.o.cat] || 0) + 1; this.row++; this.stat.bestRow = Math.max(this.stat.bestRow, this.row); most('row', this.row); } else { this.row = 0; this.slips++; if (v.q < 0.55) this.combo = 0; }
     if (v.q >= 0.55) { const id = it.r.id, rec = g.tale ? { n: 0, p: 0 } : (S.rec[id] ||= { n: 0, p: 0 }), before = stars(id); rec.n++; if (v.q >= 0.9) rec.p++; const now = stars(id); if (now > before) this.stat.starUps.push([it.r, now]); this.stat.by.bake += 7; this.stat.by.skill += 6 * v.q; this.stat.by.fancy += it.r.price / 5; }
     g.pat = clamp(g.pat + (v.q >= 0.8 ? 0.18 : v.q >= 0.55 ? 0 : -0.2), 0.05, 1); this.emit('plate', it, d, v); if (kind === 'perfect') this.score(1, 'serve');
     if (g.items.every(i => i.done)) this.pay(g); this.repin(g); this.emit('bench');
@@ -242,7 +258,7 @@ export class Shift {
   walkout(g) {
     g.state = 'leave'; g.t = 0; g.mood = -1; g.left = true; this.stat.lost++; this.combo = 0; this.row = 0; S.rep = clamp(S.rep - 0.12, 1, 5); this.emit('walkout', g); if (this.ticket?.guest === g) this.repin(); this.loseHeart();
   }
-  loseHeart() { if (this.cozy || this.teach || this.over) return; this.lives--; this.emit('heart'); if (this.lives <= 0) { this.failed = this.mode === 'day'; this.finish(); } }
+  loseHeart() { if (this.cozy || this.teach || this.over) return; this.lives--; this.emit('heart'); if (this.lives <= 0) { this.failed = this.mode !== 'rush' && !(this.week && this.stat.week >= this.plan.goals[0].n); this.finish(); } }
   // the guide points the way all through the first shift, and again the first time each kind of treat is made
   guided() { const c = this.ticket?.o.cat; return !!c && this.teaches(c); }
   // what is already in an oven or on a plate counts: nobody is told to make the same thing twice

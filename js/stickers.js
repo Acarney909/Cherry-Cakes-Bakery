@@ -6,13 +6,17 @@ import { GUESTS, TOWNIES } from './people.js';
 import { STORIES, finished } from './stories.js';
 import { CHALLENGES } from './challenges.js';
 import { TAU, ell, rr, poly, line, curve, star, heart, coin, text, dark, light, mix, sprite, rnd, DISPLAY, INK } from './draw.js';
+import { RULES } from './week.js';
+import { SECRETS } from './secrets.js';
+import { petArt } from './pet.js';
+import { sill } from './scene.js';
 import { food, DONE, topping } from './art-food.js';
 import { person } from './art-people.js';
 import { pip } from './coach.js';
 import { gull, cube, gong, saucer, rock } from './art-towns.js';
 import { TOWNS, opened, complete as shopDone } from './towns.js';
 
-const LAST = CHALLENGES.length, ALL = new Map([...RECIPES, ...LOCALS].map(r => [r.id, r]));
+const LAST = CHALLENGES.length, ALL = new Map([...RECIPES, ...LOCALS, ...SECRETS].map(r => [r.id, r]));
 const T = k => () => S.tally[k] || 0, byId = id => ALL.get(id), sum = (o, f) => Object.values(o).reduce((n, v) => n + (f(v) ? 1 : 0), 0);
 const baked = cat => () => Object.keys(S.rec).reduce((n, id) => n + (byId(id)?.cat === cat ? S.rec[id].n : 0), 0);
 const met = () => [...GUESTS, ...TOWNIES].filter(g => S.met[g.id]).length;
@@ -130,7 +134,21 @@ const secret = [
   ['crumb', 'By a Crumb', 'Close a day with one heart left', 1, T('crumb'), c => { heart(c, 0, 4, 37, '#c22240'); heart(c, 0, 1, 34, '#f0536e'); rr(c, -22, -16, 44, 17, 7, '#ffe3c4'); ell(c, 0, -8, 6, 5, '#f6cfa4'); eyes(c, 0, 10, 0.8, 1); }, 1],
   ['holiday', 'Party Baker', 'Keep the shop open on a holiday or special day', 1, T('holiday'), c => { poly(c, [[-22, 42], [22, 42], [0, -30]], '#a987d8'); for (const [x, y] of [[-8, 26], [6, 32], [2, 8], [-2, -8], [10, 22]]) ell(c, x, y, 3.6, 3.6, '#ffd23e'); star(c, 0, -34, 11, '#ff6f91', 8, 0.5); for (let i = 0; i < 10; i++) rr(c, rnd(i + 2) * 84 - 42, rnd(i * 4) * 60 - 44, 6, 4, 1, ['#f0536e', '#ffd64f', '#5fb7e0', '#7fc97b'][i % 4]); }, 1],
 ];
-export const PAGES = [['Oopsies', '#ffe0c9', oops], ['Show-offs', '#ffd3dc', skill], ['Treats', '#dff2e2', treats], ['Recipes', '#fff0c0', book], ['Friends', '#ffdbe8', friends], ['Fame', '#d9e8fb', fame], ['Travel', '#cdeef0', towns], ['Stories', '#eadffa', tales], ['Secrets', '#d8d5ee', secret]].map(([name, color, L]) => ({ name, color, list: L.map(([id, title, how, need, count, art, hidden]) => ({ id, name: title, how, need, count, art, hidden: !!hidden })) }));
+const found = () => SECRETS.filter(r => S.secret[r.id]).length, PET = (o, s = 0.62, mood = 0, y = 34) => c => petArt(c, { animal: 'cat', fur: '#e8a04c', cloth: '#ffb9c8', hatC: '#ffb9c8', wear: '', extra: [], ...o }, -4, y, s, { mood, t: 1 });
+const frame = (c, x, y, a, z, f) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); rr(c, -26, -30, 54, 64, 4, 'rgba(67,18,31,.18)'); rr(c, -28, -32, 56, 64, 4, '#fff'); rr(c, -23, -27, 46, 42, 2, '#bfe6fa'); f(c); c.restore(); };
+const cozy = [
+  ['adopt', 'Room for One More', 'Give somebody a place to nap', 1, () => (S.pet.kind ? 1 : 0), PET({})],
+  ['petcoins', 'Finders Keepers', 'Collect 25 coins that your pet found', 25, T('petcoins'), c => { PET({ fur: '#9a9aa6' }, 0.58, 1, 40)(c); coin(c, 24, -28, 14); }],
+  ['wardrobe', 'Best Dressed', 'Buy your pet five outfits', 5, () => Object.keys(S.pet.own).length, PET({ animal: 'dog', fur: '#d8a05c', wear: 'crown', extra: ['crown'] }, 0.58, 1, 40)],
+  ['week1', 'Rule Follower', 'Win a weekly challenge', 1, T('weeks'), c => { rr(c, -36, -32, 72, 70, 9, '#fff'); rr(c, -36, -32, 72, 22, 9, '#e0405b'); rr(c, -36, -20, 72, 10, 0, '#e0405b'); for (const x of [-18, 18]) rr(c, x - 4, -42, 8, 18, 4, '#8e1c33'); star(c, 0, 14, 20, '#ffb02e'); }],
+  ['week6', 'Window Shopping', 'Win six different window sill prizes', 6, () => RULES.filter((_, i) => S.own.prize?.[i + 1]).length, c => { rr(c, -44, 30, 88, 9, 3, '#fff'); rr(c, -44, 38, 88, 4, 2, '#e6c3cc'); for (const [k, x, z] of [[3, -27, 1.1], [1, 3, 1.35], [12, 31, 0.95]]) { c.save(); c.translate(x, 31); c.scale(z, z); sill(c, 0, 0, k); c.restore(); } }],
+  ['photo1', 'Say Cheesecake', 'Keep a photo in your album', 1, T('photos'), c => frame(c, 0, 0, -0.08, 1.35, c => food(c, byId('cupcake0'), DONE, 0, -6, 0.36))],
+  ['photo20', 'Camera Eats First', 'Keep 20 photos', 20, T('photos'), c => { frame(c, -17, 4, -0.24, 0.95, c => food(c, byId('donut1'), DONE, 0, -6, 0.32)); frame(c, 17, 6, 0.22, 0.95, c => food(c, byId('pie0'), DONE, 0, -6, 0.32)); frame(c, 0, -6, 0, 1, c => food(c, byId('cupcake4'), DONE, 0, -6, 0.36)); }],
+  ['secret1', 'What If...', 'Find a secret recipe', 1, found, c => { rr(c, -30, -40, 60, 80, 6, '#fff4dc'); for (const y of [16, 24, 32]) line(c, [[-20, y], [y === 32 ? 4 : 20, y]], '#d9b98a', 3); text(c, '?', 0, -10, 46, '#e0405b', { font: DISPLAY }); }],
+  ['secret12', 'Hush-Hush', 'Find 12 secret recipes', 12, found, c => { rr(c, -27, -8, 54, 46, 9, '#d9932a'); rr(c, -27, -10, 54, 45, 9, '#ffc62e'); c.beginPath(); c.arc(0, -11, 18, Math.PI, 0); c.strokeStyle = '#aab3c0'; c.lineWidth = 8; c.stroke(); heart(c, 0, 12, 13, '#8e1c33'); }],
+  ['secretall', 'Off the Record', 'Find every secret recipe', SECRETS.length, found, c => { F(SECRETS.find(r => r.id === 'sec_sign'), 0, 8, 0.8)(c); for (const [x, y] of [[-36, -26], [36, -18], [-34, 22], [38, 24]]) star(c, x, y, 7, '#ffd23e'); }],
+];
+export const PAGES = [['Oopsies', '#ffe0c9', oops], ['Show-offs', '#ffd3dc', skill], ['Treats', '#dff2e2', treats], ['Recipes', '#fff0c0', book], ['Friends', '#ffdbe8', friends], ['Fame', '#d9e8fb', fame], ['Travel', '#cdeef0', towns], ['Stories', '#eadffa', tales], ['Secrets', '#d8d5ee', secret], ['Cozy', '#fde3d0', cozy]].map(([name, color, L]) => ({ name, color, list: L.map(([id, title, how, need, count, art, hidden]) => ({ id, name: title, how, need, count, art, hidden: !!hidden })) }));
 export const STICKERS = PAGES.flatMap(p => p.list);
 // what a sticker pays: harder to get, more coins
 export const worth = s => ({ 4: 150, 3: 100, 2: 60, 1: 30 }[s.need >= 100 ? 4 : s.need >= 20 ? 3 : s.need > 3 ? 2 : 1]);
