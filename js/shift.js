@@ -10,7 +10,7 @@ import { clamp, lerp, rnd } from './draw.js';
 import { specOf, fussy, stock, newDish, isEmpty, bakeDone, judge, verdict, plan, snap } from './kitchen.js';
 
 // speed = how fast people come in, wait = how long they wait, bake = how long a bake takes, pay = what they pay. Prices for each pace are in store.js
-export const PACE = { cozy: { name: 'Cozy', text: 'Nobody walks out, the shop never closes early, and fires start slowly', speed: 0.75, wait: 2.25, bake: 1.4, pay: 0.8 }, lively: { name: 'Lively', text: 'Lose all your hearts and the day is lost', speed: 1, wait: 1.4, bake: 1.3, pay: 1 }, frenzy: { name: 'Frenzy', text: 'Fewer hearts, fussier orders, 40% more coins', speed: 1.35, wait: 1.01, bake: 1.2, pay: 1.4 } };
+export const PACE = { cozy: { name: 'Cozy', text: 'Nobody walks out, the shop never closes early, and fires start slowly', speed: 0.75, wait: 2.59, bake: 1.54, pay: 0.8 }, lively: { name: 'Lively', text: 'Lose all your hearts and the day is lost', speed: 1, wait: 1.61, bake: 1.43, pay: 1 }, frenzy: { name: 'Frenzy', text: 'Fewer hearts, fussier orders, 40% more coins', speed: 1.35, wait: 1.16, bake: 1.32, pay: 1.4 } };
 for (const k in PACE) PACE[k].id = k;
 export const EVENTS = [
   { id: 'normal', name: 'A lovely day', text: 'Fresh ovens, open doors.' },

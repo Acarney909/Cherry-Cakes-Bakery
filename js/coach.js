@@ -42,7 +42,7 @@ export const TIPS = {
   contest: ['The baking contest', 'You have been invited! Every contest is a different challenge with its own rules, and there are ' + CHALLENGES.length + ' of them, ten in every shop. Win one and its prize is yours.'],
   fair: ['Contests right here', 'This place has ten baking contests of its own, with tricks you will not see anywhere else. A new one opens every two days!'],
   pet: ['Somebody is in that box!', 'It followed you home, and it is looking for a place to nap. Tap the box to see who wants to move in.'],
-  petcoin: ['Look what it found!', 'Your pet woke up with something shiny. Tap it before it falls asleep again, and the coins are yours.'],
+  petcoin: ['Look what it found!', 'Your pet ran off and came back with something shiny. Tap it before it falls asleep again, and the coins are yours.'],
   week: ["This week's challenge", 'Every Monday there is a new special rule, and a decoration you can only win that week. It does not use up a day, and you can try as often as you like.'],
   album: ['Your photo album', 'Photos of your bakes live here. Pick a scene, get in the picture, and text it to somebody hungry.'],
   secret: ['Psst! Secret recipes', 'There are 24 recipes nobody wrote down. The riddles are under Secrets in the recipe book. Solve one in the test kitchen and it is yours!'],

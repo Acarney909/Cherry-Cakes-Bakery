@@ -59,8 +59,8 @@ export class Play {
 
   // the pet lies on the counter between the last two places, small enough to look over
   get petAt() { return [this.slotX(this.shift.slots - 1) - W / this.shift.slots / 2, this.L.counter + 5]; }
-  friend(c, dt) { const N = this.nap, [x, y] = this.petAt; if (N.update(this.shift.over ? 0 : dt) === 'found') { sfx('bell'); this.tip('petcoin', x - 36, y - 74 - N.lift * 0.4, 72, 80 + N.lift * 0.4); } N.draw(c, x, y, 0.4); }
-  petted(x, y) { const [a, b] = this.petAt, gold = this.nap.gold > 0, up = this.nap.lift * 0.2; if (Math.hypot(x - a, y - (b - (gold ? 30 : 16) - up)) > (gold ? 36 : 24) + up) return false; const r = this.nap.tap(); if (!r) return false; if (r.coins) { sfx('coin'); this.shift.stat.coins += r.coins; tally('petcoins', r.coins); tally('petfinds'); this.look4 = true; this.word('+' + r.coins, a, b - 52 - up * 2, '#b06a00', 26); this.burst(a, b - 40 - up, ['#ffd23e', '#fff2b0', '#ff9db0'], 14, 150); } else { sfx(voice(this.nap.g)); for (let i = 0; i < 3; i++) this.word('♥', a - 14 + i * 14, b - 34 - i * 6, '#e0405b', 17); } return true; }
+  friend(c, dt) { const N = this.nap, [x, y] = this.petAt, e = N.update(this.shift.over ? 0 : dt); if (e === 'home') sfx(voice(N.g)); if (e === 'found') { sfx('bell'); this.tip('petcoin', x - 36, y - 74 - N.lift * 0.4, 72, 80 + N.lift * 0.4); } N.draw(c, x, y, 0.4, W - x + 44); }
+  petted(x, y) { const at = this.petAt, by = this.nap.where(W - at[0] + 44), a = at[0] + by[0], b = at[1] + by[1], gold = this.nap.has || this.nap.paid, up = this.nap.lift * 0.2; if (Math.hypot(x - a, y - (b - (gold ? 30 : 16) - up)) > (gold ? 36 : 24) + up) return false; const r = this.nap.tap(); if (!r) return false; if (r.coins) { sfx('coin'); this.shift.stat.coins += r.coins; tally('petcoins', r.coins); tally('petfinds'); this.look4 = true; this.word('+' + r.coins, a, b - 52 - up * 2, '#b06a00', 26); this.burst(a, b - 40 - up, ['#ffd23e', '#fff2b0', '#ff9db0'], 14, 150); } if (r.trick) sfx(voice(this.nap.g)); if (!r.coins && !this.nap.dead && !this.nap.paid) { for (let i = 0; i < 3; i++) this.word('♥', a - 14 + i * 14, b - 34 - i * 6, '#e0405b', 17); } return true; }
 
   // ---- fingers
   down(x, y) {
@@ -77,7 +77,7 @@ export class Play {
     }
     const under = i => Math.abs(this.ovenX(i).x - x) <= this.ovenX(i).w / 2 + 3;
     if (y >= L.rail - 24) { const i = s.ovens.findIndex((q, k) => under(k) && (y >= L.rail - 6 || s.fires[k] || (q && q.oven.t >= q.oven.dur))); if (i >= 0) { if (s.fires[i]) return s.douse(i); if (this.chipped?.i === i && this.t < this.chipped.until) return; if (s.ovens[i]) { const quiet = this.busy; if (s.take(i, quiet)) { if (!quiet) s.suit(); } else if (quiet) sfx('wrong'); return; } if (s.bench && !this.busy && !(this.calmOven?.i === i && this.t < this.calmOven.until)) return s.bake(); if (s.bench) return; } if (y >= L.rail - 6) return; }
-    if (this.nap.gold > 0 && this.petted(x, y)) return; let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
+    if ((this.nap.has || this.nap.paid) && this.petted(x, y)) return; let best = null, bd = 1e9; for (const g of s.guests) if (g.state !== 'leave') for (const b of this.bubbles(g).list) { const d = Math.hypot(b.x - x, b.y - y); if (!b.it.done && d < bd && d < b.z * 0.8) { bd = d; best = b.it; } }
     if (!best && this.petted(x, y)) return;
     if (!best) { const g = s.guests.find(q => q.state !== 'leave' && Math.abs(this.slotX(q.slot) - x) < W / s.slots / 2); if (g) best = g.items.find(i => !i.done); }
     if (best) { sfx('tap'); s.pin((s.picked = best)); }

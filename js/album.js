@@ -31,7 +31,7 @@ function room(ph) {
 export function paint(c, ph, me) {
   const x = 16, y = 16, w = 328, h = 328, ty = y + 262, [tk, tl] = TABLE[ph.bg] || TABLE.shop, g = pet(), withPet = (ph.who === 'pet' || ph.who === 'both') && g, withMe = ph.who === 'me' || ph.who === 'both';
   c.fillStyle = '#fffdf8'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); back(c, ph.bg, x, y, w, h);
-  if (withMe) person(c, me, x + 66, ty + 34, 196, 2, 1, 0); if (withPet) petArt(c, g, x + w - (g.animal === 'squirrel' ? 80 : ['worm', 'mouse'].includes(g.animal) ? 74 : 66), ty + 6, g.animal === 'squirrel' ? 0.68 : 0.72, { mood: 2, t: 0.2, flip: false });
+  if (withMe) person(c, me, x + 66, ty + 34, 196, 2, 1, 0); if (withPet) petArt(c, g, x + w - (g.animal === 'squirrel' ? 80 : ['worm', 'mouse', 'turtle'].includes(g.animal) ? 74 : 66), ty + 6, g.animal === 'squirrel' ? 0.68 : 0.72, { mood: 2, t: 0.2, flip: false });
   c.fillStyle = tk; c.fillRect(x, ty, w, h); c.fillStyle = tl; c.fillRect(x, ty, w, 9); if (ph.bg === 'picnic') for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { c.fillStyle = 'rgba(255,244,242,.85)'; c.fillRect(x + i * 24, ty + 9 + j * 20, 24, 20); }
   let q = null; try { q = room(ph); } catch { /* a photo from a damaged save: show the plate */ }
   const cx = x + w / 2 + (withMe && !withPet ? 34 : withPet && !withMe ? -34 : 0), z = q ? Math.min(2.1, (ph.who ? 200 : 232) / (q.up + q.down), (ph.who ? 150 : 210) / q.wide) : 1, by = ty + 26, pw = Math.max(62, Math.min(ph.who ? 88 : 116, q ? q.wide * z * 0.68 : 90)); ell(c, cx, by + 5, pw * 1.04, 13, 'rgba(67,18,31,.22)'); ell(c, cx, by, pw, 12, '#e0d3da'); ell(c, cx, by - 3, pw, 11.5, '#fff'); if (q) food(c, ph.r, { ...ph.p, cam: false }, cx, by - q.down * z, z);

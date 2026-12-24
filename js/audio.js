@@ -135,10 +135,19 @@ export function sfx(name, v = 0) {
     case 'smash': noise(t, 0.16, 0.3, 900, 0.7); T(57, 0, 0.12, 0.2, 'triangle', { slide: hz(43) }); for (let i = 0; i < 4; i++) noise(t + 0.05 + i * 0.035, 0.03, 0.12, 2600 + i * 500, 1.6); break;
     case 'boom': T(41, 0, 0.4, 0.5, 'sine', { slide: hz(28) }); noise(t, 0.3, 0.32, 320, 0.7); break;
     case 'peel': noise(t, 0.16, 0.2, 2400, 0.7); T(79, 0.08, 0.12, 0.2, 'sine', { slide: hz(91) }); break;
+    // the pets. Each one is as long as what the pet does (pet.js)
+    case 'bark': for (const d of [0.05, 0.45, 1.05]) { T(62, d, 0.13, 0.26, 'sawtooth', { slide: hz(50) }); T(69, d, 0.09, 0.16, 'triangle', { slide: hz(55) }); noise(t + d, 0.07, 0.2, 900, 0.8); } break;
+    case 'boing': for (const d of [0, 0.6, 1.2]) T(64, d, 0.26, 0.24, 'sine', { slide: hz(81) }); break;
+    case 'tuck': T(72, 0, 0.16, 0.24, 'sine', { slide: hz(50) }); noise(t + 0.12, 0.06, 0.2, 500); T(60, 1.45, 0.14, 0.26, 'sine', { slide: hz(84) }); break;
+    case 'chitter': for (const [d, n] of [[0, 92], [0.08, 95], [0.16, 92], [0.95, 94], [1.03, 97], [1.11, 94]]) T(n, d, 0.05, 0.13, 'triangle', { slide: hz(n - 5) }); break;
+    case 'caw': for (const [d, n] of [[0.1, 80], [0.45, 82], [0.8, 79]]) { T(n, d, 0.24, 0.13, 'sawtooth', { slide: hz(n - 8) }); noise(t + d, 0.16, 0.12, 1500, 1.2); } break;
+    case 'curl': T(76, 0, 0.45, 0.2, 'sine', { slide: hz(58) }); T(58, 1.95, 0.5, 0.2, 'sine', { slide: hz(76) }); break;
+    case 'swat': noise(t, 0.12, 0.36, 520, 0.8); T(52, 0, 0.15, 0.3, 'sine', { slide: hz(36) }); [84, 88, 91].forEach((n, i) => T(n, 0.8 + i * 0.12, 0.5, 0.06, 'sine')); for (let i = 0; i < 12; i++) T(57 + (i % 2) * 1.5 + i * 0.2, 2 + i * 0.09, 0.11, 0.06, 'sawtooth', { slide: hz(58 - (i % 2)) }); break;
+    case 'clack': T(70, 0, 0.14, 0.2, 'sine', { slide: hz(50) }); T(62, 1.95, 0.14, 0.22, 'sine', { slide: hz(82) }); for (const d of [2.5, 2.8, 3.1, 3.37]) { noise(t + d, 0.03, 0.3, 3400, 1.6); T(93, d, 0.04, 0.12, 'triangle', { slide: hz(86) }); } break;
     case 'squeak': T(98, 0, 0.07, 0.14, 'sine', { slide: hz(104) }); T(100, 0.1, 0.09, 0.14, 'sine', { slide: hz(106) }); break;
     case 'chirp': for (const [d, n] of [[0, 91], [0.09, 95], [0.2, 93]]) T(n, d, 0.1, 0.13, 'triangle', { slide: hz(n + 6) }); break;
     case 'buzz': for (let i = 0; i < 7; i++) T(57 + (i % 2) * 1.5, i * 0.06, 0.08, 0.07, 'sawtooth', { slide: hz(58 - (i % 2)) }); break;
-    case 'purr': for (let i = 0; i < 9; i++) noise(t + i * 0.055, 0.05, 0.3, 190 + (i % 3) * 30, 2.4); T(67, 0.05, 0.4, 0.08, 'sine', { slide: hz(74) }); break;
+    case 'purr': for (let i = 0; i < 34; i++) noise(t + i * 0.058, 0.05, 0.3 * (1 - i / 48), 190 + (i % 3) * 30 + (i % 17 > 8 ? 45 : 0), 2.4); T(67, 0.05, 0.4, 0.08, 'sine', { slide: hz(74) }); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }
 }

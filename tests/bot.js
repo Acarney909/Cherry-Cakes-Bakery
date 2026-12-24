@@ -32,3 +32,19 @@ export class Bot {
   }
   jar(i) { const B = this.p.bench; B.scroll = Math.max(0, Math.min(B.maxScroll(), i * B.cell() - 150)); this.tap(B.itemX(i), this.p.L.shelf + 40); }
 }
+// A pretend player who gets everything wrong on purpose, with the same finger. way:
+// 'idle' stands there and lets everybody wait, 'burn' fills the ovens and walks away, 'mess' grabs any jar, pours anywhere and hands over whatever that is
+export class BadBot extends Bot {
+  constructor(play, { way = 'mess', react = 0.3 } = {}) { super(play, { skill: 0.2, react }); this.way = way; }
+  tick(dt) {
+    const { p } = this, s = p.shift, B = p.bench, G = p.G, L = p.L, b = p.btn, R = n => Math.floor(Math.random() * n), any = L => L[R(L.length)]; p.frame(this.c, dt); this.wait -= dt; if (this.wait > 0 || s.over || this.way === 'idle') return;
+    if (this.q.length) { const [d, f] = this.q.shift(); this.wait = d; f(); return; } this.wait = this.react * (0.5 + Math.random()); B.sync();
+    const tab = () => { const T = B.tabs(), w = Math.min(112, 374 / T.length); this.tap(195 - T.length * w / 2 + (R(T.length) + 0.5) * w, L.shelf - 14); }, jar = () => B.list?.length && this.jar(R(B.list.length)), spot = () => [G.cx + (Math.random() - 0.5) * 130, G.cy + (Math.random() - 0.5) * 100], rub = () => { this.q.push([0.03, () => p.down(...spot())]); for (let i = 0; i < 14; i++) this.q.push([0.04, () => p.move(...spot())]); this.q.push([0.05, () => p.up()]); }, pour = () => this.q.push([0.2 + Math.random() * 1.6, () => p.down(G.cx, G.cy)], [0.05, () => p.up()]);
+    if (this.way === 'burn') { // only things that go in an oven, and nothing ever comes out on time. Now and then something black is handed over
+      const black = s.ovens.findIndex(d => d && d.p.baked > 1.3); if (black >= 0 && Math.random() < 0.05) this.tap(p.ovenX(black).x, L.rail + 40); if (s.bench?.p.baked > 1) return this.tap(...b.serve); if (s.fires.every(Boolean)) return;
+      if (!s.bench) return jar(); if (s.ovens.some((q, i) => !q && !s.fires[i]) && Math.random() < 0.3) this.tap(...b.bake); if (s.bench) any([jar, jar, tab, pour, rub, () => this.tap(G.cx, G.cy), () => Math.random() < 0.1 && this.tap(...b.bin)])(); return;
+    }
+    if (!s.bench) return Math.random() < 0.8 ? jar() : this.tap(p.ovenX(R(s.ovens.length)).x, L.rail + 40);
+    any([jar, jar, tab, pour, rub, () => this.tap(...spot()), () => this.tap(...spot()), () => this.tap(...b.bake), () => this.tap(...b.serve), () => this.tap(...b.serve), () => Math.random() < 0.3 && this.tap(...b.bin), () => this.tap(p.ovenX(R(s.ovens.length)).x, L.rail + 40), () => { const g = any(s.guests); const q = g && p.bubbles(g).list[0]; if (q) this.tap(q.x, q.y); }])();
+  }
+}
