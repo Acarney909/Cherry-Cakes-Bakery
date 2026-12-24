@@ -1,7 +1,7 @@
 // Keeps the whole game on the phone so it opens without a connection.
 // An update is downloaded whole under a new name and takes over at once. The page (js/main.js) then starts again as soon as nobody is in the middle of something.
 // The name is a fingerprint of the files: run `node tests/stamp.js` after any change.
-const CACHE = 'cherry-cakes-88b5fb11-v2.4';
+const CACHE = 'cherry-cakes-3541f631-v2.5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/lilita.woff2', 'fonts/nunito.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['main', 'ui', 'play', 'shift', 'kitchen', 'bench', 'contest', 'challenges', 'coach', 'scene', 'store', 'audio', 'synth', 'draw', 'art-food', 'art-people', 'recipes', 'people', 'towns', 'stories', 'stickers', 'art-towns', 'pages', 'secrets', 'week', 'pet', 'album', 'extras', 'goodies', 'news'].map(f => `js/${f}.js`)];
 let began = 0; // stays 0 when the phone restarted this worker in between: then nobody is disturbed

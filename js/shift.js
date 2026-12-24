@@ -1,6 +1,6 @@
 // The rules of one working day. No drawing here, so it can be tested on its own.
 import { CATS } from './recipes.js';
-import { S, up, fx, PRICES, recipesNow, secretsNow, guestsNow, stars, hearts, charm, today, occasion, tally, most, save } from './store.js';
+import { S, up, fx, price, recipesNow, secretsNow, guestsNow, stars, hearts, charm, today, occasion, tally, most, save } from './store.js';
 import { thisWeek, weekNo, weekMenu } from './week.js';
 import { GOODS, have, goodiesOpen } from './goodies.js';
 import { HAZARDS } from './towns.js';
@@ -208,7 +208,7 @@ export class Shift {
   swap(i) { const b = this.bench && !isEmpty(this.bench) ? this.bench : null; if (!b && !this.park[i]) return false; this.bench = this.park[i]; this.park[i] = b; this.juggle(); this.emit('bench'); return true; }
   juggle() { if (this.ovens.every(Boolean) && this.park.every(Boolean)) tally('juggle'); }
   cost(d) { return Math.max(1, Math.round(CATS[d.cat].price * 0.2)); }
-  spend(n) { n = Math.min(Math.max(1, Math.round(n * PRICES[this.pace.id] * (1 - fx('pantry')))), S.coins + this.stat.coins); this.stat.coins -= n; this.stat.waste += n; return n; }
+  spend(n) { n = Math.min(Math.max(1, Math.round(price(n) * (1 - fx('pantry')))), S.coins + this.stat.coins); this.stat.coins -= n; this.stat.waste += n; return n; }
   bin() { const d = this.bench; if (!d) return; this.bench = null; const n = isEmpty(d) ? 0 : this.spend(this.cost(d)); if (n) { this.combo = 0; tally('bins'); } this.emit('bin', d, n); }
   bake() {
     const d = this.bench; if (!d || !CATS[d.cat].bake) return; if (isEmpty(d)) return this.emit('nope', 'Nothing to bake yet');

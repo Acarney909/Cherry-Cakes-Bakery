@@ -5,8 +5,8 @@ import { rnd } from './draw.js';
 import { SECRETS } from './secrets.js';
 
 const KEY = 'cherry-cakes-v1';
-// what everything costs at each pace: one step of 10% for Cozy, two for Lively, three for Frenzy. (Up here because old saves are checked against it while this file loads)
-export const PRICES = { cozy: 1.1, lively: 1.2, frenzy: 1.3 };
+// what is added to the list price of goodies, pets, outfits, decorations and mistakes. Kitchen upgrades have their final prices in the list below
+export const MARKUP = 1.2;
 export const fresh = () => ({ was: 0,
   v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [], lastGuests: [],
   read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
@@ -14,7 +14,7 @@ export const fresh = () => ({ was: 0,
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c', sex: 'f', hat: 'chef', beard: '' },
   personal: null, giftHash: '', dates: {},
   town: 'home', trips: {}, tally: {}, stick: {}, pages: {}, tale: {}, taleDay: 0, taleN: 0, famDay: 0, done: 0,
-  pet: { kind: '', name: '', fur: '', wear: '', from: '', own: {}, got: {}, kept: {} }, week: { no: 0, won: 0, best: 0 }, secret: {}, album: [], bag: {}, till: 'lively', ver: '',
+  pet: { kind: '', name: '', fur: '', wear: '', from: '', own: {}, got: {}, kept: {} }, week: { no: 0, won: 0, best: 0 }, secret: {}, album: [], bag: {}, ver: '',
 });
 export let S = load();
 export function load() {
@@ -26,7 +26,7 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco', 'bag']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; if (!('till' in d)) s.till = s.set.pace; if (!Object.hasOwn(PRICES, s.till)) s.till = 'lively'; s.ver = str(s.ver, 12); for (const k in s.bag) s.bag[k] = Math.max(0, s.bag[k] | 0); s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco', 'bag']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; delete s.till; s.ver = str(s.ver, 12); for (const k in s.bag) s.bag[k] = Math.max(0, s.bag[k] | 0); s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
 // a picture is kept as what was baked, not as an image, so an album takes hardly any room
 // (these are functions, not constants, because the save is read while this file is still loading)
 function paint(k) { return !k || Object.hasOwn(FLAVORS, k) || /^#[0-9a-f]{6}$/i.test(k); }
@@ -144,8 +144,8 @@ export const UPGRADES = [
 ];
 export const up = id => S.up[id] || 0;
 export const fx = id => UPGRADES.find(u => u.id === id).fx[up(id) - 1] || 0;
-// Prices follow the pace of the last day she finished, so a switch just before going shopping changes nothing. Kitchen upgrades are the exception: the same at every pace
-export const price = n => Math.round(n * PRICES[S.till]);
+// One price list for everybody, whatever the pace: otherwise somebody could switch to an easy pace just to go shopping
+export const price = n => Math.round(n * MARKUP);
 export const costOf = u => (up(u.id) < u.cost.length ? u.cost[up(u.id)] : 0);
 // the baker's level that the next step asks for
 export const needs = u => [[20000, 34], [14500, 30], [11500, 26], [9500, 22], [7500, 18], [5000, 14], [3000, 10], [2000, 7]].find(q => (u.cost[up(u.id)] || 0) >= q[0])?.[1] || 0;

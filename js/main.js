@@ -54,7 +54,7 @@ function over(shift, quit) {
   S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += Math.max(0, total);
   const week = shift.week && (!quit || shift.met[0]) ? settle(score(shift)) : null; if (week) { ups.push(...week.ups); if (week.first) s.starUps = []; }
   const record = shift.mode === 'rush' && s.served > S.best; if (record) S.best = s.served;
-  let note = null, tale = null, locals = null; if (day && !quit) S.till = S.set.pace; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
+  let note = null, tale = null, locals = null; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
   const peeled = [...(play?.earned || []), ...check()];
   save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit, won: peeled, tale, locals, week, shot: shift.star }, go);
 }

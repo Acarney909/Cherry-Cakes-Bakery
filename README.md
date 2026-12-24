@@ -17,7 +17,7 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
 - 24 secret recipes to work out from riddles in the test kitchen
 - Photos of her best bakes, kept in an album and sent through the phone's own share menu
-- 17 kitchen upgrades with 96 levels, whose prices grow with the shop and are the same at every pace,
+- 17 kitchen upgrades with 96 levels, whose prices grow with the shop (nothing in the game costs more or less at another pace),
   six goodies to use up on busy days, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 

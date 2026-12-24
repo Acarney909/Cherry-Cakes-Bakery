@@ -1,6 +1,9 @@
 // What changed, newest first. EVERY push to players needs a new entry on top: the version, the date and what is new, in words a player understands.
 // Whoever played before sees it once, the next time the game opens. All of it stays in Settings, under Update history. tests/stamp.js refuses a new version of the game without one.
 export const NEWS = [
+  { v: '2.5', date: '2026-12-24', name: 'One price list', notes: [
+    ['Better', 'Everything costs the same at every pace: goodies, pets, outfits, decorations, and mistakes too'],
+  ] },
   { v: '2.4', date: '2026-12-24', name: 'Special delivery', notes: [
     ['Better', 'Kitchen upgrades cost the same at every pace, with nothing added on top'],
     ['Fixed', 'New versions arrive by themselves now, even when the game was never fully closed'],
