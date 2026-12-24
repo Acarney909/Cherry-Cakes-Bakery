@@ -144,9 +144,9 @@ export const UPGRADES = [
 ];
 export const up = id => S.up[id] || 0;
 export const fx = id => UPGRADES.find(u => u.id === id).fx[up(id) - 1] || 0;
-// Prices follow the pace of the last day she finished, so a switch just before going shopping changes nothing
+// Prices follow the pace of the last day she finished, so a switch just before going shopping changes nothing. Kitchen upgrades are the exception: the same at every pace
 export const price = n => Math.round(n * PRICES[S.till]);
-export const costOf = u => (up(u.id) < u.cost.length ? price(u.cost[up(u.id)]) : 0);
+export const costOf = u => (up(u.id) < u.cost.length ? u.cost[up(u.id)] : 0);
 // the baker's level that the next step asks for
 export const needs = u => [[20000, 34], [14500, 30], [11500, 26], [9500, 22], [7500, 18], [5000, 14], [3000, 10], [2000, 7]].find(q => (u.cost[up(u.id)] || 0) >= q[0])?.[1] || 0;
 export const canBuy = u => !!costOf(u) && S.lvl >= needs(u) && S.coins >= costOf(u);

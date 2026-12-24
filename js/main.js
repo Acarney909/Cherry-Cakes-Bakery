@@ -122,6 +122,16 @@ Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fo
   if (navigator.standalone === false && window.top === window.self) { go('home'); ui.install(arrive); } else arrive();
   navigator.storage?.persist?.().catch(() => {});
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// A phone keeps the game in memory for days, so opening it is often just waking it up. Look for a new version then too, not only on a fresh start,
+// and start again with it as soon as she is at the front door: never during a day, a contest or with something open
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const sw = navigator.serviceWorker; let had = !!sw.controller, fresh = false, last = Date.now();
+  const swap = () => { if (fresh && !document.hidden && !play && document.querySelector('#ui .dock') && !document.querySelector('#ui .page, #ui .veil, #ui .coach')) { fresh = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) fresh = true; had = true; swap(); }); setInterval(swap, 1000);
+  sw.register('sw.js').then(reg => {
+    const look = () => { if (document.hidden || Date.now() - last < 20000) return; last = Date.now(); reg.update().catch(() => { last = 0; }); }; // no connection yet: try again at the next chance
+    for (const n of ['pageshow', 'focus']) addEventListener(n, look); addEventListener('online', () => { last = 0; look(); }); document.addEventListener('visibilitychange', look); setInterval(look, 600000);
+  }).catch(() => {});
+}
 // used by tests/play.test.js
 window.CCB = { get play() { return play; }, view, go, get S() { return S; }, GUESTS };

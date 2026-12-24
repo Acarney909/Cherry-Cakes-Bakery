@@ -17,7 +17,7 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
 - 24 secret recipes to work out from riddles in the test kitchen
 - Photos of her best bakes, kept in an album and sent through the phone's own share menu
-- 17 kitchen upgrades with 96 levels, whose prices grow with the shop and go with the pace,
+- 17 kitchen upgrades with 96 levels, whose prices grow with the shop and are the same at every pace,
   six goodies to use up on busy days, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
@@ -48,7 +48,7 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 ## Before every update
 
 1. Add an entry on top of `js/news.js`: version, date, and what is new for the player. `tests/stamp.js` refuses to stamp changed files without one.
-2. Run `node tests/stamp.js`, so installed copies notice the new version.
+2. Run `node tests/stamp.js`, so installed copies notice the new version. They look every time the game comes to the front, and switch as soon as the player is on the home screen.
 
 ## Where things are
 
@@ -76,6 +76,6 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/audio.js` | Plays music and sound |
 | `js/synth.js` | Composes the soundtracks and the impatient noises |
 
-After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
+`node tests/update.test.js` puts the game on a pretend phone, publishes a newer one and checks that it arrives. After any change, run `node tests/stamp.js`. It fingerprints the files in `sw.js`, which is how phones notice an update. New files must also be added to the list in `sw.js`.
 
 Fonts: Lilita One and Nunito, both under the SIL Open Font License (see `fonts/`).
