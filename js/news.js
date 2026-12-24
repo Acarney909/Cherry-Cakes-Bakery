@@ -1,6 +1,10 @@
 // What changed, newest first. EVERY push to players needs a new entry on top: the version, the date and what is new, in words a player understands.
 // Whoever played before sees it once, the next time the game opens. All of it stays in Settings, under Update history. tests/stamp.js refuses a new version of the game without one.
 export const NEWS = [
+  { v: '2.7', date: '2026-12-24', name: 'Pick your pet', notes: [
+    ['Better', 'Buy any pet you like, in any order. No more waiting for the one before it'],
+    ['Better', 'The crab has a new look: bright red, with big pincers and an even bigger smile'],
+  ] },
   { v: '2.6', date: '2026-12-24', name: 'Pets with personality', notes: [
     ['New', 'Every pet does its own trick when you tap it. Try them all, and be nice to the fly'],
     ['New', 'Pets run off and bring the coin back themselves, each in its own way'],

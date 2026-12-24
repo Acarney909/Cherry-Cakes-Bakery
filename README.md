@@ -12,7 +12,7 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - 18 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
 - A sticker book with 105 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), day events, three bonus goals a day, and Endless Rush
-- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and seven unusual friends (turtle, mouse, squirrel, parrot, earthworm, fly and a crab) are bought one after the other. Every pet has its own trick when it is tapped and its own way to carry a coin
+- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and seven unusual friends (turtle, mouse, squirrel, parrot, earthworm, fly and a crab) can be bought in any order. Every pet has its own trick when it is tapped and its own way to carry a coin
 - A music box: the songs take turns from day to day, or pick a favorite in Settings
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
 - 24 secret recipes to work out from riddles in the test kitchen

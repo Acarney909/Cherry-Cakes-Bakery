@@ -182,8 +182,8 @@ export const SKIN = ['#fbd9c2', '#f2c19c', '#dfa277', '#c4865a', '#96603d', '#6b
 export const HAIR = { k: '#2a1f24', b: '#6e4329', o: '#b8562a', y: '#e9bf62', g: '#c9c6c8', r: '#b5262e', t: '#2f9c95', v: '#8d63b5', p: '#e87fa5', c: '#c4344f', w: '#f1ecea' };
 export const CLOTH = { c: '#d5304c', n: '#33406b', y: '#f2b632', p: '#f08fb0', g: '#5d9a63', v: '#8f6cc0', r: '#b3303a', t: '#34a39a', b: '#4b83c4', o: '#e5803a', w: '#f7efe6', k: '#3b3340' };
 export const HAIRS = ['long', 'bob', 'wavy', 'curly', 'bun', 'pony', 'braid', 'afro', 'pixie', 'short', 'messy', 'spiky', 'buzz', 'pigtail', 'scarf', 'bald'];
-// small friends for the shop, bought one after the other in this order: [name, price, color]
-export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#f4805c'] };
+// small friends for the shop, bought in any order: [name, price, color]
+export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#e63a3f'] };
 export const ANIMALS = ['dog', 'cat', 'bunny', 'bear', 'fox', 'hamster', 'duck', 'owl', 'frog', 'pig', 'raccoon', 'panda', 'penguin', 'koala'];
 
 const KIDS = new Set(['Beckett', 'Lottie', 'Leo', 'Tilly', 'Birdie', 'Milo', 'Harper', 'Calvin', 'Quincy', 'Elsie', 'Poppy', 'Teddy', 'Nia', 'Benji']);
