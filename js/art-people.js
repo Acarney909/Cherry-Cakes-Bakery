@@ -117,7 +117,7 @@ function animal(c, g) {
   if (a === 'frog') { for (const x of [32, 68]) { ell(c, x, 27, 9.5, 9.5, '#fff'); } ell(c, 50, 74, 26, 13, light(k, 0.35)); }
   ell(c, 24, 66, 6, 4, 'rgba(240,80,100,.3)'); ell(c, 76, 66, 6, 4, 'rgba(240,80,100,.3)');
   if (!g.bust) { poly(c, [[37, 92], [63, 92], [50, 110]], light(g.cloth, 0.55)); ell(c, 50, 93, 15, 4.6, light(g.cloth, 0.35)); }
-  extras(c, g, 18);
+  dress(c, g); if (a === 'frog') bulge(c, g, k);
 }
 // the locals in space. look: how many eyes, then a antennae, b round ears, c crown, d freckles, f fins, h horns, r robot, s spots, t tentacles
 function alien(c, g) {
@@ -143,7 +143,18 @@ function alienFace(c, g, mood, blink) {
 const FACE_Y = { frog: [-27, 5], hamster: [0, 2], fly: [-3, 6], worm: [-2, -2], turtle: [-4, 1], mouse: [2, 0] };
 
 // just the hats and glasses, for the heads that pet.js draws itself
-export const dress = (c, g) => extras(c, g, 18);
+// skull = the middle of the head and half its width and height; every hat is moved and scaled until it sits on the top of it
+const DROP = { crown: 7, bow: 7, chef: 5, gold: 5, beret: 3, flower: 2, hat: 1, party: 4 }, SKULL = { hamster: [50, 56, 38, 32], frog: [50, 49, 35, 32] };
+export function seat(c, g, hat, draw) { const [x, y, a, b] = g.skull || SKULL[g.animal] || [50, 56, 35, 32], q = a / 35; c.save(); c.translate(x, y - b + (DROP[hat] || 0) * q); c.scale(q, q); c.translate(-50, -24); draw(); c.restore(); }
+// a frog's eyes sit on top of its head, so a hat goes behind them
+export function bulge(c, g, k) { if (g.extra?.some(e => !['bow', 'glasses', 'flower'].includes(e))) for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); ell(c, x, 27, 9.5, 9.5, '#fff'); } }
+export function dress(c, g) {
+  for (const e of g.extra || []) {
+    if (e === 'glasses') { const [x, y, z] = g.specs || [13 + (FACE_Y[g.animal]?.[1] || 0), 54 + (FACE_Y[g.animal]?.[0] || 0), 10]; for (const s of [-1, 1]) { c.beginPath(); c.arc(50 + s * x, y, z, 0, TAU); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); c.strokeStyle = '#4a2030'; c.lineWidth = 2.6; c.stroke(); } line(c, [[50 - x + z, y - 1], [50 + x - z, y - 1]], '#4a2030', 2.6); }
+    else if (e === 'headphones') { const [x, y, a, b] = g.skull || SKULL[g.animal] || [50, 56, 35, 32]; c.beginPath(); c.ellipse(x, y, a + 1, b + 1.5, 0, Math.PI * 1.02, Math.PI * 1.98); c.strokeStyle = '#3b3340'; c.lineWidth = 5; c.stroke(); for (const s of [-1, 1]) rr(c, x + s * (a + 1) - 6, y - 10, 12, 22, 6, '#ff5d86'); }
+    else seat(c, g, e, () => extras(c, { ...g, extra: [e] }, 18));
+  }
+}
 // just the head of an animal, for the shop pet
 export const critterHead = (c, g) => animal(c, { ...g, bust: true });
 export function faceOf(c, g, mood, blink) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; face(c, mood, blink, dy, w); }

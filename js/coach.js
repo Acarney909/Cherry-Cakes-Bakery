@@ -17,6 +17,8 @@ export const TIPS = {
   hearts: ['These are your hearts', 'Lose one when an order is sent back or somebody walks out. Lose them all and the shop closes early and the day has to be done again.'],
   park: ['Need a hand free?', 'Tap an empty plate to set something aside. Tap it again to pick it back up. Three things fit.'],
   bin: ['Oops button', 'Made the wrong thing? The bin gets rid of it. It costs a few coins in ingredients, but less than an unhappy customer.'],
+  goodies: ['Your goodie bag', 'Here is what you bought under Goodies. Tap the bag and pick one: the clock stops while you choose. You can use a few every day.'],
+  goodshop: ['Goodies!', 'Little helpers for busy days, like freezing time. Each one works once, and they only work on ordinary days in the shop.'],
   chips: ['Somebody is picky!', 'Red notes are special requests, like NO sprinkles or DOUBLE cherries. The picture shows it too. Read before you bake!'],
   rush: ['Rush hour!', 'Customers come in much faster for a while. Keep every oven busy, and look at who is running out of patience first.'],
   smoke: ['It is burning!', 'Smoke means it stayed in too long. Take it out right now.'],

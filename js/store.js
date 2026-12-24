@@ -5,6 +5,8 @@ import { rnd } from './draw.js';
 import { SECRETS } from './secrets.js';
 
 const KEY = 'cherry-cakes-v1';
+// what everything costs at each pace: one step of 10% for Cozy, two for Lively, three for Frenzy. (Up here because old saves are checked against it while this file loads)
+export const PRICES = { cozy: 1.1, lively: 1.2, frenzy: 1.3 };
 export const fresh = () => ({ was: 0,
   v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [], lastGuests: [],
   read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
@@ -12,7 +14,7 @@ export const fresh = () => ({ was: 0,
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c', sex: 'f', hat: 'chef', beard: '' },
   personal: null, giftHash: '', dates: {},
   town: 'home', trips: {}, tally: {}, stick: {}, pages: {}, tale: {}, taleDay: 0, taleN: 0, famDay: 0, done: 0,
-  pet: { kind: '', name: '', fur: '', wear: '', from: '', own: {}, got: {}, kept: {} }, week: { no: 0, won: 0, best: 0 }, secret: {}, album: [],
+  pet: { kind: '', name: '', fur: '', wear: '', from: '', own: {}, got: {}, kept: {} }, week: { no: 0, won: 0, best: 0 }, secret: {}, album: [], bag: {}, till: 'lively', ver: '',
 });
 export let S = load();
 export function load() {
@@ -24,7 +26,7 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco', 'bag']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !(['sea', 'china', 'snow', 'space'].includes(s.town) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; if (!('till' in d)) s.till = s.set.pace; if (!Object.hasOwn(PRICES, s.till)) s.till = 'lively'; s.ver = str(s.ver, 12); for (const k in s.bag) s.bag[k] = Math.max(0, s.bag[k] | 0); s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
 // a picture is kept as what was baked, not as an image, so an album takes hardly any room
 // (these are functions, not constants, because the save is read while this file is still loading)
 function paint(k) { return !k || Object.hasOwn(FLAVORS, k) || /^#[0-9a-f]{6}$/i.test(k); }
@@ -52,7 +54,7 @@ export const decode = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(a
 export function restore(code) {
   const d = decode(code);
   if (!d || d.v !== 1 || !['coins', 'lvl', 'xp', 'day'].every(k => Number.isFinite(d[k]) && d[k] >= 0) || d.lvl < 1 || d.lvl > 999) throw new Error('not a save');
-  const mine = S.personal, hash = S.giftHash; S = migrate(merge(fresh(), d), d);
+  const mine = S.personal, hash = S.giftHash, ver = S.ver; S = migrate(merge(fresh(), d), d); S.ver = ver;
   S.personal = cleanPersonal(S.personal) || mine; S.giftHash = hash; S.pending = null; save();
 }
 function str(v, n) { return String(v ?? '').slice(0, n).trim(); }
@@ -118,18 +120,37 @@ export function occasion(date = today()) {
 export function season() { const m = new Date().getMonth(); return m === 11 || m < 2 ? 'snow' : m < 5 ? 'petals' : m < 8 ? '' : 'leaves'; }
 
 // ---- the shop
+// cost = before the pace is added. fx = what each level adds up to in the end. say = how that reads in the shop.
+// The early levels are quick to get. The later ones cost far more than a day's work and also ask for a baker's level, see needs()
+const pc = v => Math.round(v * 100) + '%', by = (step, n, then, m) => Array.from({ length: n + m }, (_, i) => +(i < n ? step * (i + 1) : step * n + then * (i + 1 - n)).toFixed(3));
 export const UPGRADES = [
-  { id: 'oven', name: 'Extra oven', text: 'Bake one more thing at once', cost: [120, 1100, 6760], icon: 'oven' },
-  { id: 'counter', name: 'Longer counter', text: 'Room for one more customer', cost: [200, 3640], icon: 'counter' },
-  { id: 'heat', name: 'Faster ovens', text: 'Everything bakes 10% quicker', cost: [100, 340, 1020, 2650, 6240], icon: 'heat' },
-  { id: 'bell', name: 'Golden timer', text: 'Bakes stay golden longer', cost: [80, 290, 940, 2450, 5720], icon: 'bell' },
-  { id: 'hands', name: 'Steady hands', text: 'Pours and stacks are more forgiving', cost: [90, 310, 1000, 2650, 6240], icon: 'hands' },
-  { id: 'chairs', name: 'Comfy chairs', text: 'Customers wait 8% longer', cost: [70, 260, 880, 2350, 5460], icon: 'chairs' },
-  { id: 'jar', name: 'Tip jar', text: 'Tips are 10% bigger', cost: [110, 380, 1170, 3060, 7280], icon: 'jar' },
-  { id: 'sign', name: 'Street sign', text: 'More customers every day', cost: [150, 500, 1410, 3470, 7800], icon: 'sign' },
-  { id: 'helper', name: 'Kitchen helper', text: 'Sometimes lifts a bake just in time', cost: [500, 1880, 6760], icon: 'helper' },
+  { id: 'oven', name: 'Extra oven', cost: [120, 1100, 6760, 14000], fx: [1, 2, 3, 4], say: v => `${2 + v} ovens in all`, icon: 'oven' },
+  { id: 'counter', name: 'Longer counter', cost: [200, 3640], fx: [1, 2], say: v => `Room for ${3 + v} customers`, icon: 'counter' },
+  { id: 'heat', name: 'Faster ovens', cost: [100, 340, 1020, 2650, 6240, 8800, 12000, 16000], fx: by(0.1, 5, 0.03, 3), say: v => `Everything bakes ${pc(v)} quicker`, icon: 'heat' },
+  { id: 'bell', name: 'Golden timer', cost: [80, 290, 940, 2450, 5720, 8000, 11000, 15000], fx: by(1, 5, 0.6, 3), say: v => `Bakes stay golden ${v} ${v === 1 ? 'second' : 'seconds'} longer`, icon: 'bell' },
+  { id: 'hands', name: 'Steady hands', cost: [90, 310, 1000, 2650, 6240, 8600, 11500, 15500], fx: by(0.09, 5, 0.05, 3), say: v => `Pours and stacks are ${pc(v)} more forgiving`, icon: 'hands' },
+  { id: 'chairs', name: 'Comfy chairs', cost: [70, 260, 880, 2350, 5460, 7800, 10500, 14500], fx: by(0.08, 5, 0.06, 3), say: v => `Customers wait ${pc(v)} longer`, icon: 'chairs' },
+  { id: 'jar', name: 'Tip jar', cost: [110, 380, 1170, 3060, 7280, 9000, 11500, 14500, 18000, 22000], fx: by(0.1, 5, 0.08, 5), say: v => `Tips are ${pc(v)} bigger`, icon: 'jar' },
+  { id: 'sign', name: 'Street sign', cost: [150, 500, 1410, 3470, 7800, 10500, 14000, 18500], fx: by(0.05, 5, 0.03, 3), say: v => `Customers come ${pc(v)} sooner after each other`, icon: 'sign' },
+  { id: 'helper', name: 'Kitchen helper', cost: [500, 1880, 6760, 11000, 17000], fx: [0.2, 0.4, 0.6, 0.7, 0.8], say: v => `Lifts ${pc(v)} of forgotten bakes just in time`, icon: 'helper' },
+  { id: 'case', name: 'Glass display', cost: [260, 700, 1700, 3600, 6500, 10000, 15000, 21000], fx: by(0.03, 8, 0, 0), say: v => `Every treat sells for ${pc(v)} more`, icon: 'case' },
+  { id: 'cook', name: "Grandma's cookbook", cost: [180, 560, 1500, 3600, 7500, 13000], fx: by(0.04, 6, 0, 0), say: v => `Every shift teaches ${pc(v)} more XP`, icon: 'cook' },
+  { id: 'radio', name: 'Kitchen radio', cost: [220, 800, 2200, 5200, 10500], fx: [0.02, 0.03, 0.04, 0.05, 0.06], say: v => `Each great order cheers up everyone waiting by ${pc(v)}`, icon: 'radio' },
+  { id: 'alarm', name: 'Smoke alarm', cost: [160, 700, 2400, 6500], fx: by(1.5, 4, 0, 0), say: (v, n) => `Fires start ${v} seconds later and go out in ${7 - n} taps`, icon: 'alarm' },
+  { id: 'pantry', name: 'Tidy pantry', cost: [120, 520, 1700, 4600], fx: by(0.15, 4, 0, 0), say: v => `Mistakes and fires cost ${pc(v)} less`, icon: 'pantry' },
+  { id: 'van', name: 'Delivery van', cost: [400, 1400, 4200, 9800], fx: by(0.15, 4, 0, 0), say: v => `The bonus for a catering order is ${pc(v)} bigger`, icon: 'van' },
+  { id: 'spare', name: 'Spare heart', cost: [2800, 12500], fx: [1, 2], say: v => `${v} more ${v === 1 ? 'heart' : 'hearts'} every day. Cozy days do not need it`, icon: 'spare' },
+  { id: 'drawer', name: 'Goodie drawer', cost: [1500, 8500], fx: [1, 2], say: v => `Use ${3 + v} goodies a day`, icon: 'drawer' },
 ];
 export const up = id => S.up[id] || 0;
+export const fx = id => UPGRADES.find(u => u.id === id).fx[up(id) - 1] || 0;
+// Prices follow the pace of the last day she finished, so a switch just before going shopping changes nothing
+export const price = n => Math.round(n * PRICES[S.till]);
+export const costOf = u => (up(u.id) < u.cost.length ? price(u.cost[up(u.id)]) : 0);
+// the baker's level that the next step asks for
+export const needs = u => [[20000, 34], [14500, 30], [11500, 26], [9500, 22], [7500, 18], [5000, 14], [3000, 10], [2000, 7]].find(q => (u.cost[up(u.id)] || 0) >= q[0])?.[1] || 0;
+export const canBuy = u => !!costOf(u) && S.lvl >= needs(u) && S.coins >= costOf(u);
+export function buyUp(u) { if (!canBuy(u)) return false; S.coins -= costOf(u); S.up[u.id] = up(u.id) + 1; save(); return true; }
 export const DECO = {
   wall: { name: 'Wallpaper', list: [['Blush stripes', 0], ['Cherry print', 180], ['Mint gingham', 260], ['Sky polka dots', 380], ['Lavender hearts', 520], ['Midnight stars', 2500]] },
   awning: { name: 'Awning', list: [['Cherry red', 0], ['Pistachio', 160], ['Sunshine', 240], ['Blueberry', 340], ['Lilac', 480], ['Rainbow', 3000]] },

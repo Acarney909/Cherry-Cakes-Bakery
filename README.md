@@ -17,7 +17,8 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
 - 24 secret recipes to work out from riddles in the test kitchen
 - Photos of her best bakes, kept in an album and sent through the phone's own share menu
-- 9 kitchen upgrades, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
+- 17 kitchen upgrades with 96 levels, whose prices grow with the shop and go with the pace,
+  six goodies to use up on busy days, 30 decorations, and a baker to dress up: woman or man, hair, hats, and a golden chef's hat for finishing the game
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
 It is plain HTML, CSS and JavaScript with no build step. All art is drawn in code and all sound is synthesised.
@@ -42,7 +43,12 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `hands`, `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. Run one part with `node tests/play.test.js every` (or `hands`, `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`, `news`, `goods`).
+
+## Before every update
+
+1. Add an entry on top of `js/news.js`: version, date, and what is new for the player. `tests/stamp.js` refuses to stamp changed files without one.
+2. Run `node tests/stamp.js`, so installed copies notice the new version.
 
 ## Where things are
 
@@ -57,6 +63,8 @@ The tests need Playwright. A bot plays the real touch code: it makes every recip
 | `js/towns.js`, `js/stories.js`, `js/stickers.js` | Towns, customer stories and achievements. Add an entry to add one |
 | `js/pages.js` | Their screens |
 | `js/pet.js` | The shop pet: how it looks, its outfits, its naps |
+| `js/goodies.js` | The goodies: what they do, what they cost, their pictures |
+| `js/news.js` | What changed in every version. Players see the newest entry once after an update |
 | `js/week.js` | The weekly challenges. To add one, add a rule, its prize name in `store.js` and its drawing in `scene.js` |
 | `js/secrets.js` | The secret recipes and their riddles |
 | `js/album.js` | Paints the photos |

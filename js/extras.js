@@ -1,6 +1,6 @@
 // Screens for the shop pet, the weekly challenge, the photo album and the secret recipes.
 import * as st from './store.js';
-import { S, save, tally } from './store.js';
+import { S, save, tally, price } from './store.js';
 import { esc, el, put, on, card, page, coins, toast, me, ask, nameIt, book, svg, sillPic, starSvg, pips } from './ui.js';
 import { CATS } from './recipes.js';
 import { KINDS, FURS, WEAR, adoptable, pet, petPic, petArt, petShade, kindName, voice } from './pet.js';
@@ -30,7 +30,8 @@ export function petTab(p, again, go) {
   const title = add(`<h2 style="text-align:center">${esc(g.name)}</h2>`); add(`<p class="lead" style="text-align:center">${S.tally.petcoins ? `Has found ${S.tally.petcoins} ${S.tally.petcoins > 1 ? 'coins' : 'coin'} so far.` : 'Naps on the counter while you bake. If you see it wake up with a coin, tap it!'} Tap to say hello.</p>`);
   add('<h3 class="sect">Unusual friends</h3>'); add('<p class="lead">They move in one at a time, in this order. Once a friend is yours, tap it whenever it should have a turn on the counter.</p>'); rare(add('<div class="grid rare"></div>'), again);
   add('<h3 class="sect">Outfits</h3>'); const w = add('<div class="grid"></div>');
-  for (const [k, [n, cost]] of Object.entries(WEAR)) {
+  for (const [k, [n, base]] of Object.entries(WEAR)) {
+    const cost = price(base);
     const own = !cost || S.pet.own[k], worn = S.pet.wear === k, b = el(`<button class="tile" aria-pressed="${worn}"><i></i>${n}${own ? (worn ? '<small>Wearing it</small>' : '') : coins(cost)}</button>`); put(b, 'i', petPic(pet({ ...S.pet, wear: k }), 60, 1, 86)); w.append(b);
     b.onclick = () => { sfx('tap'); const wear = () => { S.pet.wear = k; save(); again(); }; if (own) return wear(); const v = card(`<i></i><h2>${n}</h2><p>${S.coins < cost ? `${(cost - S.coins).toLocaleString('en-US')} more coins and ${esc(g.name)} can have it.` : `It would look wonderful on ${esc(g.name)}.`}</p><button class="btn sun" data-y ${S.coins < cost ? 'disabled' : ''}>${coins(cost)}</button><button class="btn alt small" data-n>Not now</button>`); css(put(v, 'i', petPic(pet({ ...S.pet, wear: k }), 130, 2, 180)), 'width:180px;height:130px;display:block;margin:0 auto 6px'); on(v, '[data-n]', () => v.remove()); on(v, '[data-y]', () => { if (S.coins < cost) return; S.coins -= cost; S.pet.own[k] = 1; sfx('buy'); wear(); }); };
   }
@@ -46,11 +47,12 @@ function naming(q, take) {
 // the six that are bought. Each one waits for the one before it, and is only a shadow until then
 function rare(grid, again) {
   const L = Object.entries(RARE), next = L.findIndex(([k]) => !S.pet.got[k]);
-  L.forEach(([kind, [n, cost, fur]], i) => {
+  L.forEach(([kind, [n, base, fur]], i) => {
+    const cost = price(base);
     const got = S.pet.got[kind], here = got && S.pet.kind === kind && !S.pet.from, look = { kind, name: n, from: '', wear: '', fur: S.pet.kept[kind]?.fur || fur, ...(here ? { fur: S.pet.fur } : {}) }, g = pet(look), b = el(`<button class="tile ${got ? '' : 'shade'}" data-rare="${kind}" aria-pressed="${!!here}"><i></i>${n}${got ? `<small>${here ? 'On the counter' : S.pet.kept[kind] ? 'Tap to swap' : 'Tap to name'}</small>` : i === next ? coins(cost) : `<small>${coins(cost)}</small>`}</button>`); put(b, 'i', got ? petPic(g, 60, 1, 86) : petShade(g, 60, 86)); grid.append(b);
     b.onclick = () => {
       sfx('tap'); if (here) return; if (got) { const k = S.pet.kept[kind]; const go = name => { moveIn(look, name); again(); }; return k ? go(k.name) : naming(look, go); }
-      const wait = i !== next, poor = S.coins < cost, v = card(`<i></i><h2>${n}</h2><p>${wait ? `The ${L[next][1][0].toLowerCase()} comes first. Friends move in one at a time.` : poor ? `${(cost - S.coins).toLocaleString('en-US')} more coins and it can move in.` : { turtle: 'Never in a hurry. Never late, either.', mouse: 'Small, polite, and very interested in crumbs.', squirrel: 'Brings its own acorn.', parrot: 'Has opinions about your frosting.', worm: 'All neck. Very good listener.', fly: 'Yes. A fly. In a bakery. It wants to work here.' }[kind]}</p>${wait ? '' : `<button class="btn sun" data-y ${poor ? 'disabled' : ''}>${coins(cost)}</button>`}<button class="btn alt small" data-n>${wait ? 'Close' : 'Not now'}</button>`); css(put(v, 'i', petShade(g, 130, 180)), 'width:180px;height:130px;display:block;margin:0 auto 6px'); on(v, '[data-n]', () => v.remove());
+      const wait = i !== next, poor = S.coins < cost, v = card(`<i></i><h2>${n}</h2><p>${wait ? `The ${L[next][1][0].toLowerCase()} comes first. Friends move in one at a time.` : poor ? `${(cost - S.coins).toLocaleString('en-US')} more coins and it can move in.` : { turtle: 'Never in a hurry. Never late, either.', mouse: 'Small, polite, and very interested in crumbs.', squirrel: 'Brings its own acorn.', parrot: 'Has opinions about your frosting.', worm: 'No face, all charm. Very good listener.', fly: 'Yes. A fly. In a bakery. It wants to work here.' }[kind]}</p>${wait ? '' : `<button class="btn sun" data-y ${poor ? 'disabled' : ''}>${coins(cost)}</button>`}<button class="btn alt small" data-n>${wait ? 'Close' : 'Not now'}</button>`); css(put(v, 'i', petShade(g, 130, 180)), 'width:180px;height:130px;display:block;margin:0 auto 6px'); on(v, '[data-n]', () => v.remove());
       on(v, '[data-y]', () => { if (S.coins < cost || S.pet.got[kind]) return; S.coins -= cost; S.pet.got[kind] = 1; save(); sfx('buy'); v.remove(); again(); naming(look, name => { moveIn(look, name); again(); }); });
     };
   });

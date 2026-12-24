@@ -12,6 +12,7 @@ import { rnd } from './draw.js';
 import { townOf } from './towns.js';
 import { tonight } from './stories.js';
 import { check } from './stickers.js';
+import { VERSION, since } from './news.js';
 import { pet, petArt, stray, adoptable } from './pet.js';
 import { settle, score } from './week.js';
 import { weekCard, tested } from './extras.js';
@@ -53,14 +54,14 @@ function over(shift, quit) {
   S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += Math.max(0, total);
   const week = shift.week && (!quit || shift.met[0]) ? settle(score(shift)) : null; if (week) { ups.push(...week.ups); if (week.first) s.starUps = []; }
   const record = shift.mode === 'rush' && s.served > S.best; if (record) S.best = s.served;
-  let note = null, tale = null, locals = null; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
+  let note = null, tale = null, locals = null; if (day && !quit) S.till = S.set.pace; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
   const peeled = [...(play?.earned || []), ...check()];
   save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit, won: peeled, tale, locals, week, shot: shift.star }, go);
 }
 const onTip = (id, spot, done) => tip(id, spot, done);
 function start(mode) {
   ui.clear(); wake(); flushPeople();
-  play = new Play(view, { mode, look: look(), tips: occ ? 2 : 1, onPause: pause, onOver: sh => over(sh), onTip, onOffer: (o, cb) => tip('cater', null, () => ui.offer(o, cb)) });
+  play = new Play(view, { mode, look: look(), tips: occ ? 2 : 1, onPause: pause, onOver: sh => over(sh), onTip, onBag: ui.bagCard, onOffer: (o, cb) => tip('cater', null, () => ui.offer(o, cb)) });
 }
 // the scenery flips over, and there is the marquee
 function enter(mode, tier) {
@@ -111,7 +112,9 @@ function celebrate() {
   const y = new Date().getFullYear(); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => document.querySelector('.veil') || go('home')); }
 }
 function arrive() {
-  occ = st.occasion(); go('home'); if (!S.seen.hello) { S.seen.hello = 1; save(); ui.welcome(celebrate); } else celebrate();
+  occ = st.occasion(); go('home'); const known = S.seen.hello, news = known && S.ver !== VERSION ? since(S.ver) : []; S.ver = VERSION; if (!known) { S.seen.hello = 1; save(); return ui.welcome(celebrate); }
+  // somebody who played before sees what is new, once. Newcomers have nothing to compare it with
+  save(); if (news.length) ui.whatsNew(news, celebrate); else celebrate();
 }
 Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('800 20px Nunito')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => {
   size(); takeGift(); bank(); requestAnimationFrame(frame);

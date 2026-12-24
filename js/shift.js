@@ -1,14 +1,17 @@
 // The rules of one working day. No drawing here, so it can be tested on its own.
 import { CATS } from './recipes.js';
-import { S, up, recipesNow, secretsNow, guestsNow, stars, hearts, charm, today, occasion, tally, most } from './store.js';
+import { S, up, fx, PRICES, recipesNow, secretsNow, guestsNow, stars, hearts, charm, today, occasion, tally, most, save } from './store.js';
 import { thisWeek, weekNo, weekMenu } from './week.js';
+import { GOODS, have, goodiesOpen } from './goodies.js';
 import { HAZARDS } from './towns.js';
 import { GUESTS } from './people.js';
 import { orderNow, castNow, delivered } from './stories.js';
 import { clamp, lerp, rnd } from './draw.js';
 import { specOf, fussy, stock, newDish, isEmpty, bakeDone, judge, verdict, plan, snap } from './kitchen.js';
 
-export const PACE = { cozy: { name: 'Cozy', text: 'Nobody walks out, the shop never closes early, and fires start slowly', speed: 0.75, wait: 1.5, pay: 0.8 }, lively: { name: 'Lively', text: 'Five hearts. Lose them all and the day is lost', speed: 1, wait: 1, pay: 1 }, frenzy: { name: 'Frenzy', text: 'Three hearts, fussier orders, 40% more coins', speed: 1.35, wait: 0.78, pay: 1.4 } };
+// speed = how fast people come in, wait = how long they wait, bake = how long a bake takes, pay = what they pay. Prices for each pace are in store.js
+export const PACE = { cozy: { name: 'Cozy', text: 'Nobody walks out, the shop never closes early, and fires start slowly', speed: 0.75, wait: 2.25, bake: 1.4, pay: 0.8 }, lively: { name: 'Lively', text: 'Lose all your hearts and the day is lost', speed: 1, wait: 1.4, bake: 1.3, pay: 1 }, frenzy: { name: 'Frenzy', text: 'Fewer hearts, fussier orders, 40% more coins', speed: 1.35, wait: 1.01, bake: 1.2, pay: 1.4 } };
+for (const k in PACE) PACE[k].id = k;
 export const EVENTS = [
   { id: 'normal', name: 'A lovely day', text: 'Fresh ovens, open doors.' },
   { id: 'craze', name: 'craze', text: 'Everyone wants the same thing, and pays 40% extra for it.' },
@@ -33,10 +36,10 @@ export function dayPlan(day = S.day) {
   if (ev.id === 'craze') { ev.cat = open[Math.floor(rnd(seed + 2) * open.length)]; ev.name = CATS[ev.cat].one + ' craze'; }
   const list = recipesNow(), special = calm(day) ? null : list[Math.floor(rnd(seed + 5) * list.length)], menu = dayMenu(seed, special), pace = PACE[S.set.pace] || PACE.lively, dur = Math.min(150, 88 + S.lvl * 2.2);
   const guests = crowd(dur, pace, day);
-  return { ev, special, menu, dur, guests, goals: goalsFor(day, seed, menu, guests, ev), lives: S.set.pace === 'cozy' ? 0 : S.set.pace === 'frenzy' ? 3 : 5 };
+  return { ev, special, menu, dur, guests, goals: goalsFor(day, seed, menu, guests, ev), lives: S.set.pace === 'cozy' ? 0 : (S.set.pace === 'frenzy' ? 3 : 5) + up('spare') };
 }
 // about how many people come in
-const crowd = (dur, pace, day) => Math.max(4, Math.round(dur / (lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - up('sign') * 0.05) * (day < 3 ? 1 : 0.9) / pace.speed) * (S.learn ? lerp(0.9, 0.72, clamp(S.lvl / 28)) : 0.7)));
+const crowd = (dur, pace, day) => Math.max(4, Math.round(dur / (lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - fx('sign')) * (day < 3 ? 1 : 0.9) / pace.speed) * (S.learn ? lerp(0.9, 0.72, clamp(S.lvl / 28)) : 0.7)));
 // The weekly challenge: one shift under one special rule, with one goal. It does not use up a day.
 export function weekPlan(rule = thisWeek()) {
   const pace = PACE[S.set.pace] || PACE.lively, dur = 105, guests = crowd(dur, pace, 9), n = Math.max(3, Math.round(guests * rule.share)), menu = dayMenu(weekNo() * 3.7 + S.lvl, null, weekMenu(rule, recipesNow()));
@@ -65,9 +68,10 @@ export class Shift {
     this.pace = PACE[timed ? S.set.pace : 'lively'] || PACE.lively; this.cozy = timed && S.set.pace === 'cozy'; this.tipBonus = tips; this.teach = day && !S.learn; this.calm = day && calm();
     this.t = 0; this.dur = timed ? this.plan.dur : Infinity; this.menu = this.plan.menu; this.tale = day && !this.teach ? orderNow() : null; this.pantry = stock(this.tale ? [...this.menu, this.tale.r] : this.menu); this.met = this.plan.goals.map(() => false);
     this.slots = 3 + up('counter'); this.ovens = Array(W?.ovens || 2 + up('oven')).fill(null); this.fires = this.ovens.map(() => null); this.park = [null, null, null]; this.guests = []; this.bench = null; this.ticket = null; this.nextIn = 0.4;
-    this.combo = 0; this.row = 0; this.maxLives = W?.lives || (timed ? (S.set.pace === 'frenzy' ? 3 : 5) : 3); if (W?.lives) this.cozy = false; this.lives = this.maxLives; this.recent = []; this.recentR = []; this.over = false; this.failed = false; this.rushing = false; this.dark = 0; this.castDue = day && !this.teach ? castNow().filter(g => g.id !== this.tale?.who.id).sort(() => Math.random() - 0.5).slice(0, 3) : []; this.gull = null; this.ice = null; this.parade = null; this.rocks = null; this.outs = 0; this.slips = 0; { const beast = g => g.animal && g.animal !== 'alien'; this.zoo = W?.animals ? [...new Set([...guestsNow().filter(beast), ...GUESTS.filter(g => beast(g)).sort((a, b) => a.lvl - b.lvl).filter((g, i) => i < 10 || g.lvl <= L)])] : null; } this.familyDue = (this.zoo || guestsNow()).filter(g => g.family).sort(() => Math.random() - 0.5);
+    this.combo = 0; this.row = 0; this.maxLives = W?.lives || (timed ? (S.set.pace === 'frenzy' ? 3 : 5) + (day ? up('spare') : 0) : 3); if (W?.lives) this.cozy = false; this.lives = this.maxLives; this.recent = []; this.recentR = []; this.over = false; this.failed = false; this.rushing = false; this.dark = 0; this.castDue = day && !this.teach ? castNow().filter(g => g.id !== this.tale?.who.id).sort(() => Math.random() - 0.5).slice(0, 3) : []; this.gull = null; this.ice = null; this.parade = null; this.rocks = null; this.outs = 0; this.slips = 0; { const beast = g => g.animal && g.animal !== 'alien'; this.zoo = W?.animals ? [...new Set([...guestsNow().filter(beast), ...GUESTS.filter(g => beast(g)).sort((a, b) => a.lvl - b.lvl).filter((g, i) => i < 10 || g.lvl <= L)])] : null; } this.familyDue = (this.zoo || guestsNow()).filter(g => g.family).sort(() => Math.random() - 0.5);
     this.stat = { served: 0, lost: 0, sentBack: 0, coins: 0, tips: 0, waste: 0, by: { bake: 0, skill: 0, fancy: 0 }, perfect: 0, bestCombo: 0, bestRow: 0, happy: 0, items: 0, newGuests: [], starUps: [], quality: 0, great: {}, week: 0, burnt: 0, fires: 0, cater: 0, rep0: S.rep };
-    this.tol = (1 + up('hands') * 0.09) * (this.teach ? 1.35 : L < 3 ? 1.15 : 1) * (this.cozy ? 1.2 : 1);
+    this.tol = (1 + fx('hands')) * (this.teach ? 1.35 : L < 3 ? 1.15 : 1) * (this.cozy ? 1.2 : 1);
+    this.xp = 1 + fx('cook'); this.uses = 0; this.limit = 3 + up('drawer'); this.helps = { freeze: 0, auto: 0, tips: 0 };
     this.hot = W?.hot || (ev === 'hot' ? 0.8 : 1);
     // what goes wrong today, and when
     this.todo = []; if (day && !this.calm) {
@@ -84,19 +88,20 @@ export class Shift {
     const f = this.t / this.dur; return (f > 0.42 && f < 0.66) || (this.plan.ev.id === 'double' && f > 0.1 && f < 0.3) || false;
   }
   gap() {
-    const base = this.mode === 'rush' ? Math.max(3, 9.5 - this.t * 0.02) : lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - up('sign') * 0.05) * lerp(1.12, 0.94, (S.rep - 1) / 4);
+    const base = this.mode === 'rush' ? Math.max(3, 9.5 - this.t * 0.02) : lerp(11, 6.2, clamp((S.lvl - 1) / 24)) * (1 - fx('sign')) * lerp(1.12, 0.94, (S.rep - 1) / 4);
     return base * (this.isRush() ? 0.58 : 1) * (this.teach ? 1.3 : 1) / this.pace.speed * (0.8 + Math.random() * 0.4);
   }
   update(dt) {
     if (this.over) return;
-    this.t += dt; const r = this.isRush(); if (r !== this.rushing) { this.rushing = r; this.emit('rush', r); }
+    const H = this.helps, still = H.freeze > 0; for (const k in H) if (H[k] > 0 && (H[k] = Math.max(0, H[k] - dt)) === 0) this.emit('worn', k);
+    if (!still) this.t += dt; const r = this.isRush(); if (r !== this.rushing) { this.rushing = r; this.emit('rush', r); }
     const waiting = this.guests.filter(g => g.state !== 'leave');
-    if (this.t < this.dur) {
+    if (still) { /* nobody comes in and nothing happens */ } else if (this.t < this.dur) {
       this.nextIn -= dt; if (!waiting.length) this.nextIn = Math.min(this.nextIn, 0.35);
       const j = this.asking ? -1 : this.todo.findIndex(q => this.t >= q[1] && !(['dark', 'gull', 'ufo', 'frost', 'parade', 'rocks'].includes(q[0]) && this.trouble)); if (j >= 0) this.happen(j);
       if (this.nextIn <= 0 && !this.asking && this.guests.filter(g => g.state !== 'leave').length < this.slots) { this.arrive(); this.nextIn = this.gap(); }
     } else if (!this.closing) { this.closing = true; this.emit('closing'); }
-    const panic = (this.fires.some(Boolean) ? 1.7 : 1) * (this.parade ? 1.8 : 1); this.pests(dt);
+    const panic = (this.fires.some(Boolean) ? 1.7 : 1) * (this.parade ? 1.8 : 1) * (still ? 0 : 1); if (!still) this.pests(dt);
     for (const g of [...this.guests]) {
       g.t += dt;
       if (g.state === 'come' && g.t > 0.55) { g.state = 'wait'; g.t = 0; this.emit('order', g); if (!this.ticket) this.pin(g.items[0]); }
@@ -110,7 +115,7 @@ export class Shift {
       if (this.over) return;
     }
     this.plan.goals.forEach((g, i) => { if (!this.met[i] && goalMet(g, this.stat, false)) { this.met[i] = true; this.emit('goal', g); } });
-    if (!this.dark) this.heat(dt); this.burn(dt); if (this.over) return;
+    if (!this.dark) this.heat(dt, still || H.auto > 0); if (!still) this.burn(dt); if (this.over) return;
     if (this.t >= this.dur && !this.guests.length) this.finish();
   }
   get trouble() { return !!(this.dark || this.gull || this.ice || this.parade || this.rocks || this.fires.some(Boolean)); }
@@ -145,7 +150,7 @@ export class Shift {
     if (busy >= this.slots || this.guests.some(g => g.g === (id === 'critic' ? CRITIC : DRIVER))) return; this.todo.splice(j, 1);
     if (id === 'critic') return this.arrive(CRITIC);
     // a catering call: a box of the same treat, no fuss, well paid
-    const L = this.menu.filter(r => !['layer', 'bread', 'pastry'].includes(r.cat)), r = L[Math.floor(Math.random() * L.length)], n = Math.min(6, 3 + Math.floor(S.lvl / 7)), pay = Math.round(r.price * n * 1.9), secs = Math.round((n * 15 + 22) * this.pace.wait);
+    const L = this.menu.filter(r => !['layer', 'bread', 'pastry'].includes(r.cat)), r = L[Math.floor(Math.random() * L.length)], n = Math.min(6, 3 + Math.floor(S.lvl / 7)), pay = Math.round(r.price * n * (1 + 0.9 * (1 + fx('van')))), secs = Math.round((n * 15 + 22) * this.pace.wait);
     const yes = () => { const g = this.arrive(DRIVER, Array.from({ length: n }, () => r)); g.max = secs; g.bonus = Math.round(pay - r.price * n); }, offer = { r, n, pay, secs };
     if (this.onOffer) { this.asking = true; this.onOffer(offer, ok => { this.asking = false; if (ok && !this.over) yes(); }); } else yes();
   }
@@ -163,7 +168,7 @@ export class Shift {
     const g = { g: pick, items: [], slot: free.length ? free[Math.floor(Math.random() * free.length)] : 0, state: 'come', t: 0, pat: 1, critic, cater: pick === DRIVER, bonus: 0, isNew: !who && !S.met[pick.id] };
     const twin = this.week?.twins && this.recipe(pick); for (let i = 0; i < (fixed ? fixed.length : n); i++) g.items.push(this.item(fixed ? fixed[i] : twin || this.recipe(pick), g, !fixed && !this.teach && !twin));
     const work = g.items.reduce((s, i) => s + 0.75 + (i.o.cat === 'layer' ? 0.7 : 0) + (CATS[i.o.cat].bake ? 0.25 : 0) + Math.max(0, i.o.n - 3) * 0.12, 0);
-    g.max = (lerp(this.calm || !day ? 48 : 42, 26, clamp((L - 1) / 24)) * (this.mode === 'rush' ? Math.max(0.35, 1 - this.t / 520) : 1) + 13 * (work - 1)) * this.pace.wait * (1 + up('chairs') * 0.08) * ({ calm: 1.25, quick: 0.84 }[pick.trait] || 1);
+    g.max = (lerp(this.calm || !day ? 48 : 42, 26, clamp((L - 1) / 24)) * (this.mode === 'rush' ? Math.max(0.35, 1 - this.t / 520) : 1) + 13 * (work - 1)) * this.pace.wait * (1 + fx('chairs')) * ({ calm: 1.25, quick: 0.84 }[pick.trait] || 1);
     if (!who) { if (g.isNew) this.stat.newGuests.push(pick); S.met[pick.id] ||= { v: 0 }; }
     this.guests.push(g); this.emit('arrive', g); return g;
   }
@@ -203,21 +208,22 @@ export class Shift {
   swap(i) { const b = this.bench && !isEmpty(this.bench) ? this.bench : null; if (!b && !this.park[i]) return false; this.bench = this.park[i]; this.park[i] = b; this.juggle(); this.emit('bench'); return true; }
   juggle() { if (this.ovens.every(Boolean) && this.park.every(Boolean)) tally('juggle'); }
   cost(d) { return Math.max(1, Math.round(CATS[d.cat].price * 0.2)); }
-  spend(n) { n = Math.min(n, S.coins + this.stat.coins); this.stat.coins -= n; this.stat.waste += n; return n; }
+  spend(n) { n = Math.min(Math.max(1, Math.round(n * PRICES[this.pace.id] * (1 - fx('pantry')))), S.coins + this.stat.coins); this.stat.coins -= n; this.stat.waste += n; return n; }
   bin() { const d = this.bench; if (!d) return; this.bench = null; const n = isEmpty(d) ? 0 : this.spend(this.cost(d)); if (n) { this.combo = 0; tally('bins'); } this.emit('bin', d, n); }
   bake() {
     const d = this.bench; if (!d || !CATS[d.cat].bake) return; if (isEmpty(d)) return this.emit('nope', 'Nothing to bake yet');
     if (d.cat === 'donut' && !d.p.stamped) return this.emit('nope', 'Cut it out first'); if (d.cat === 'pastry' && !((d.p.cuts || 0) >= 2)) return this.emit('nope', 'Fold it first');
     const i = this.ovens.findIndex((q, k) => !q && !this.fires[k] && !this.ice?.[k]); if (i < 0) return this.emit('nope', this.ice && this.ovens.includes(null) ? 'Frozen! Tap the ice' : 'Ovens are full'); this.bench = null; this.ovens[i] = d; this.picked = null;
-    const fry = !!CATS[d.cat].fry, dur = CATS[d.cat].bake * (1 - up('heat') * 0.1) * this.hot; d.oven = { dur, t: (d.oven?.t || 0) * (d.oven ? dur / d.oven.dur : 1), win: (3.6 + up('bell') * 1 + (S.lvl < 3 ? 2 : 0) + (this.cozy ? 3 : 0)) * this.hot, fry, helper: Math.random() < up('helper') * 0.2 }; d.p.baked = Math.max(0.02, d.p.baked || 0); this.juggle(); this.emit('baking', d, i);
+    const fry = !!CATS[d.cat].fry, dur = CATS[d.cat].bake * this.pace.bake * (1 - fx('heat')) * this.hot; d.oven = { dur, t: (d.oven?.t || 0) * (d.oven ? dur / d.oven.dur : 1), win: (3.6 + fx('bell') + (S.lvl < 3 ? 2 : 0) + (this.cozy ? 3 : 0)) * this.hot, fry, helper: Math.random() < fx('helper') }; d.p.baked = Math.max(0.02, d.p.baked || 0); this.juggle(); this.emit('baking', d, i);
   }
-  heat(dt) {
+  // hold = a goodie keeps every bake exactly where it should be
+  heat(dt, hold = false) {
     this.ovens.forEach((d, i) => {
-      if (!d || this.ice?.[i]) return; const v = d.oven, was = v.t; v.t += dt; const over = v.t - v.dur - v.win; d.p.baked = v.t < v.dur ? Math.max(0.02, v.t / v.dur * 0.98) : over <= 0 ? 1 : 1 + clamp(over / 5);
+      if (!d || this.ice?.[i]) return; const v = d.oven, was = v.t; v.t = hold ? Math.max(was, Math.min(v.dur, was + dt)) : was + dt; const over = v.t - v.dur - v.win; d.p.baked = v.t < v.dur ? Math.max(0.02, v.t / v.dur * 0.98) : over <= 0 ? 1 : 1 + clamp(over / 5);
       if (was < v.dur && v.t >= v.dur) this.emit('ready', d, i);
       if (v.helper && v.t > v.dur + v.win * 0.8) { v.helper = false; if (this.take(i, true)) this.emit('helped', d, i); return; }
       if (!v.smoky && over > 0) { v.smoky = true; this.stat.burnt++; this.emit('burning', d, i); }
-      if (over > (this.cozy ? 14 : 6.5) && !this.calm) this.ignite(i);
+      if (over > (this.cozy ? 14 : 6.5) + fx('alarm') && !this.calm) this.ignite(i);
     });
   }
   // lift something out, whether or not it is ready
@@ -226,7 +232,7 @@ export class Shift {
     this.ovens[i] = null; if (d.p.baked < 0.2) { d.p.baked = 0; d.oven = { ...d.oven, t: 0 }; } else bakeDone(d); if (quiet && this.bench) this.park[spot] = d; else { if (this.bench) this.park[spot] = this.bench; this.bench = d; }
     const f = d.p.baked; this.emit('lift', d, i); this.emit('bench'); if (!d.graded && f >= 0.98) { d.graded = true; this.score(f <= 1 ? 1 : f < 1.25 ? 0.6 : 0.2, 'oven', i); } return true;
   }
-  ignite(i) { if (this.fires[i]) return; const d = this.ovens[i]; this.ovens[i] = null; this.fires[i] = { hp: 7, t: 0, lost: !!d, spread: false }; this.stat.fires++; this.combo = 0; this.emit('fire', i); }
+  ignite(i) { if (this.fires[i]) return; const d = this.ovens[i]; this.ovens[i] = null; this.fires[i] = { hp: 7 - up('alarm'), t: 0, lost: !!d, spread: false }; this.stat.fires++; this.combo = 0; this.emit('fire', i); }
   douse(i) { const f = this.fires[i]; if (!f) return; if (--f.hp <= 0) { this.fires[i] = null; tally('fires'); most('firesDay', ++this.outs); const n = this.spend(8 + S.lvl * 3); this.emit('doused', i, n); } else this.emit('spray', i); }
   burn(dt) {
     this.fires.forEach((f, i) => {
@@ -244,7 +250,8 @@ export class Shift {
     const kind = verdict(v.q); it.q = v.q; S.rep = clamp(S.rep + (1 + 4 * v.q - S.rep) * (g.critic ? 0.16 : 0.03), 1, 5);
     if (v.refuse) { this.row = 0; this.combo = 0; this.stat.sentBack++; most('backs', this.stat.sentBack); this.spend(this.cost(d)); if (!this.teach) g.pat -= g.critic ? 1 : 0.3; if (this.cozy) g.pat = Math.max(0.12, g.pat); this.emit('refuse', g, d, v.notes[0]); if (g.pat <= 0) this.walkout(g); else if (!this.teach) this.loseHeart(); this.emit('bench'); return; }
     it.done = true; it.mark = kind; if (v.q >= 0.7) S.seen['c_' + it.o.cat] = 1; this.stat.items++; this.stat.quality += v.q; if (v.q >= 0.9 && !this.teach && d.cat === it.o.cat) { const s = it.r.price * v.q + Math.min(20, d.p.put.length); if (s > (this.star?.s || 0)) this.star = { s, name: it.r.name, ...snap(d) }; } if (v.q >= 0.8) { this.stat.week++; this.stat.great[it.o.cat] = (this.stat.great[it.o.cat] || 0) + 1; this.row++; this.stat.bestRow = Math.max(this.stat.bestRow, this.row); most('row', this.row); } else { this.row = 0; this.slips++; if (v.q < 0.55) this.combo = 0; }
-    if (v.q >= 0.55) { const id = it.r.id, rec = g.tale ? { n: 0, p: 0 } : (S.rec[id] ||= { n: 0, p: 0 }), before = stars(id); rec.n++; if (v.q >= 0.9) rec.p++; const now = stars(id); if (now > before) this.stat.starUps.push([it.r, now]); this.stat.by.bake += 7; this.stat.by.skill += 6 * v.q; this.stat.by.fancy += it.r.price / 5; }
+    if (v.q >= 0.55) { const id = it.r.id, rec = g.tale ? { n: 0, p: 0 } : (S.rec[id] ||= { n: 0, p: 0 }), before = stars(id); rec.n++; if (v.q >= 0.9) rec.p++; const now = stars(id); if (now > before) this.stat.starUps.push([it.r, now]); this.learn(1, v.q, it.r); }
+    if (v.q >= 0.8 && up('radio')) for (const o of this.guests) if (o !== g && o.state === 'wait') o.pat = Math.min(1, o.pat + fx('radio'));
     g.pat = clamp(g.pat + (v.q >= 0.8 ? 0.18 : v.q >= 0.55 ? 0 : -0.2), 0.05, 1); this.emit('plate', it, d, v); if (kind === 'perfect') this.score(1, 'serve');
     if (g.items.every(i => i.done)) this.pay(g); this.repin(g); this.emit('bench');
   }
@@ -253,11 +260,34 @@ export class Shift {
     const b = d.p.baked || 0, n = d.p.lay?.length || 0; if (CATS[d.cat].bake) { if (b > 1.12) tally('burnt'); if (b < 0.8) tally('raw'); } if (d.cat !== it.o.cat) tally('wrong'); if (d.cat === 'layer') most('tall', n); most('sprinkled', d.p.put.length); most('kinds', new Set(d.p.put.map(q => q.k)).size);
     if (!v.refuse && v.q >= 0.55 && g.pat < 0.07 && !this.cozy && !this.teach && g.items.filter(i => !i.done).length === 1) tally('close');
   }
+  learn(k, q, r) { const b = this.stat.by, m = k * this.xp; b.bake += 7 * m; b.skill += 6 * q * m; b.fancy += r.price / 5 * m; }
+  tipFor(g, base, pat, q) { const ev = this.plan.ev; return base * (0.08 + 0.42 * pat) * q * ({ sweet: 1.6, quick: pat > 0.5 ? 1.35 : 1 }[g.g.trait] || 1) * (1 + fx('jar')) * (1 + charm() * 0.015) * (0.7 + S.rep * 0.075) * (ev.id === 'sweet' ? 1.5 : 1) * (ev.id === 'party' ? 1.3 : 1); }
+  // ---- goodies, bought in the shop. Only on ordinary days, and only a few a day
+  get goodies() { return this.mode === 'day' && !this.teach && goodiesOpen(); }
+  // the ones that get a box: the critic, a caterer and a story guest want theirs made by hand
+  boxable() { return this.guests.filter(g => g.state === 'wait' && !g.critic && !g.cater && !g.tale).sort((a, b) => a.pat - b.pat).slice(0, 3); }
+  // why it cannot be used right now, or nothing when it can
+  cannot(k) { const baking = this.ovens.some((d, i) => d && d.oven.t < d.oven.dur && !this.ice?.[i]); return this.uses >= this.limit ? 'That was the last one for today' : !{ cookies: this.guests.some(g => g.state === 'wait' && g.pat < 0.98), flash: baking && !this.dark, tips: !this.helps.tips, auto: !this.helps.auto, freeze: !this.helps.freeze, boxes: this.boxable().length }[k] ? GOODS[k].nope : ''; }
+  use(k) {
+    if (this.over || !this.goodies || !Object.hasOwn(GOODS, k) || !have(k) || this.cannot(k)) return false; S.bag[k]--; this.uses++; save();
+    if (k in this.helps) this.helps[k] = GOODS[k].secs;
+    if (k === 'cookies') for (const g of this.guests) if (g.state === 'wait') { g.pat = Math.min(1, g.pat + 0.4); g.warned = 0; }
+    if (k === 'flash') for (const [i, d] of this.ovens.entries()) if (d && d.oven.t < d.oven.dur && !this.ice?.[i]) d.oven.t = d.oven.dur - 0.001;
+    const L = k === 'boxes' ? this.boxable() : []; this.emit('goody', k, L); for (const g of L) this.box(g); if (L.includes(this.ticket?.guest)) { this.repin(); this.suit(); }
+    return true;
+  }
+  // the treats are paid in full. Tips and XP are three quarters of the best there is, and less the longer this one had to wait.
+  // Nothing here touches the score of the day: not served, no goals, no stars, no combo, no rating
+  box(g) {
+    const left = g.items.filter(i => !i.done), base = g.items.reduce((s, i) => s + i.r.price, 0) * (1 + fx('case')), share = 0.75 * g.pat;
+    for (const i of left) { i.done = true; i.q = 1; this.learn(share, 1, i.r); if (this.asked?.[i.o.cat]) this.asked[i.o.cat]--; }
+    g.pay = Math.round(base * this.pace.pay); g.tip = Math.round(this.tipFor(g, base, 1, 1) * share * this.pace.pay * this.tipBonus); g.mood = 1; g.boxed = true; g.state = 'leave'; g.t = 0; this.stat.coins += g.pay + g.tip; this.emit('pay', g);
+  }
   pay(g) {
     const n = g.items.length, q = g.items.reduce((s, i) => s + i.q, 0) / n, ev = this.plan.ev, sp = this.plan.special, share = i => (i.q >= 0.8 ? 0.7 + 0.35 * i.q : i.q >= 0.55 ? 0.6 : 0.25);
-    const base = g.items.reduce((s, i) => s + i.r.price * share(i) * (1 + i.o.chips.length * 0.12) * (ev.cat === i.r.cat ? 1.4 : 1) * (sp && sp.id === i.r.id ? 1.5 : 1) * (1 + stars(i.r.id) * 0.04), 0) * (g.critic && q >= 0.85 ? 3 : 1);
+    const base = g.items.reduce((s, i) => s + i.r.price * share(i) * (1 + i.o.chips.length * 0.12) * (ev.cat === i.r.cat ? 1.4 : 1) * (sp && sp.id === i.r.id ? 1.5 : 1) * (1 + stars(i.r.id) * 0.04), 0) * (1 + fx('case')) * (g.critic && q >= 0.85 ? 3 : 1);
     const good = g.items.every(i => i.q >= 0.8), mult = 1 + Math.min(0.6, this.combo * 0.02), friend = g.critic || g.cater ? 0 : hearts(g.g.id);
-    const tip = !good ? 0 : base * (0.08 + 0.42 * g.pat) * q * mult * ({ sweet: 1.6, quick: g.pat > 0.5 ? 1.35 : 1 }[g.g.trait] || 1) * (1 + up('jar') * 0.1) * (1 + charm() * 0.015) * (1 + friend * 0.06) * (0.7 + S.rep * 0.075) * (ev.id === 'sweet' ? 1.5 : 1) * (ev.id === 'party' ? 1.3 : 1);
+    const tip = !good ? 0 : this.tipFor(g, base, g.pat, q) * mult * (1 + friend * 0.06) * (this.helps.tips > 0 ? 2 : 1);
     g.pay = Math.round((base + (g.cater && good ? g.bonus : 0)) * this.pace.pay); g.tip = Math.round(tip * this.pace.pay * this.tipBonus); g.mood = q > 0.85 && g.pat > 0.25 ? 2 : q >= 0.55 ? 1 : -1; if (g.mood === 2) this.stat.happy++; if (g.cater && good) this.stat.cater++;
     if (!g.critic && !g.cater && S.met[g.g.id]) { if (q >= 0.55) S.met[g.g.id].v += good && g.items.some(i => i.r.cat === g.g.fav) ? 2 : 1; g.heartUp = hearts(g.g.id) > friend && friend > 0 ? hearts(g.g.id) : 0; }
     if (g.cater && good) tally('cater'); if (g.critic && q >= 0.85) tally('critic'); if (g.tale) { g.told = good; if (good) delivered(this.tale.story.id); this.emit('tale', g, good); }
