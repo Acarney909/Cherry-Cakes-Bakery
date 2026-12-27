@@ -1,5 +1,8 @@
 // Customers and the baker. Drawn into a 100 x 150 box: feet at y = 150, head around y = 52.
 import { TAU, dark, light, ell, rr, poly, line, curve, star, heart, sprite } from './draw.js';
+import { shopOf, creatureOf } from './shops.js';
+import { hash, seedOf, breath, aim, blinks } from './motion.js';
+
 
 const HX = 50, HY = 52;
 function body(c, k, extra, kid) {
@@ -54,6 +57,13 @@ function extras(c, g, headTop) {
     case 'bow': { const y = headTop ?? 20; c.save(); c.translate(70, y + 4); c.rotate(0.4); poly(c, [[0, 0], [-14, -9], [-14, 9]], '#e0405b'); poly(c, [[0, 0], [14, -9], [14, 9]], '#e0405b'); ell(c, 0, 0, 4, 4, '#b72541'); c.restore(); break; }
     case 'flower': for (let i = 0; i < 5; i++) ell(c, 74 + Math.cos(i * TAU / 5) * 6, 30 + Math.sin(i * TAU / 5) * 6, 5, 5, '#fff'); ell(c, 74, 30, 4, 4, '#ffc62e'); break;
     case 'crown': poly(c, [[30, 22], [27, 2], [39, 11], [50, -2], [61, 11], [73, 2], [70, 22]], '#ffc62e'); ell(c, 50, 14, 3, 3, '#e0405b'); break;
+    // the presents of the shops after space, one for each that is finished
+    case 'party': c.save(); c.translate(54, 21); c.rotate(0.1); poly(c, [[-18, 4], [18, 4], [0, -33]], '#ff8fa8'); c.save(); c.beginPath(); c.moveTo(-18, 4); c.lineTo(18, 4); c.lineTo(0, -33); c.clip(); for (const y of [-2, -14, -25]) line(c, [[-20, y + 4], [20, y - 4]], '#ffe28c', 4); c.restore(); ell(c, 0, 4, 18, 3.6, '#e0607e'); for (const [x, y, k] of [[-5, -34, '#fff'], [5, -34, '#8fdbe0'], [0, -39, '#ffd23e']]) ell(c, x, y, 5, 5, k); c.restore(); break;
+    case 'pearls': for (let i = 0; i < 9; i++) { const a = Math.PI * (1.14 + i * 0.09), n = 4 - Math.abs(i - 4), x = 50 + Math.cos(a) * 33, y = 51 + Math.sin(a) * 33; ell(c, x, y, 4.4, 4.4, '#e8d9ea'); ell(c, x - 0.5, y - 0.6, 3.7, 3.7, '#fffafc'); if (n > 0 && i !== 4) ell(c, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 2.2, 2.2, '#8fdbe0'); } c.beginPath(); c.moveTo(50, 19); for (let i = 0; i <= 4; i++) { const a = Math.PI * (1.12 + i * 0.19); c.quadraticCurveTo(50 + Math.cos(a - 0.3) * 17, 18 + Math.sin(a - 0.3) * 19, 50 + Math.cos(a) * 13, 18 + Math.sin(a) * 15); } c.closePath(); c.fillStyle = '#ffb3a0'; c.fill(); for (const x of [-6, 0, 6]) line(c, [[50 + x * 0.3, 17], [50 + x, 6 + Math.abs(x) * 0.5]], '#ee8b78', 1.8); ell(c, 50, 17, 3.4, 3.4, '#fffafc'); break;
+    case 'wreath': for (let i = 0; i < 9; i++) { const a = Math.PI * (1.1 + i * 0.1), x = 50 + Math.cos(a) * 34, y = 51 + Math.sin(a) * 34; ell(c, x, y, 7.5, 3.6, '#7fb86f', a + 1.2); } for (let i = 0; i < 5; i++) { const a = Math.PI * (1.16 + i * 0.17), x = 50 + Math.cos(a) * 34, y = 51 + Math.sin(a) * 34, k = ['#c9b2f2', '#ff9ac0', '#fff', '#ffb98a', '#a9d8f5'][i]; for (let j = 0; j < 5; j++) ell(c, x + Math.cos(j * TAU / 5 - 1.57) * 4.4, y + Math.sin(j * TAU / 5 - 1.57) * 4.4, 3.8, 3.8, k); ell(c, x, y, 2.8, 2.8, '#ffc62e'); } break;
+    case 'toadstool': c.beginPath(); c.moveTo(10, 30); c.bezierCurveTo(6, -14, 94, -14, 90, 30); c.quadraticCurveTo(50, 40, 10, 30); c.closePath(); c.fillStyle = '#e0453f'; c.fill(); c.beginPath(); c.moveTo(12, 30); c.quadraticCurveTo(50, 41, 88, 30); c.quadraticCurveTo(50, 33, 12, 30); c.fillStyle = '#fff0dc'; c.fill(); for (const [x, y, a, b] of [[32, 13, 7, 6], [56, 5, 6, 4.6], [70, 18, 7.5, 6.6], [50, 22, 5, 4], [20, 25, 4, 3.6]]) ell(c, x, y, a, b, '#fffaf0'); curve(c, 22, 10, 28, 3, 38, 0, '#f5827a', 3); break;
+    // the prize of the grand finale: every puff another color, with a star that sparkles
+    case 'rainbow': { const P = [[34, 8, 15, 13, '#ff9ac0'], [66, 8, 15, 13, '#8fd3f4'], [50, 2, 18, 14, '#ffe07a']]; c.strokeStyle = '#1c1013'; c.lineWidth = 5; c.lineJoin = 'round'; for (const [x, y, a, b] of P) { ell(c, x, y, a, b); c.stroke(); } rr(c, 27, 9, 46, 19, 4); c.stroke(); for (const [x, y, a, b, k] of P) { ell(c, x, y, a, b, k); curve(c, x - a * 0.5, y - b * 0.5, x - a * 0.1, y - b * 0.86, x + a * 0.4, y - b * 0.6, light(k, 0.6), 3.4); } ['#ff9ac0', '#ffbd80', '#ffe07a', '#a9e0a0', '#8fd3f4', '#c9b2f2'].forEach((k, i) => rr(c, 27 + i * 7.67, 10, 8, 14, 1, k)); rr(c, 27, 21, 46, 7, 3, '#ffc62e'); star(c, 50, 23.5, 8, '#fff'); star(c, 50, 23.5, 5.4, '#f0536e'); star(c, 77, -5, 6.5, '#fff', 4, 0.3); star(c, 22, -4, 4.5, '#fff', 4, 0.3); break; }
     case 'gold':
     case 'chef': { const W = e === 'gold' ? '#ffd23e' : '#fff'; c.strokeStyle = '#1c1013'; c.lineWidth = 5; c.lineJoin = 'round'; for (const [x, y, a, b] of [[34, 8, 15, 13], [66, 8, 15, 13], [50, 2, 18, 14]]) { ell(c, x, y, a, b); c.stroke(); } rr(c, 27, 9, 46, 19, 4); c.stroke(); ell(c, 34, 8, 15, 13, W); ell(c, 66, 8, 15, 13, W); ell(c, 50, 2, 18, 14, W); rr(c, 27, 9, 46, 19, 4, W); rr(c, 27, 21, 46, 7, 3, '#e0405b'); if (e === 'gold') { curve(c, 38, -2, 45, -9, 55, -8, '#fff2b0', 4); ell(c, 29, 5, 3, 4, '#fff2b0'); curve(c, 41, 12, 40, 16, 41, 19, '#d9932a', 2.4); curve(c, 59, 12, 60, 16, 59, 19, '#d9932a', 2.4); star(c, 50, 24.5, 5.5, '#fff'); star(c, 76, -5, 6, '#fff', 4, 0.3); } break; }
   }
@@ -88,20 +98,32 @@ function human(c, g) {
 }
 // a pointed ear, s = -1 left or 1 right. Both feet sit well inside the head, which is drawn on top
 function ear(c, s, a, tip, b, k) { const X = x => 50 + s * x; c.beginPath(); c.moveTo(X(a[0]), a[1]); c.quadraticCurveTo(X((a[0] + tip[0]) / 2 - 1), (a[1] + tip[1]) / 2 - 3, X(tip[0]), tip[1]); c.quadraticCurveTo(X((b[0] + tip[0]) / 2 + 3), (b[1] + tip[1]) / 2 - 3, X(b[0]), b[1]); c.closePath(); c.fillStyle = k; c.fill(); }
+// both ears, each turned a little (l, r), for a pet that moves them
+const ROOT = { bunny: [15, 32], cat: [20, 40], fox: [20, 40], raccoon: [20, 40], dog: [28, 34], panda: [22, 32], koala: [28, 44], bear: [20, 34], hamster: [20, 34], pig: [20, 44], owl: [20, 44] };
+export const hasEars = a => a in ROOT;
+export function ears(c, g, l = 0, r = 0) {
+  const k = g.fur, d = dark(k, 0.18), a = g.animal, pink = '#f6a3ac'; if (!ROOT[a]) return; const [px, py] = ROOT[a];
+  for (const s of [-1, 1]) {
+    c.save(); c.translate(50 + s * px, py); c.rotate(s < 0 ? l : r); c.translate(-50 - s * px, -py); const x = q => 50 + s * q;
+    if (a === 'bunny') { ell(c, x(16), 8, 10, 28, k, s * 0.16); ell(c, x(16), 10, 5, 20, pink, s * 0.16); }
+    if (a === 'cat' || a === 'fox' || a === 'raccoon') { ear(c, s, [5, 34], [31, 1], [34, 54], a === 'raccoon' ? d : k); ear(c, s, [14, 32], [29, 12], [31, 40], a === 'fox' ? '#3a1822' : pink); }
+    if (a === 'panda') ell(c, x(26), 26, 13, 13, '#3a3038');
+    if (a === 'koala') { ell(c, x(35), 38, 19, 19, k); ell(c, x(35), 39, 12, 12, '#f4d9de'); }
+    if (a === 'bear' || a === 'hamster') { ell(c, x(26), 26, 12, 12, k); ell(c, x(26), 27, 6.5, 6.5, a === 'bear' ? light(k, 0.6) : pink); }
+    if (a === 'pig') ear(c, s, [5, 32], [37, 10], [34, 54], d); if (a === 'owl') ear(c, s, [4, 32], [35, 5], [34, 54], d);
+    if (a === 'dog') ell(c, x(33), 52, 11, 25, d, s * -0.25);
+    c.restore();
+  }
+}
+export const blush = c => { for (const x of [24, 76]) ell(c, x, 66, 6, 4, 'rgba(240,80,100,.3)'); };
 function animal(c, g) {
   const k = g.fur, d = dark(k, 0.18), pale = light(k, 0.6), a = g.animal, pink = '#f6a3ac';
   if (!g.bust) body(c, g.cloth);
-  if (a === 'bunny') for (const [x, r] of [[34, -0.16], [66, 0.16]]) { ell(c, x, 8, 10, 28, k, r); ell(c, x, 10, 5, 20, pink, r); }
-  if (a === 'cat' || a === 'fox' || a === 'raccoon') for (const s of [-1, 1]) { ear(c, s, [5, 34], [31, 1], [34, 54], a === 'raccoon' ? d : k); ear(c, s, [14, 32], [29, 12], [31, 40], a === 'fox' ? '#3a1822' : pink); }
-  if (a === 'panda') for (const x of [24, 76]) ell(c, x, 26, 13, 13, '#3a3038');
-  if (a === 'koala') for (const x of [15, 85]) { ell(c, x, 38, 19, 19, k); ell(c, x, 39, 12, 12, '#f4d9de'); }
-  if (a === 'bear' || a === 'hamster') for (const x of [24, 76]) { ell(c, x, 26, 12, 12, k); ell(c, x, 27, 6.5, 6.5, a === 'bear' ? pale : pink); }
-  if (a === 'pig') for (const s of [-1, 1]) ear(c, s, [5, 32], [37, 10], [34, 54], d);
-  if (a === 'owl') for (const s of [-1, 1]) ear(c, s, [4, 32], [35, 5], [34, 54], d);
+  if (a !== 'dog' && !g.noears) ears(c, g);
   if (a === 'frog') for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); }
   ell(c, HX, 56, a === 'hamster' ? 38 : 35, 32, k);
   let fy = 0, wide = 0;
-  if (a === 'dog') { for (const [x, r] of [[17, 0.25], [83, -0.25]]) ell(c, x, 52, 11, 25, d, r); ell(c, 50, 70, 17, 13, pale); ell(c, 50, 62, 6.5, 4.8, '#3a1822'); }
+  if (a === 'dog') { if (!g.noears) ears(c, g); ell(c, 50, 70, 17, 13, pale); ell(c, 50, 62, 6.5, 4.8, '#3a1822'); }
   if (a === 'cat') { ell(c, 50, 69, 12, 9, pale); poly(c, [[46, 61], [54, 61], [50, 66]], pink); for (const s of [-1, 1]) for (const y of [64, 69]) line(c, [[50 + s * 20, y], [50 + s * 36, y - 2 + (y - 64)]], d, 1.6); for (const x of [42, 50, 58]) line(c, [[x, 27], [x, 36]], d, 3.4); }
   if (a === 'bunny') { ell(c, 50, 69, 13, 9, pale); ell(c, 50, 62, 4.4, 3.2, pink); }
   if (a === 'bear') { ell(c, 50, 69, 16, 12, pale); ell(c, 50, 62, 6.4, 4.6, '#3a1822'); }
@@ -115,7 +137,7 @@ function animal(c, g) {
   if (a === 'penguin') { ell(c, 36, 60, 18, 20, '#fff'); ell(c, 64, 60, 18, 20, '#fff'); ell(c, 50, 74, 22, 13, '#fff'); poly(c, [[41, 63], [59, 63], [50, 74]], '#f39a2b'); }
   if (a === 'duck') { ell(c, 50, 68, 19, 9, '#f39a2b'); line(c, [[34, 69], [66, 69]], '#c06f14', 2); curve(c, 50, 26, 46, 14, 56, 12, k, 6); }
   if (a === 'frog') { for (const x of [32, 68]) { ell(c, x, 27, 9.5, 9.5, '#fff'); } ell(c, 50, 74, 26, 13, light(k, 0.35)); }
-  ell(c, 24, 66, 6, 4, 'rgba(240,80,100,.3)'); ell(c, 76, 66, 6, 4, 'rgba(240,80,100,.3)');
+  if (a !== 'dog' || !g.noears) blush(c);
   if (!g.bust) { poly(c, [[37, 92], [63, 92], [50, 110]], light(g.cloth, 0.55)); ell(c, 50, 93, 15, 4.6, light(g.cloth, 0.35)); }
   dress(c, g); if (a === 'frog') bulge(c, g, k);
 }
@@ -144,14 +166,15 @@ const FACE_Y = { frog: [-27, 5], hamster: [0, 2], fly: [-3, 6], worm: [-2, -2], 
 
 // just the hats and glasses, for the heads that pet.js draws itself
 // skull = the middle of the head and half its width and height; every hat is moved and scaled until it sits on the top of it
-const DROP = { crown: 7, bow: 7, chef: 5, gold: 5, beret: 3, flower: 2, hat: 1, party: 4 }, SKULL = { hamster: [50, 56, 38, 32], frog: [50, 49, 35, 32] };
-export function seat(c, g, hat, draw) { const [x, y, a, b] = g.skull || SKULL[g.animal] || [50, 56, 35, 32], q = a / 35; c.save(); c.translate(x, y - b + (DROP[hat] || 0) * q); c.scale(q, q); c.translate(-50, -24); draw(); c.restore(); }
+const DROP = { crown: 7, bow: 7, chef: 5, gold: 5, beret: 3, rainbow: 5, flower: 2, hat: 1, party: 4 }, SKULL = { hamster: [50, 56, 38, 32], frog: [50, 49, 35, 32] };
+export const skullOf = g => g.skull || SKULL[g.animal] || [50, 56, 35, 32];
+export function seat(c, g, hat, draw) { const [x, y, a, b] = skullOf(g), q = a / 35; c.save(); c.translate(x, y - b + (DROP[hat] || 0) * q); c.scale(q, q); c.translate(-50, -24); draw(); c.restore(); }
 // a frog's eyes sit on top of its head, so a hat goes behind them
 export function bulge(c, g, k) { if (g.extra?.some(e => !['bow', 'glasses', 'flower'].includes(e))) for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); ell(c, x, 27, 9.5, 9.5, '#fff'); } }
 export function dress(c, g) {
   for (const e of g.extra || []) {
     if (e === 'glasses') { const [x, y, z] = g.specs || [13 + (FACE_Y[g.animal]?.[1] || 0), 54 + (FACE_Y[g.animal]?.[0] || 0), 10]; for (const s of [-1, 1]) { c.beginPath(); c.arc(50 + s * x, y, z, 0, TAU); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); c.strokeStyle = '#4a2030'; c.lineWidth = 2.6; c.stroke(); } line(c, [[50 - x + z, y - 1], [50 + x - z, y - 1]], '#4a2030', 2.6); }
-    else if (e === 'headphones') { const [x, y, a, b] = g.skull || SKULL[g.animal] || [50, 56, 35, 32]; c.beginPath(); c.ellipse(x, y, a + 1, b + 1.5, 0, Math.PI * 1.02, Math.PI * 1.98); c.strokeStyle = '#3b3340'; c.lineWidth = 5; c.stroke(); for (const s of [-1, 1]) rr(c, x + s * (a + 1) - 6, y - 10, 12, 22, 6, '#ff5d86'); }
+    else if (e === 'headphones') { const [x, y, a, b] = skullOf(g); c.beginPath(); c.ellipse(x, y, a + 1, b + 1.5, 0, Math.PI * 1.02, Math.PI * 1.98); c.strokeStyle = '#3b3340'; c.lineWidth = 5; c.stroke(); for (const s of [-1, 1]) rr(c, x + s * (a + 1) - 6, y - 10, 12, 22, 6, '#ff5d86'); }
     else seat(c, g, e, () => extras(c, { ...g, extra: [e] }, 18));
   }
 }
@@ -161,27 +184,47 @@ export function faceOf(c, g, mood, blink) { const [dy, w] = FACE_Y[g.animal] || 
 export function eyesShut(c, g) { const [dy, w] = FACE_Y[g.animal] || [0, 0]; for (const x of [37 - w, 63 + w]) curve(c, x - 6, 53 + dy, x, 60 + dy, x + 6, 53 + dy, '#3a1822', 3); }
 export function mouthOf(c, g, mood) { if (!['duck', 'owl', 'penguin', 'parrot'].includes(g.animal)) mouth(c, mood, g.animal === 'pig' || g.animal === 'koala' ? 8 : 3); }
 
+// what the creatures of js/shops/ may borrow for their drawings
+const KIT = { body, ear, extras, mouth, face };
+// what a visitor needs to breathe or wear in a strange place: true = the bubble for space, or a drawing of the shop itself
+export const airOf = (town, g) => { if (town === 'space') return g.animal !== 'alien'; const b = shopOf(town), q = g.extra?.some(e => ['pearls', 'wreath', 'toadstool'].includes(e)) ? { ...g, extra: [...g.extra, 'hat'] } : g; return !!b?.aura && !(b.creature && creatureOf(g.animal) === b.creature) && ((c, t) => b.aura(c, q, g.town !== town, t)); };
+
+// is there room for one more hat? Some shops put something on the heads of their guests, and some creatures bring their own. Only the drawings know, so look at them
+const bares = new Map(), CROWN = [[34, -14, 32, 38, 40], [42, -8, 22, 20, 90]];
+export function bare(town, g) {
+  const key = town + g.id; if (bares.has(key)) return bares.get(key); const air = airOf(town, g), B = creatureOf(g.animal); let ok = air !== true;
+  for (const [f, [x, y, w, h, most]] of [[typeof air === 'function' && (c => air(c, 0)), CROWN[0]], [B && (c => B.body(c, g, KIT)), CROWN[1]]]) if (f && ok) { const v = document.createElement('canvas'), c = v.getContext('2d', { willReadFrequently: true }); v.width = w; v.height = h; c.translate(-x, -y); f(c); const D = c.getImageData(0, 0, w, h).data; let n = 0; for (let i = 3; i < D.length; i += 4) n += D[i] > 90; ok = n < most; }
+  bares.set(key, ok); return ok;
+}
+
 const cache = new Map();
-export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1, air = false) {
+// over = one more thing on top of the head, drawn along with every move: the paper hat of a party
+export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1, air = false, over = null) {
   const s = h / 150, key = g.id + '|' + (g.rev || '') + '|' + Math.round(h);
   let sp = cache.get(key);
-  if (!sp) { if (cache.size > 160) cache.clear(); sp = sprite(116 * s, 176 * s, Math.min(3, window.devicePixelRatio || 2), q => { q.scale(s, s); q.translate(8, 24); (g.animal === 'alien' ? alien : g.animal ? animal : human)(q, g); }); cache.set(key, sp); }
-  const wob = Math.sin(t * 2.2 + x) * 1.2 * bob, jump = mood >= 2 ? Math.abs(Math.sin(t * 7)) * 7 * s : 0;
-  c.save(); c.translate(x, footY - jump); c.scale(1 - wob * 0.006, 1 + wob * 0.012);
+  if (!sp) { if (cache.size > 160) cache.clear(); sp = sprite(116 * s, 176 * s, Math.min(3, window.devicePixelRatio || 2), q => { q.scale(s, s); q.translate(8, 24); const B = creatureOf(g.animal); B ? B.body(q, g, KIT) : (g.animal === 'alien' ? alien : g.animal ? animal : human)(q, g); }); sp.seed = seedOf(String(g.id)); cache.set(key, sp); }
+  // everybody breathes, shifts their weight, blinks and jumps for joy in their own time
+  const S = sp.seed, own = hash(S, 1), wob = bob ? breath(t + own * 9, (g.kid ? 1.7 : 2.4) + own * 1.1, S) * 1.3 * bob : 0, lean = bob ? aim(t, 2.8 + own * 2.4, S, 1, 5) * 0.016 * bob : 0; let jump = mood >= 2 && !bob ? Math.abs(Math.sin(t * 7)) * 7 * s : 0, land = 0;
+  if (mood >= 2 && bob) { const q = t / ((g.kid ? 0.36 : 0.42) + own * 0.12) + own, n = Math.floor(q), u = (q - n - 0.2) / 0.8; if (u > 0) jump = (hash(n, S) < 0.2 ? 1.5 : 5 + 4 * hash(n, S + 1)) * 4 * u * (1 - u) * s; else land = Math.sin((q - n) / 0.2 * Math.PI); }
+  c.save(); c.translate(x, footY - jump); if (lean) c.transform(1, 0, lean, 1, 0, 0); c.scale(1 - wob * 0.006 + land * 0.025, 1 + wob * 0.012 - land * 0.04);
   c.drawImage(sp, -58 * s, -174 * s, sp.w, sp.h);
   c.scale(s, s); c.translate(-50, -150);
-  const [dy, w] = FACE_Y[g.animal] || [0, 0], blink = (t + x * 0.13) % 4.2 < 0.13;
-  if (g.animal === 'alien') { alienFace(c, g, mood, blink); c.restore(); return; }
+  const [dy, w] = FACE_Y[g.animal] || [0, 0], blink = !!bob && blinks(t, 3 + own * 1.8, S);
+  // visitors from Earth need a bubble to breathe in, and that goes over everything else
+  const end = () => {
+    over?.(c, g); if (typeof air === 'function') air(c, t); else if (air) { c.beginPath(); c.ellipse(50, 47, 45, 46, 0, 0, TAU); c.fillStyle = 'rgba(190,235,255,.2)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.stroke(); curve(c, 16, 38, 20, 18, 36, 11, 'rgba(255,255,255,.9)', 5); rr(c, 27, 88, 46, 9, 4.5, '#cfd6e4'); }
+    c.restore();
+  };
+  if (g.animal === 'alien') { alienFace(c, g, mood, blink); return end(); }
+  const B = creatureOf(g.animal); if (B) { B.face(c, g, mood, blink, KIT, t); return end(); }
   face(c, mood, blink, dy, w);
   if (g.sex === 'f') for (const s of [-1, 1]) { const x = 50 + s * 13, y = mood >= 2 ? 54 : 51; line(c, [[x + s * 3.4, y - 1], [x + s * 8, y - 4]], '#3a1822', 2); line(c, [[x + s * 4, y + 1.6], [x + s * 9, y + 0.4]], '#3a1822', 2); }
   if (g.sex === 'm' && mood >= 0) for (const s of [-1, 1]) curve(c, 50 + s * 7.5, 44, 50 + s * 13, 40.5, 50 + s * 19, 43.5, dark(g.hairC || '#3a1822', 0.25), 3.6);
   if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal ? (g.animal === 'pig' || g.animal === 'koala' ? 8 : 3) : 0);
-  // visitors from Earth need a bubble to breathe in
-  if (air) { c.beginPath(); c.ellipse(50, 47, 45, 46, 0, 0, TAU); c.fillStyle = 'rgba(190,235,255,.2)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.stroke(); curve(c, 16, 38, 20, 18, 36, 11, 'rgba(255,255,255,.9)', 5); rr(c, 27, 88, 46, 9, 4.5, '#cfd6e4'); }
-  c.restore();
+  end();
 }
 export function portrait(g, size = 72, mood = 1) {
-  return sprite(size, size, Math.min(3, window.devicePixelRatio || 2), c => { const tall = g.animal === 'bunny' || /[ahtrc]/.test(g.look || '') || g.extra?.some(e => e === 'chef' || e === 'gold' || e === 'crown'); person(c, g, size / 2, size * (tall ? 1.46 : 1.52), size * (tall ? 1.24 : 1.42), mood, 1, 0); });
+  return sprite(size, size, Math.min(3, window.devicePixelRatio || 2), c => { const tall = g.animal === 'bunny' || creatureOf(g.animal)?.tall || /[ahtrc]/.test(g.look || '') || g.extra?.some(e => e === 'chef' || e === 'gold' || e === 'rainbow' || e === 'crown' || e === 'party'); person(c, g, size / 2, size * (tall ? 1.46 : 1.52), size * (tall ? 1.24 : 1.42), mood, 1, 0); });
 }
 export const flushPeople = () => cache.clear();
 export { star };

@@ -7,21 +7,25 @@ import { Contest } from './contest.js';
 import { tip, coaching } from './coach.js';
 import { GUESTS } from './people.js';
 import { facade, halfDoor, Drift, sky } from './scene.js';
-import { person, flushPeople } from './art-people.js';
+import { person, flushPeople, airOf } from './art-people.js';
+import { shopOf } from './shops.js';
 import { rnd } from './draw.js';
 import { townOf } from './towns.js';
 import { tonight } from './stories.js';
 import { check } from './stickers.js';
 import { VERSION, since } from './news.js';
 import { pet, petArt, stray, adoptable } from './pet.js';
+import { rhythm } from './moves.js';
+import { sway } from './motion.js';
 import { settle, score } from './week.js';
 import { weekCard, tested } from './extras.js';
+import { map } from './map.js';
 import { wake, rest, setTune, menuTune } from './audio.js';
 
 const stage = document.getElementById('stage'), cv = document.getElementById('game'), c = cv.getContext('2d'), probe = document.getElementById('probe');
 const view = { W: 390, H: 844, st: 0, sb: 0, scale: 2, k: 1 };
 let play = null, front = null, drift = null, t = 0, last = 0, occ = st.occasion();
-const look = () => { const q = occ?.look || st.season(); return S.town === 'snow' ? 'snow' : S.town !== 'home' && !['hearts', 'confetti'].includes(q) ? '' : q; }, tune = () => setTune(menuTune());
+const look = () => { const q = occ?.look || st.season(); return S.town === 'snow' ? 'snow' : shopOf(S.town)?.drift && !['hearts', 'confetti'].includes(occ?.look) ? shopOf(S.town).drift : S.town !== 'home' && !['hearts', 'confetti'].includes(q) ? '' : q; }, tune = () => setTune(menuTune());
 
 const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
 function size() {
@@ -31,10 +35,11 @@ function size() {
   cv.width = Math.round(w * dpr); cv.height = Math.round(vh * dpr); flushPeople(); front = null; play?.layout();
 }
 function drawHome(dt) {
+  if (document.querySelector('#ui .page.still')) return; // the map covers all of it, and scrolls better alone
   front ||= facade(view.W, view.H, view.st, view.sb, view.scale, look(), S.town === 'home' && S.personal?.her ? S.personal.her + "'s Bakery" : townOf(S.town).shop); drift ||= new Drift(look(), 26);
-  c.drawImage(front, 0, 0, front.w, front.h); const b = front.base; person(c, ui.me(), front.doorX, b + 2, 124, t % 9 < 1.6 ? 2 : 1, t, 1); halfDoor(c, front.doorX, b); { const g = pet(); if (g) petArt(c, g, 176, b - 32, 0.46, { mood: t % 17 < 13 ? 0 : 1, t }); else if (adoptable()) stray(c, 186, b - 32, 0.5, t); }
+  c.drawImage(front, 0, 0, front.w, front.h); const b = front.base; person(c, ui.me(), front.doorX, b + 2, 124, t % 9 < 1.6 ? 2 : 1, t, 1); halfDoor(c, front.doorX, b); { const g = pet(); if (g) { const w = rhythm(t, 16, 0.4); petArt(c, g, 176, b - 32, 0.46, { mood: w.on ? 1 : 0, up: w.up, t }); } else if (adoptable()) stray(c, 186, b - 32, 0.5, t); }
   // townsfolk strolling past
-  const pals = st.guestsNow(); for (let i = 0; i < 3; i++) { const q = t * (15 + i * 4) + i * 190, lap = Math.floor(q / 560), x = q % 560 - 80, g = pals[Math.floor(rnd(lap * 7 + i * 13) * pals.length)]; person(c, g, i % 2 ? 390 - x : x, view.H - view.sb - 166 + i * 6 + Math.abs(Math.sin(t * 6 + i)) * -3, 78, 1, t, 1, S.town === 'space' && g.animal !== 'alien'); }
+  const pals = st.guestsNow(); for (let i = 0; i < 3; i++) { const q = t * (15 + i * 4) + i * 190 + sway(t * 0.3, i + 3) * 14, lap = Math.floor(q / 560), x = q % 560 - 80, g = pals[Math.floor(rnd(lap * 7 + i * 13) * pals.length)]; person(c, g, i % 2 ? 390 - x : x, view.H - view.sb - 166 + i * 6 + Math.abs(Math.sin(q / (4 + i * 0.7))) * -3, 78, 1, t, 1, airOf(S.town, g)); }
   drift.draw(c, dt, view.H, t);
 }
 function frame(now) {
@@ -54,18 +59,18 @@ function over(shift, quit) {
   S.total.served += s.served; S.total.perfect += s.perfect; S.total.combo = Math.max(S.total.combo, s.bestCombo); S.total.coins += Math.max(0, total);
   const week = shift.week && (!quit || shift.met[0]) ? settle(score(shift)) : null; if (week) { ups.push(...week.ups); if (week.first) s.starUps = []; }
   const record = shift.mode === 'rush' && s.served > S.best; if (record) S.best = s.served;
-  let note = null, tale = null, locals = null; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
+  let note = null, tale = null, locals = null; if (day && !quit && !failed) { const T = st.trip(); S.day++; note = st.nextNote(); if (note) S.read.push(st.mark(note)); { const had = st.localsNow().length; st.logDay(stars3, total); T.stars += stars3; T.days++; locals = st.localsNow().slice(had); } tale = tonight(); }
   const peeled = [...(play?.earned || []), ...check()];
   save(); ui.clear(); ui.summary({ stat: s, mode: shift.mode, stars3, met, goals, bonus, total, ups, note, record, failed, quit, won: peeled, tale, locals, week, shot: shift.star }, go);
 }
 const onTip = (id, spot, done) => tip(id, spot, done);
 function start(mode) {
-  ui.clear(); wake(); flushPeople();
+  ui.clear(); ui.again(); wake(); flushPeople();
   play = new Play(view, { mode, look: look(), tips: occ ? 2 : 1, onPause: pause, onOver: sh => over(sh), onTip, onBag: ui.bagCard, onOffer: (o, cb) => tip('cater', null, () => ui.offer(o, cb)) });
 }
 // the scenery flips over, and there is the marquee
 function enter(mode, tier) {
-  ui.clear(); wake(); flushPeople(); const make = () => { play = new Contest(view, { mode, tier, look: look(), onPause: pause, onTip, onDone: mode === 'contest' ? judged : c => { c.freeze(); tested(c.dish, to => { c.thaw(); if (to) go('leave', to); }); } }); if (mode === 'test') play.from = tier || 'mine'; play.meLook = ui.me(); };
+  ui.clear(); ui.again(); wake(); flushPeople(); const make = () => { play = new Contest(view, { mode, tier, look: look(), onPause: pause, onTip, onDone: mode === 'contest' ? judged : c => { c.freeze(); tested(c.dish, to => { c.thaw(); if (to) go('leave', to); }); } }); if (mode === 'test') play.from = tier || 'mine'; play.meLook = ui.me(); };
   if (S.set.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return make(); cv.classList.remove('flip'); void cv.offsetWidth; cv.classList.add('flip'); if (play) play.paused = play.over = true; setTimeout(make, 400); setTimeout(() => cv.classList.remove('flip'), 820);
 }
 function judged(c) {
@@ -76,15 +81,16 @@ function pause() { if (!play || play.paused || play.over || play.shift?.over || 
 let homeKey = ''; const dayKey = () => st.today() + sky();
 export function go(where, arg) {
   if (where === 'contest' || where === 'test') return enter(where, arg);
-  if (where === 'weekly') { go('home'); return weekCard(go); }
-  if (where === 'retry') { go('home'); return ui.intro(go); }
-  if (where === 'leave') { const back = arg || play?.from; tune(); go('home'); if (back) ui.book(go, back); return; }
+  if (where === 'weekly') { go('home', 'quiet'); return weekCard(go); }
+  if (where === 'retry') { go('home', 'quiet'); return ui.intro(go); }
+  if (where === 'leave') { const back = arg || play?.from; tune(); go('home', back && 'quiet'); if (back) ui.book(go, back); return; }
   if (where === 'home') {
-    const o = st.occasion(), changed = o?.id !== occ?.id; if (changed) { occ = o; drift = null; }
-    play = null; front = null; tune(); homeKey = dayKey(); ui.home(go); if (changed && S.seen.hello) celebrate();
+    const o = st.occasion(); if (o?.id !== occ?.id) { occ = o; drift = null; ui.again(); }
+    play = null; front = null; tune(); homeKey = dayKey(); ui.home(go, arg === 'quiet' ? null : celebrate);
   }
   if (where === 'arrive') { occ = st.occasion(); drift = null; arrive(); }
   if (where === 'intro') ui.intro(go);
+  if (where === 'map') map(go, arg);
   if (where === 'day' || where === 'rush' || where === 'week') start(where);
   if (where === 'quit') { const sh = play.shift; sh.over = true; over(sh, true); }
   if (where === 'redraw') { occ = st.occasion(); front = drift = null; }
@@ -109,17 +115,17 @@ function takeGift() {
   try { const p = st.cleanPersonal(st.decode(m[1]).gift); if (p) { S.personal = p; S.giftHash = m[1]; save(); } } catch { ui.toast('That gift link is incomplete'); }
 }
 function celebrate() {
-  const y = new Date().getFullYear(); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => document.querySelector('.veil') || go('home')); }
+  const y = new Date().getFullYear(); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => go('home')); }
 }
 function arrive() {
-  occ = st.occasion(); go('home'); const known = S.seen.hello, news = known && S.ver !== VERSION ? since(S.ver) : []; S.ver = VERSION; if (!known) { S.seen.hello = 1; save(); return ui.welcome(celebrate); }
+  occ = st.occasion(); go('home', 'quiet'); const known = S.seen.hello, news = known && S.ver !== VERSION ? since(S.ver) : []; S.ver = VERSION; if (!known) { S.seen.hello = S.seen.foods = 1; save(); return ui.welcome(() => go('home')); }
   // somebody who played before sees what is new, once. Newcomers have nothing to compare it with
-  save(); if (news.length) ui.whatsNew(news, celebrate); else celebrate();
+  save(); news.length ? ui.whatsNew(news, () => go('home')) : go('home');
 }
 Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('800 20px Nunito')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => {
   size(); takeGift(); bank(); requestAnimationFrame(frame);
   // in Safari itself (not the installed app), suggest installing before she starts
-  if (navigator.standalone === false && window.top === window.self) { go('home'); ui.install(arrive); } else arrive();
+  if (navigator.standalone === false && window.top === window.self) { go('home', 'quiet'); ui.install(arrive); } else arrive();
   navigator.storage?.persist?.().catch(() => {});
 });
 // A phone keeps the game in memory for days, so opening it is often just waking it up. Look for a new version then too, not only on a fresh start,

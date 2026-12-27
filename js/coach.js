@@ -3,6 +3,7 @@ import { S, save } from './store.js';
 import { ell, rr, curve, sprite, INK } from './draw.js';
 import { sfx } from './audio.js';
 import { CHALLENGES } from './challenges.js';
+import { NEW } from './shops.js';
 
 export const TIPS = {
   ticket: ['This is the order', "I'm Pip! I'll show you around. Up here is the ticket: exactly what your customer wants, and how many of each."],
@@ -34,7 +35,8 @@ export const TIPS = {
   rocks: ['Asteroids!', 'Tap every rock before it lands! They rattle customers and knock treats right out of the oven. Big ones take two taps, and golden ones are full of coins.'],
   stickers: ['Your sticker book', 'You earn stickers for clever things, brave things and very silly things. Open the book to peel the new ones: every sticker pays coins!'],
   tales: ['Customer stories', 'Your regulars have lives of their own. Be kind to them, and at closing time you may find out more.'],
-  travel: ['Where to next?', 'Finish every day and every story in one shop, and the road to the next one opens. There are five shops in all, and the last one is very far away.'],
+  travel: ['Where to next?', 'Finish every day and every story in one shop, and the road to the next one opens. There are ten shops in all, and some of them are very far away.'],
+  map: ['Your map', 'Every day you work is a stop on the road, with the stars you got. Tap a stop to see how that day went.'],
   goals: ['Bonus goals', 'Every day has three. They get a tick as you finish them, and each one pays extra at closing time.'],
   shop: ['You have coins!', 'Spend them here: more ovens, faster ovens, patient customers, and pretty things for the shop.'],
   rush4: ['Endless Rush is open', 'No closing time, and it keeps getting faster. How many can you serve before you lose three hearts?'],
@@ -49,13 +51,16 @@ export const TIPS = {
   stack: ['Build it up', 'Pick a sponge and tap when it is right above the cake. Use Filling between the layers. There is no limit, but a crooked tower falls!'],
 };
 // every contest is new, so every contest is explained
-for (const C of CHALLENGES) { const say = C.gist || C.how; TIPS['ch_' + C.id] = [C.name, `${C.rule}${/[.!?]$/.test(C.rule) ? '' : '.'} ${say}${/[.!?]$/.test(say) ? '' : '.'} The judges mark: ${C.marks.map(m => m[0]).join(', ')}.`]; }
+for (const b of NEW) for (const k in b.hazards) TIPS[k] = b.hazards[k].tip;
+for (const C of CHALLENGES) { const say = typeof C.how === 'string' ? C.how : C.gist; TIPS['ch_' + C.id] = [C.name, `${C.rule}${/[.!?]$/.test(C.rule) ? '' : '.'} ${say}${/[.!?]$/.test(say) ? '' : '.'} The judges mark: ${C.marks.map(m => m[0]).join(', ')}.`]; }
 // the first time each kind of treat is made
 const HOW = {
   cookie: ['Cookies', 'Tap out balls of dough. More balls make a bigger cookie, so check the number on the ticket. Bake, then decorate.'], drink: ['Drinks', 'Choose a glass or a mug, hold to pour up to the pink line, then swirl on whipped cream.'],
   donut: ['Donuts', 'Hold your finger on the dough, slide the cutter to the middle and let go. Where you let go is where it cuts! Then fry it, dunk it in glaze and add the toppings.'], layer: ['Layer cakes', 'Bake a sponge, then stack more on top as it swings past. The ticket says how many layers. Then rub on the frosting.'],
   pie: ['Pies', 'Pour the filling, then swipe four times for the pastry strips. Bake it, then decorate.'], sundae: ['Sundaes', 'Drop scoops one by one, as many as the ticket says. Then drizzle the sauce. No oven needed.'],
   pastry: ['Pastries', 'Roll the dough flat, add the filling, choose how to fold it, and bake.'], bread: ['Breads', 'Pick a dough, knead it well, choose the shape, slash the top three times, and bake.'], macaron: ['Macarons', 'Pipe three shells, bake, then filling, shell, filling, shell. They can go as high as you want.'],
+  cakepop: ['Cake pops', 'Fill the round mold and bake it. Hold the stick over the middle of the ball and slide straight down. Then hold to dunk it, let go near the pink line, and decorate.'],
+  waffle: ['Waffles', 'Pour the batter on the iron up to the pink line and let it cook. Then slide your finger all over the waffle until every little pocket is full of sauce.'],
 };
 for (const k in HOW) TIPS['how_' + k] = HOW[k];
 

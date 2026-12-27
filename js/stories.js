@@ -1,11 +1,12 @@
 // Customer stories. A chapter plays after closing time, once the people in it are close enough friends.
 // Some chapters end with a special order: that person walks in on the next day, and the story waits until it is baked well.
 import { progress } from './towns.js';
-import { S, hearts, family, addXp, save } from './store.js';
+import { S, hearts, family, addXp, save, logTale } from './store.js';
 import { GUESTS, TOWNIES } from './people.js';
 import { CATS } from './recipes.js';
+import { NEW } from './shops.js';
 
-const O = (name, cat, a, b, ts, more = {}) => ({ name, cat, a, b: b || '', shape: '', n: { layer: 3, sundae: 3, macaron: 2, cookie: 4 }[cat] || 0, lay: null, ts, lat: cat === 'pie' ? 4 : 0, ...more });
+const O = (name, cat, a, b, ts, more = {}) => ({ name, cat, a, b: b || '', shape: { drink: 'glass', pastry: 'danish' }[cat] || '', n: { layer: 3, sundae: 3, macaron: 2, cookie: 4 }[cat] || 0, lay: null, ts, lat: cat === 'pie' ? 4 : 0, ...more });
 // chapter: [title, hearts needed, place, [[who, what they say]...], order?, [what is said when it is delivered]]. who: 0 and up = the cast, 'you' = the baker, '' = the narrator
 export const STORIES = [
   { id: 'shy', name: 'Two Shy Hearts', cast: ['p10', 'p6'], lvl: 3, end: 'The wedding of the year, with your cake in the middle of it.', ch: [
@@ -87,9 +88,10 @@ export const STORIES = [
     ['No windows', 1, 'space', [[1, 'I rule seven suns, and I have never once been asked how my day was.'], [0, 'How was your day?'], [1, '...'], [1, 'Long. Thank you. Is this seat taken?']]],
     ['A cake for a queen', 2, 'space', [[0, 'It is her birthday. She did not tell anyone. I saw it on a coin.'], ['you', 'How old is she?'], [0, 'You cannot fit that many candles on a cake. Four layers, all galaxy. Put rockets on it.']], O('A Birthday for a Queen', 'layer', 'galaxy', 'sdust', [['rocket', 4]], { n: 4 }), [[1, 'In four thousand years, nobody has ever sung that song to me.'], [0, 'We did not know the words. We just hummed loudly.'], [1, 'It was perfect.']]],
     ['The gift', 3, 'space', [[1, 'A queen may name one star in her lifetime. I have been saving mine.'], [0, 'It is that one! Next to the moon! The small red one!'], [1, 'It is called Cherry. For the baker who fed the whole sky.'], ['', 'You came a very long way from one little shop on a corner. And you can still see it from here.']]] ] },
+  ...NEW.flatMap(b => (typeof b.stories === 'function' ? b.stories(O) : b.stories).map(s => ({ lvl: 1, ...s, town: b.town.id }))),
 ];
 // where a story happens, for the story book
-export const NAMES = { home: 'Cherry Cakes', sea: 'Seaside', china: 'Chinatown', snow: 'the Arctic', space: 'Space' };
+export const NAMES = { home: 'Cherry Cakes', sea: 'Seaside', china: 'Chinatown', snow: 'the Arctic', space: 'Space', ...Object.fromEntries(NEW.map(b => [b.town.id, b.town.the || b.town.name])) };
 const ALL = [...GUESTS, ...TOWNIES]; export const actor = id => ALL.find(g => g.id === id);
 export const storyById = id => STORIES.find(s => s.id === id);
 export const at = id => S.tale[id]?.c || 0;
@@ -122,7 +124,7 @@ export function played(t) {
   if (t.person) S.famDay = S.day; else { S.taleN = S.taleDay === S.day ? S.taleN + 1 : 1; S.taleDay = S.day; } const pay = (coins, xp) => { S.coins += coins; S.total.coins += coins; return { coins, xp, ups: addXp({ story: xp }) }; }; let r;
   if (t.person) { S.tale['f_' + t.person.id] = { c: t.n + 1 }; r = pay(40 + S.lvl * 3, 30); }
   else { const q = (S.tale[t.story.id] ||= { c: 0 }), c = t.story.ch[t.n]; if (c[4] && !t.after) { q.o = 1; r = { coins: 0, xp: 0, ups: [], order: c[4] }; } else { q.c = t.n + 1; q.o = 0; const end = q.c >= t.story.ch.length; r = { ...pay(end ? 200 + S.lvl * 15 : 40 + S.lvl * 4, end ? 90 : 30), end }; } }
-  save(); return r;
+  if (t.story) logTale(t.story.id, t.n); save(); return r;
 }
 // what the next chapter is waiting for, in words
 export function waitingFor(s) {

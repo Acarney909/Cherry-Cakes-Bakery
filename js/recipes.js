@@ -2,6 +2,8 @@
 //   a = first pick (batter, dough, filling...), b = second pick (frosting, glaze...), t = topping.
 // To add one, append a row to its category. Never reorder or rename ids: saves refer to them.
 
+import { NEW, TOPS, TASTES } from './shops.js';
+
 export const FLAVORS = {
   van: ['Vanilla', '#f8e2a8'], choc: ['Chocolate', '#6d3b24'], cherry: ['Cherry', '#d3213f'],
   straw: ['Strawberry', '#f27a92'], lemon: ['Lemon', '#ffdf4f'], blue: ['Blueberry', '#5c62b8'],
@@ -28,6 +30,9 @@ export const FLAVORS = {
   salt: ['Salted caramel', '#dba155'], pine: ['Pineapple', '#ffd84a'], lychee: ['Lychee', '#fbd3dc'], lagoon: ['Blue lagoon', '#3fb6dc'], spice: ['Mulled spice', '#9c3b2e'], chest: ['Chestnut', '#8f5b3a'], snow: ['Snow cream', '#eef6ff'], cocoa: ['Hot cocoa', '#7a4a35'], yuzu: ['Yuzu', '#f4e04d'], redb: ['Red bean', '#8e3b3a'], lotus: ['Lotus paste', '#c4853f'], taro: ['Taro', '#b79ad6'], jas: ['Jasmine', '#dcebb4'],
   galaxy: ['Galaxy grape', '#5b3fa8'], moon: ['Moon cheese', '#f6e08a'], sdust: ['Stardust', '#ffd3ee'], mars: ['Blood orange', '#e2502f'], comet: ['Blue raspberry', '#5fcdee'], glow: ['Green apple', '#93ee6a'],
   bubble: ['Bubblegum', '#ff9ac9'], cran: ['Cranberry', '#b81f3c'], sesame: ['Black sesame', '#6b6670'], potato: ['Sweet potato', '#e8853a'],
+  ...TASTES,
+  bday: ['Birthday cake', '#ffd8c4'], cdough: ['Cookie dough', '#dcae72'], bscotch: ['Butterscotch', '#e39a2f'], bmilk: ['Buttermilk', '#f6dfa6'],
+
 };
 
 // name, colour, shape drawn by art-food.js
@@ -52,12 +57,14 @@ export const TOPPINGS = {
   cran: ['Cranberries', '#c9203f', 'ball'], bstar: ['Blue stars', '#6fb4ec', 'star'], daisy: ['Sugar daisies', '#fffaf0', 'flower'], ghost: ['Gummy hearts', '#8fd05c', 'heart'],
   flk: ['Chocolate flakes', '#5b3220', 'flk'], wcurl: ['White chocolate curls', '#fff1d2', 'curl'], pbcup: ['Peanut butter cups', '#6d3b24', 'pbcup'], gbear: ['Gummy bears', '#e8344e', 'gbear'], gworm: ['Gummy worms', '#ff9d2e', 'gworm'],
   gring: ['Sour gummy rings', '#ff8a3c', 'gring'], gdrop: ['Gumdrops', '#b066d6', 'gdrop'], jbean: ['Jelly beans', '#f0568a', 'jbean'], hcomb: ['Honeycomb bits', '#eda52a', 'cube'],
+  cdriz: ['Chocolate squiggles', '#4a2416', 'zig'], wdriz: ['White squiggles', '#fff6e2', 'zig'], pdriz: ['Pink squiggles', '#ff86b0', 'zig'], spearl: ['Sugar pearls', '#f6edf6', 'spearl'], butter: ['Butter pats', '#ffe272', 'pat'], bana: ['Banana slices', '#fbe59a', 'bana'],
   // from the other towns: 2 keeps them out of the contests
   shell: ['Candy shells', '#ffb59a', 'shell', 2], sfish: ['Sugar starfish', '#ff9250', 'sfish', 2], taffy: ['Saltwater taffy', '#ff9ac0', 'taffy', 2],
   snowf: ['Snowflake sprinkles', '#8fd0f2', 'snowsp', 2], gman: ['Gingerbread men', '#b5722f', 'gman', 2], stick: ['Cinnamon sticks', '#9a5a30', 'stick', 2], sball: ['Snowballs', '#ffffff', 'sball', 2],
   boba: ['Tapioca pearls', '#4a2a22', 'boba', 2], fort: ['Fortune cookies', '#e5ab5c', 'fort', 2], drag: ['Dragon fruit', '#f03f8c', 'drag', 2], mochi: ['Mochi bites', '#ffd0dc', 'mochi', 2], coinc: ['Chocolate coins', '#f0b62f', 'coinc', 2],
   // space: mostly real candy, and a few silly ones
   srock: ['Space rocks', '#7d7396', 'srock', 2], planet: ['Candy planets', '#ff9d5c', 'planet', 2], rocket: ['Sugar rockets', '#f4f1f8', 'rocket', 2], popc: ['Popping candy', '#5fd0e8', 'popc', 2], crys: ['Rock candy', '#9d7ae0', 'crys', 2],
+  ...TOPS,
   // for the silliest contest only: never on an order, never on a normal shelf
   sock: ['Old socks', '#8c9bb0', 'sock', 1], fish: ['Fish bones', '#e6ecef', 'fish', 1], worm: ['Wiggly worms', '#d98a94', 'worm', 1], eye: ['Eyeballs', '#ffffff', 'eye', 1], slime: ['Green slime', '#8ccf3c', 'slime', 1], shroom: ['Soggy mushrooms', '#a98a6d', 'shroom', 1], onion: ['Raw onions', '#d9b3dd', 'onion', 1],
 };
@@ -74,6 +81,8 @@ export const CATS = {
   bread: { name: 'Breads', one: 'Bread', lvl: 12, price: 15, aName: 'Dough', bake: 8.5 },
   macaron: { name: 'Macarons', one: 'Macaron', lvl: 15, price: 20, aName: 'Shells', bName: 'Filling', bake: 5 },
   layer: { name: 'Layer cakes', one: 'Layer cake', lvl: 5, price: 26, aName: 'Batter', bName: 'Frosting', bake: 8 },
+  cakepop: { name: 'Cake pops', one: 'Cake pop', lvl: 4, price: 13, aName: 'Batter', bName: 'Coating', bake: 4.5 },
+  waffle: { name: 'Waffles', one: 'Waffle', lvl: 9, price: 16, aName: 'Batter', bName: 'Sauce', bake: 5.5, iron: true },
 };
 
 // [name, a, b, t, shape]
@@ -178,24 +187,48 @@ const ROWS = {
     ['Peppermint Winter Cake', 'choc', 'mint', 'cane'], ['Sweetheart Cake', 'straw', 'rose', 'heart'],
     ['Royal Wedding Cake', 'white', 'white', 'gold'],
     ['Tres Leches Cake', 'tres', 'cream', 'cinn'], ['Candy Shop Cake', 'bubble', 'bubble', 'gworm'], ['Sticky Toffee Cake', 'toffee', 'toffee', 'toff'], ['Daisy Chain Cake', 'lemon', 'mint', 'daisy'], ['Fig and Honey Cake', 'honey', 'cheese', 'pecan']],
+  cakepop: [
+    ['Cherry Kiss Pop', 'van', 'cherry', 'wdriz'], ['Birthday Wish Pop', 'bday', 'white', 'rain'],
+    ['Double Chocolate Pop', 'choc', 'choc', 'wdriz'], ['Strawberry Swirl Pop', 'straw', 'white', 'pdriz'],
+    ['Cookie Dough Pop', 'cdough', 'white', 'chip'], ['Lemon Sunshine Pop', 'lemon', 'lemon', 'spearl'],
+    ['Red Velvet Valentine Pop', 'velvet', 'rose', 'heart'], ['Cookies and Cream Pop', 'choc', 'white', 'cookie'],
+    ['Mint Meltaway Pop', 'choc', 'mint', 'csprink'], ['Peanut Butter Cup Pop', 'choc', 'pb', 'pbcup'],
+    ['Cotton Candy Cloud Pop', 'cotton', 'cotton', 'spearl'], ['Carnival Popcorn Pop', 'van', 'caramel', 'pop'],
+    ['Blueberry Moon Pop', 'blue', 'lav', 'bstar'], ['Little Snowball Pop', 'coco', 'white', 'coco'],
+    ["S'mores on a Stick", 'ginger', 'fudge', 'mallow'], ['Matcha Meadow Pop', 'match', 'match', 'daisy'],
+    ['Bunny Hop Pop', 'carrot', 'white', 'carrot'], ['Morning Mocha Pop', 'coffee', 'white', 'cdriz'],
+    ['Starlight Ube Pop', 'ube', 'ube', 'star'], ['The Golden Hour Pop', 'bscotch', 'caramel', 'gold']],
+  waffle: [
+    ['Sunday Morning Waffle', 'bmilk', 'maple', 'butter'], ['Strawberry Patch Waffle', 'van', 'cream', 'straw'],
+    ['Going Bananas Waffle', 'banana', 'caramel', 'bana'], ['Black Forest Waffle', 'choc', 'fudge', 'cherry'],
+    ['Blueberry Breakfast Waffle', 'bmilk', 'blue', 'blue'], ['Churro Fair Waffle', 'churro', 'white', 'cinn'],
+    ['Lumberjack Waffle', 'wheat', 'maple', 'bacon'], ['Red Velvet Brunch Waffle', 'velvet', 'cheese', 'wchip'],
+    ['Peanut Butter Jelly Waffle', 'pb', 'grape', 'nut'], ['Island Breeze Waffle', 'coco', 'mango', 'kiwi'],
+    ['Midnight Snack Waffle', 'cdough', 'fudge', 'cookie'], ['Autumn Leaves Waffle', 'pump', 'bscotch', 'pecan'],
+    ['Purple Dream Waffle', 'ube', 'white', 'flower'], ['Queen of Brunch Waffle', 'lemon', 'rasp', 'cream']],
+};
+// Cake pops and waffles joined later. Their levels are written down here, one by one, so that nothing older ever moved
+const LATER = {
+  cakepop: [4, 4, 6, 10, 14, 19, 25, 32, 39, 46, 54, 58, 62, 66, 70, 74, 78, 82, 86, 90],
+  waffle: [9, 9, 12, 21, 35, 56, 60, 64, 68, 72, 76, 80, 84, 88],
 };
 
 export const CAT_IDS = Object.keys(CATS);
 export const RECIPES = [];
 for (const cat of CAT_IDS) ROWS[cat].forEach(([name, a, b, t, shape], i) => {
-  RECIPES.push({ id: cat + i, cat, name, a, b, t, shape, price: Math.round(CATS[cat].price * (1 + i * 0.045)) });
+  RECIPES.push({ id: cat + i, ...(LATER[cat] ? { lvl: LATER[cat][i], later: true } : {}), cat, name, a, b, t, shape, price: Math.round(CATS[cat].price * (1 + i * 0.045)) });
 });
 
 // Unlock order: six to start, then three each level, and four from level 10. A new category arrives with its first three.
 export const START = 6, PER_LEVEL = 3;
 (function setLevels() {
-  const left = Object.fromEntries(CAT_IDS.map(c => [c, RECIPES.filter(r => r.cat === c)]));
+  const OLD = CAT_IDS.filter(c => !LATER[c]), left = Object.fromEntries(OLD.map(c => [c, RECIPES.filter(r => r.cat === c)]));
   let lvl = 1;
-  while (CAT_IDS.some(c => left[c].length)) {
+  while (OLD.some(c => left[c].length)) {
     let n = lvl === 1 ? START : lvl < 10 ? PER_LEVEL : PER_LEVEL + 1;
-    const fresh = CAT_IDS.filter(c => CATS[c].lvl === lvl);
+    const fresh = OLD.filter(c => CATS[c].lvl === lvl);
     while (n > 0) {
-      const open = CAT_IDS.filter(c => CATS[c].lvl <= lvl && left[c].length);
+      const open = OLD.filter(c => CATS[c].lvl <= lvl && left[c].length);
       if (!open.length) break;
       const from = fresh.length && lvl > 1 ? fresh[0] : open.sort((x, y) => left[y].length - left[x].length)[0];
       const r = left[from].shift();
@@ -219,7 +252,7 @@ const LOCAL = {
     ['pie', 'Moon Cheese Pie', 'moon', 0, 'flk'], ['drink', 'Comet Slush', 'comet', 0, 'gworm', 'glass'], ['donut', 'Galaxy Glaze Donut', '', 'galaxy', 'planet'], ['sundae', 'Black Hole Sundae', 'galaxy', 'fudge', 'srock'],
     ['macaron', 'Martian Macaron', 'mars', 'glow', 'gbear'], ['pastry', 'Crescent Moon Croissant', 'moon', 'comet', 'popc', 'croissant'], ['cupcake', 'Nebula Cupcake', 'galaxy', 'sdust', 'crys'], ['layer', 'Rocket Tower Cake', 'galaxy', 'comet', 'rocket']],
 };
-export const LOCALS = Object.entries(LOCAL).flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
+export const LOCALS = [...Object.entries(LOCAL), ...NEW.map(b => [b.town.id, b.local])].flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
 export const LAST_UNLOCK = Math.max(...RECIPES.map(r => r.lvl));
 
 export const pool = (cat, key) => [...new Set(ROWS[cat].map(r => r[{ a: 1, b: 2, t: 3 }[key]]).filter(Boolean))];

@@ -1,16 +1,21 @@
 // A pretend player. It uses the same down/move/up calls as a finger, with human-like delays, and time runs as fast as the computer allows.
 // skill 0..1 sets how often it is precise and how rarely it grabs the wrong jar. Loaded into the page by play.test.js.
 import { plan, judge } from '/js/kitchen.js';
+import { hazardOf } from '/js/shops.js';
 export class Bot {
   constructor(play, { skill = 0.8, react = 0.32 } = {}) { this.p = play; this.skill = skill; this.react = react; this.wait = 0.5; this.q = []; this.of = new Map(); this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 8; this.c = this.cv.getContext('2d'); }
   tap(x, y) { this.p.down(x, y); this.p.up(); }
+  // does it notice that something is ready? balance.js has a player whose mind wanders
+  sees() { return true; }
   tick(dt) {
     const { p } = this, s = p.shift, B = p.bench, G = p.G, L = p.L; p.frame(this.c, dt); this.wait -= dt; if (this.wait > 0 || s.over) return;
     if (this.q.length) { const [d, f] = this.q.shift(); this.wait = d; f(); return; }
     const r = () => this.react * (0.7 + Math.random() * 0.6), live = it => it && !it.done && it.guest.state === 'wait', o = i => p.ovenX(i).x, good = Math.random() < this.skill;
     const fire = s.fires.findIndex(Boolean); if (fire >= 0) { this.wait = this.react * 0.45; return this.tap(o(fire), L.rail + 40); } if (s.dark) { this.wait = this.react * 0.6; return this.tap(...p.fuseAt); }
     if (s.rocks?.list.length && Math.random() < 0.8) { const k = s.rocks.list.reduce((a, b) => (a.dur - a.t < b.dur - b.t ? a : b)); if (k.t > 0.35) { this.wait = this.react * 0.7; return this.tap(...p.rockAt(k)); } } if (s.parade) { this.wait = this.react * 0.6; return this.tap(...(p.gongAt || p.fuseAt)); } if (s.gull && p.gullAt) { this.wait = this.react; return this.tap(p.gullAt.x, p.gullAt.y); } if (s.ice) { this.wait = this.react * 0.5; return this.tap(o(s.ice.findIndex(Boolean)), L.rail + 40); }
-    const hot = s.ovens.findIndex(d => d && d.oven.t >= d.oven.dur); if (hot >= 0 && (!s.bench || s.park.includes(null))) { this.wait = r(); return this.tap(o(hot), L.rail + 40); }
+    // trouble from js/shops/ knows itself what a player would do: bot() taps and says true, or says false to leave this turn for the baking
+    if (s.haz && hazardOf(s.haz.id).bot?.(p, s.haz, (x, y) => this.tap(x, y))) { this.wait = this.react * 0.6; return; }
+    const hot = s.ovens.findIndex(d => d && d.oven.t >= d.oven.dur && this.sees(d)); if (hot >= 0 && (!s.bench || s.park.includes(null))) { this.wait = r(); return this.tap(o(hot), L.rail + 40); }
     const taken = new Set([...s.ovens, ...s.park, s.bench].filter(Boolean).map(d => this.of.get(d)).filter(live)), want = s.guests.filter(g => g.state === 'wait').sort((a, b) => a.pat * a.max - b.pat * b.max).flatMap(g => g.items).filter(it => live(it) && !taken.has(it));
     if (!s.bench) {
       const i = s.park.findIndex(Boolean); if (i >= 0) { this.wait = r(); return this.tap(...p.plates[i]); } const it = want[0]; if (!it) return; B.sync(); const pl = plan(it.o, null), j = B.list.findIndex(k => k === pl.base + (pl.shape ? ':' + pl.shape : '')); this.wait = r() * 1.6; this.jar(j); this.next = it; if (s.bench) this.of.set(s.bench, it); return;
@@ -27,6 +32,8 @@ export class Bot {
     else if (k === 'place') { this.wait = 0.17; const n = d.p.put.length, [x, y] = [G.cx + (n % 3 - 1) * 14 * G.s * 0.8, G.cy - 8 + (n % 2) * 8]; this.tap(x, d.p.lay ? G.cy - 20 * G.s : y); }
     else if (k === 'stamp' || k === 'drop') { if (Math.abs(B.sway()) < (good ? 0.12 : 0.6)) { this.tap(k === 'stamp' && !good ? G.cx + 15 * G.s : G.cx, G.cy); this.wait = 0.3; } else this.wait = 0; }
     else if (k === 'swirl') path(Array.from({ length: 65 }, (_, i) => [G.cx + Math.cos(i / 8 * Math.PI) * 50, G.cy + Math.sin(i / 8 * Math.PI) * 50]), 1.5);
+    else if (k === 'poke') { const x = G.cx + (good ? (Math.random() - 0.5) * 10 : 15 * G.s); path([0, 6, 14, 24, 36, 48, 60].map(v => [x, G.cy - 40 * G.s + v * G.s]), 0.4); }
+    else if (k === 'paint') path([-28, -14, 0, 14, 28].flatMap((v, i) => (i % 2 ? [34, 0, -34] : [-34, 0, 34]).map(u => [G.cx + u * G.s, G.cy + v * G.s])), 1.2);
     else if (k === 'swipe') path([[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18);
     else path(Array.from({ length: 13 }, (_, i) => (k === 'roll' ? [G.cx, G.cy + (i % 2 ? 50 : -50)] : [G.cx + (i % 2 ? 60 : -60), G.cy + i])), 1.2);
   }

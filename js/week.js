@@ -7,9 +7,9 @@ export const OPENS = 5;
 const has = (...L) => { const s = new Set(L); return r => s.has(r.a) || s.has(r.b) || s.has(r.t); }, kinds = (...L) => r => L.includes(r.cat);
 // share = how much of the day's crowd has to go home happy. fits = what may be on the menu. The rest are read by shift.js
 export const RULES = [
-  { id: 'choc', name: 'Chocolate Week', prize: 'Chocolate fountain', text: 'Everyone wants chocolate. Nothing but chocolate.', share: 0.85, fits: has('choc', 'fudge', 'cocoa', 'csprink', 'chip', 'flk', 'pbcup') },
+  { id: 'choc', name: 'Chocolate Week', prize: 'Chocolate fountain', text: 'Everyone wants chocolate. Nothing but chocolate.', share: 0.85, fits: has('choc', 'fudge', 'cocoa', 'csprink', 'chip', 'flk', 'pbcup', 'cdriz') },
   { id: 'twins', name: 'Twins Week', prize: 'Kissing swans', text: 'Everybody orders two, and the two have to match.', share: 0.95, twins: true },
-  { id: 'pink', name: 'Pink Week', prize: 'Pink flamingo', text: 'If it is not pink, nobody wants it.', share: 0.85, fits: has('straw', 'bubble', 'rose', 'cotton', 'guava', 'melon', 'rasp', 'rhu', 'lychee', 'heart', 'jbean') },
+  { id: 'pink', name: 'Pink Week', prize: 'Pink flamingo', text: 'If it is not pink, nobody wants it.', share: 0.85, fits: has('straw', 'bubble', 'rose', 'cotton', 'guava', 'melon', 'rasp', 'rhu', 'lychee', 'heart', 'jbean', 'pdriz') },
   { id: 'oven', name: 'One-Oven Week', prize: 'Little brass stove', text: 'Every oven but one is out for repair. Plan ahead!', share: 0.65, ovens: 1 },
   { id: 'berry', name: 'Berry Week', prize: 'Strawberry pot', text: 'The berries are ripe, and everyone wants them in something.', share: 0.85, fits: has('cherry', 'straw', 'blue', 'rasp', 'black', 'cran') },
   { id: 'critters', name: 'Critter Week', prize: 'Goldfish bowl', text: 'Animals only. Mind the tails!', share: 0.85, animals: true },

@@ -1,9 +1,11 @@
 // Every baking contest is a different challenge with its own rules and its own four marks. None is ever used twice.
 // A challenge: { id, name, rule: what to do, how: the trick, cat, secs, marks: [[name, score(m, x) → 0..10, grumble, praise]], ideal(h, x) → a cake a rival might bring }
+//   the ones for the shops in js/shops/ stand in those files. They get HELP (below) to work with, and may bring a trick of their own: twist, see Contest.twist() in contest.js
 //   optional: shelf {a, b, t}, setup() → x (things drawn by lot each time), meter(m, x) → text, fits { a, t } (flavors and toppings that earn a star), special: extra rule for the workbench, keep: false if it cannot go on the menu
 import { FLAVORS, TOPPINGS } from './recipes.js';
 import { newDish, addPart, ice, iceColor } from './kitchen.js';
-import { topY } from './art-food.js';
+import { topY, topping, food, zoomOf, cookieSize, LAYER } from './art-food.js';
+import { NEW } from './shops.js';
 import { clamp } from './draw.js';
 
 export const FINE = Object.keys(TOPPINGS).filter(k => !TOPPINGS[k][3]);
@@ -224,7 +226,12 @@ const SHOPS = {
   home: 'festival few cookiepie nasty sky dots golden budget speed wedding', sea: 'mystery freeze gulls bar lean dig deep mix boat tide', china: 'onecolor lucky stripes double pagoda mirror fortune chop dragon drum',
   snow: 'cocoa penguin rainbow throw flake odd frozen crooked dark ice', space: 'face overload countdown memory eclipse float alien flip planet final',
 };
-export const CHALLENGES = Object.entries(SHOPS).flatMap(([town, ids]) => ids.split(' ').map((id, nth) => ({ ...LIST.find(q => q.id === id), town, nth })));
+// everything a shop file may use for its own ten
+const HELP = {
+  FINE, SWEET, SAVORY, CAKE, RAIN, RAINN, FLAVORS, TOPPINGS, LAYER, LOOKS, TASTE, NEAT, FINISH, clamp, rgb, hexOf, far, ten, near, pick, some, nameOf, row, over, cycle, cake, dress, plain, round, price, spacing, mirror, scatter, tally, floors, half, sixfold, glowOf, mid, chart, likeness, smile, tilt, topY, zoomOf, cookieSize, topping, food,
+  newDish, addPart, ice, iceColor,
+};
+export const CHALLENGES = [...Object.entries(SHOPS).flatMap(([town, ids]) => ids.split(' ').map((id, nth) => ({ ...LIST.find(q => q.id === id), town, nth }))), ...NEW.flatMap(b => (typeof b.contests === 'function' ? b.contests(HELP) : b.contests).map((q, nth) => ({ ...q, town: b.town.id, nth })))];
 
 // a big cookie in any color, ready for its toppings
 export function plain(k) { const d = newDish('cookie'); d.p.baked = 1; addPart(d, k, 1); d.p.scoops = 6; return d; }

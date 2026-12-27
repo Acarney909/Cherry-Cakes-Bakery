@@ -1,3 +1,5 @@
+import { NEW, shopOf } from './shops.js';
+
 // The regulars. Row: name | skin 0-5 | hair | hair colour | outfit | extra | favourite | trait | line
 // Traits: calm (waits longer), quick (in a hurry, tips more), sweet (big tipper), hungry (orders more), '' (easygoing).
 // Append new people at the end: saves refer to them by position.
@@ -73,19 +75,19 @@ Tyrell|5|spiky|k|y|headphones|donut||New sneakers. No glaze drips, please.
 June|0|wavy|g|b|flower|pie|sweet|Picked you a daisy. It is by the register.
 Emilio|2|messy|g|o|mustache|bread||I tune pianos. Your oven hums in B flat.
 Tasha|4|long|k|c|earrings|cupcake|quick|Photo shoot! Frosting must be perfect!
-Birdie|1|pigtail|y|t|glasses|drink||I am four and three quarters.
+Birdie|1|pigtail|y|t|glasses|cakepop||I am four and three quarters.
 Reggie|5|bald|k|g|glasses+beard|sundae||Doctor said more fruit. Cherry counts.
 Colette|0|bob|k|r|beret|macaron||This is the correct amount of Paris.
 Sam|2|short|b|v||cookie|calm|Take your time, I like watching.
 Xochitl|3|braid|k|y|flower|cupcake||My abuela wants the recipe. I said no way.
 Ned|0|messy|o|n|cap|pie||Caught nothing all day. Pie it is.
 Violet|1|wavy|v|v||cupcake||Do you have anything in purple?
-Abe|4|curly|g|b|glasses+beard|pastry|calm|I retired just to have breakfast here.
+Abe|4|curly|g|b|glasses+beard|waffle|calm|I retired just to have breakfast here.
 Francesca|2|long|b|g|earrings|layer|hungry|Fourteen cousins are arriving tonight.
 Milo|1|curly|k|c||cookie|quick|I ran all the way from school!
 Opal|5|braid|g|w|earrings|drink|sweet|Drink slow, tip big. That is my rule.
 Kenji|1|spiky|k|b|glasses|bread||The crust. Let me hear the crust.
-Maeve|0|curly|r|g|flower|bread||It tastes like my gran's kitchen.
+Maeve|0|curly|r|g|flower|waffle||It tastes like my gran's kitchen.
 Anton|1|buzz|y|k||macaron|quick|Ballet at six. One macaron. Maybe three.
 Selma|3|scarf|y|r|earrings|pie|sweet|For my neighbors. And also for me.
 Quincy|4|spiky|k|p|glasses|sundae||Science fair: which topping wins?
@@ -103,7 +105,7 @@ Anika|3|wavy|k|p|earrings|macaron||I match my nail polish to your macarons.
 Bodhi|2|long|b|g|beard|drink|calm|Breathe in. Smell that? Breathe out.
 Mrs. Park|1|curly|k|v|glasses|pastry|sweet|My choir voted. You won.
 Darnell|5|afro|k|r|headphones|cupcake|quick|DJ set in twenty. Need sugar!
-Elsie|0|pigtail|y|p|bow|sundae||I am a princess on weekdays.
+Elsie|0|pigtail|y|p|bow|cakepop||I am a princess on weekdays.
 Vikram|3|short|k|k|mustache|layer||It is our tenth anniversary. No pressure.
 Rowan|0|pixie|o|t|nosering|cookie||I knit. You bake. Let us trade.
 Nurse Carla|3|bun|b|t||donut|quick|Night shift runs on these.
@@ -114,7 +116,7 @@ Hanna|0|braid|y|r|flower|bread||Bread first, everything else second.
 Tito Ramon|3|short|g|o|hat|pastry|hungry|The whole block sent me with a list.
 Clementine|1|curly|o|o|bow|layer||Guess my favorite color.
 Amir|3|curly|k|n|beard|bread|sweet|My restaurant serves only your loaves.
-Poppy|0|bob|r|g|glasses|cupcake|quick|The school bell is about to ring!
+Poppy|0|bob|r|g|glasses|cakepop|quick|The school bell is about to ring!
 Leilani|2|long|k|c|flower|drink||Something sunny in a glass, please.
 Mr. Novak|1|short|g|k|glasses|macaron|calm|I repair clocks. I have time.
 Shanice|4|bun|k|p|headphones|cookie||One bite and I started singing.
@@ -122,7 +124,7 @@ Teddy|1|messy|b|r||pie|hungry|I can eat a whole one. Watch me.
 Ximena|3|bob|k|t|earrings|layer||My quince cake must have three layers!
 Gunnar|0|long|o|n|beard|donut|hungry|In my village, donut is a unit of time.
 Priscilla|0|wavy|w|v|hat+earrings|macaron|sweet|Darling, box them all.
-Deshawn|5|buzz|k|b|cap|sundae|quick|Halftime! Go go go!
+Deshawn|5|buzz|k|b|cap|waffle|quick|Halftime! Go go go!
 Miriam|1|scarf|b|y|glasses|bread|calm|I will sit with my book a while.
 Ozzy|1|long|k|k|nosering|cupcake||Heavy metal. Light frosting.
 Bao|1|buzz|k|g|glasses|pastry||Flaky is the highest compliment.
@@ -135,7 +137,7 @@ Nia|5|pigtail|k|v|glasses|cupcake||Can it have two cherries? Three?
 Captain Yves|1|short|w|b|cap+mustache|pie|calm|Clear skies, smooth landing, warm pie.
 Lark|0|pixie|t|y|headphones|macaron||I heard these hum if you listen.
 Samira|3|scarf|c|p|earrings|sundae|sweet|My treat today. For the whole line!
-Benji|1|curly|y|g|cap|cookie|hungry|I already ate one on the way in.
+Benji|1|curly|y|g|cap|cakepop|hungry|I already ate one on the way in.
 Odette|4|long|k|w|flower|layer||I dance the swan. I eat the cake.
 Judge Harlow|5|bob|g|k|glasses+earrings|pie||The verdict is: delicious.
 `.trim().split('\n');
@@ -252,9 +254,9 @@ Gloop|alien|8f9bea|c|bread|hungry|Has no bones. Has a wonderful appetite.|3ts
 Pock|alien|e58ad8|n|donut||I told everyone back home about napkins.|1b
 Queen Zaza|alien|f2b0a0|w|layer|sweet|My seven suns are nice. This cake is nicer.|2cf
 ` };
-export const TOWNIES = Object.entries(T).flatMap(([town, s]) => s.trim().split('\n').map((row, i) => {
-  const q = row.split('|'), id = town + '-' + i; if (i > 7 || q[1] === 'alien') { const [name, animal, fur, cloth, fav, trait, line, look] = q; return { id, look, kid: name === 'Tik', town, name, animal, fur: '#' + fur, cloth: CLOTH[cloth], extra: [], fav, trait, line, lvl: 1 }; }
-  const [name, skin, hair, hc, cloth, extra, fav, trait, line, voice] = q; return { id, town, name, skin: SKIN[skin], hair, hairC: HAIR[hc], cloth: CLOTH[cloth], extra: extra ? extra.split('+') : [], fav, trait, line, voice, kid: ['Pip Squeak', 'Mikko', 'Lily Chen'].includes(name), lvl: 1 };
+export const TOWNIES = [...Object.entries(T), ...NEW.map(b => [b.town.id, b.people])].flatMap(([town, s]) => s.trim().split('\n').map((row, i) => {
+  const q = row.split('|'), id = town + '-' + i, B = shopOf(town), kid = !!B?.kids?.includes(q[0]); if (B ? B.beasts.includes(i) : i > 7 || q[1] === 'alien') { const [name, animal, fur, cloth, fav, trait, line, look] = q; return { id, look, kid: kid || name === 'Tik', town, name, animal, fur: '#' + fur, cloth: CLOTH[cloth], extra: [], fav, trait, line, lvl: 1 }; }
+  const [name, skin, hair, hc, cloth, extra, fav, trait, line, voice] = q; return { id, town, name, skin: SKIN[skin], hair, hairC: HAIR[hc], cloth: CLOTH[cloth], extra: extra ? extra.split('+') : [], fav, trait, line, voice, kid: kid || ['Pip Squeak', 'Mikko', 'Lily Chen'].includes(name), lvl: 1 };
 }));
 // One critter for every four people, in the order they discover the shop.
 export const GUESTS = [];
