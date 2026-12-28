@@ -532,6 +532,11 @@ Lolly|axolotl|ffb9ca|g|cakepop|hungry|Is always smiling. She says it is just her
       ['The second line', 3, 'night', [['', 'The whole reef swims out with little lamps. Nobody says a word. At six the song comes, low and slow. One line. And then it waits.'], [0, 'La, la la. La la, la la la...'], ['', 'It is the second line. Her voice is thin, and a little flat, and it goes a very long way.'], ['', 'For a moment there is nothing at all. Then the dark moves. It has one eye, as big as a cake, and very kind.'], ['', '“You said you would be right back,” says the whale.'], [0, 'I know, dear. There was a line. I brought cake.']]],
       ['Both of them', 4, 'night', [[2, 'I have filled six notebooks. They have been at it all week.'], [1, 'He sings flat, too. They are both terrible!'], [2, 'It is the most beautiful thing I ever heard.'], ['', 'Eight notes in the first line, and eight in the second. It took two hundred years to get from one to the other.'], [0, 'Hush now, children. Here comes the part I like.']]] ] },
   ],
+  // two more for the Travel page: every day done, and three stars on all of them
+  travel: K => [
+    ['reef_days', 'Twenty Thousand Crumbs', 'Finish all 20 days under the sea', 20, K.days('reef'), c => { ell(c, 0, 0, 43, 43, '#4fb2cc'); c.save(); c.beginPath(); c.arc(0, 0, 43, 0, TAU); c.clip(); ell(c, 0, 48, 56, 22, '#f3dcaa'); on(c, 3, 21, 0.72, () => ship(c, { dim: k => k }, true)); on(c, -27, 36, 0.62, () => branch(c, '#ff8a70')); on(c, 29, 36, 0.6, () => anem(c, '#f59ac4', 1)); c.restore(); on(c, 27, -29, -0.72, () => fish(c, '#ffb03a', 1, 1)); for (const [x, y, r] of [[-30, -12, 3.4], [-25, -21, 2.2], [-33, -3, 1.8]]) bub(c, x, y, r, 1); }],
+    ['reef_gold', 'Treasure of the Deep', 'Earn three stars on all 20 days under the sea', 20, K.golden('reef'), c => { ell(c, 0, 36, 44, 10, '#f3dcaa'); on(c, 0, 31, 2.3, () => chest(c, k => k, 1)); K.three(c, 0, -36, 0.85); }],
+  ],
   // K = the little helpers of stickers.js
   stickers: K => [
     ['reef', 'Deep Breath', 'Open a shop under the sea', 1, K.opened('reef'), K.card('#57bfd2', c => { on(c, -8, -9, 0.62, () => whale(c, '#5f86c0', 1)); K.F('reef0', -15, 12, 0.46)(c); on(c, 18, 27, 0.8, () => branch(c, '#ff8a70')); on(c, 1, 26, 0.6, () => anem(c, '#f59ac4', 1)); for (const [x, y, r] of [[24, -20, 3.4], [18, -12, 2.2], [27, -8, 1.8]]) bub(c, x, y, r, 1); })],

@@ -11,7 +11,7 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 - Ten shops, opened in order: Cherry Cakes, Seaside, Chinatown, the Arctic, Space, the Rooftop, the Reef, Fairyland, the Mushroom Wood and the Cruise Ship. The next one opens when every day and every story of the one before it is done. Each has its own look, music, 12 recipes, 12 locals, at least three stories, and trouble: seagulls, a dragon parade, frozen ovens, a tiny thief in a saucer, asteroids, and something new in every shop after that
 - A map of the whole journey: every day is a stop on the road, with its stars and what happened there. Any finished day can be played again from it, with a best score for each pace
 - 38 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
-- A sticker book with 159 achievements, some of them secret
+- A sticker book with 169 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), eight kinds of special days that decorate the shop, three bonus goals a day, and Endless Rush
 - Every day serves its own small choice of three to five kinds of treats, and has its own difficulty that rises over the whole journey. A day keeps both when it is played again
 - A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and eight unusual friends (turtle, mouse, squirrel, a fish in a bowl, parrot, earthworm, fly and a crab) can be bought in any order. Every pet has its own trick when it is tapped and its own way to carry a coin

@@ -445,6 +445,11 @@ Luna Dustwing|shmoth|e9d3b0|v|cakepop|calm|Only stopped by because you left a li
       ['A full house', 5, 'night', [[1, 'Wait. The biggest red cap in the wood. The doorpost. This is HER. We are INSIDE her!'], [0, 'She always wanted a house full of people. For a hundred years I came to tell her: not today.'], ['', 'Behind him the door opens. Snails, gnomes, a mole with a lamp on his head. Somebody is laughing.'], [0, '(He knocks three times.) Today, little one. Listen to that.'], ['', 'And high up under the roof, just for a moment, all the white spots begin to glow.']]],
     ] },
   ],
+  // two more for the Travel page: every day done, and three stars on all of them
+  travel: K => [
+    ['shroom_days', 'Full Circle', 'Finish all 20 days in the Mushroom Wood', 20, K.days('shroom'), c => { ell(c, 0, 12, 45, 29, '#7dbb7a'); ell(c, 0, 10, 41, 25, '#a4d596'); const ring = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU + 0.3; return [Math.cos(a) * 34, 14 + Math.sin(a) * 19, i]; }).sort((a, b) => a[1] - b[1]), cap = ([x, y, i]) => shroom(c, x, y, 8 + (y - 14) * 0.08, { k: i % 3 ? '#e2453f' : '#f0a24a', w: 0.42, t: 0.9, spots: SPOTS }); ring.filter(q => q[1] < 14).forEach(cap); K.F('shroom11', 0, 6, 0.4)(c); ring.filter(q => q[1] >= 14).forEach(cap); }],
+    ['shroom_gold', 'Slow and Starry', 'Earn three stars on all 20 days in the Mushroom Wood', 20, K.golden('shroom'), c => { ell(c, 0, 36, 43, 8, '#8fcb84'); crawler(c, -3, 36, 2.1, 1, 0.6, '#e2705f', 0); K.three(c, 0, -30); }],
+  ],
   // K = the little helpers of stickers.js
   stickers: K => [
     ['shroom', 'Mind Your Head', 'Open a shop in the Mushroom Wood', 1, K.opened('shroom'), K.card('#b9dcc0', c => { c.save(); c.translate(0, 27); shroom(c, 0, 0, 30, { k: '#e2453f', w: 0.42, t: 0.86, spots: SPOTS }); door(c, -4, 0, 17, q => q); pane(c, 7, -13, 3, q => q); c.restore(); })],

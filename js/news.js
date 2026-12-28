@@ -1,6 +1,10 @@
 // What changed, newest first. EVERY push to players needs a new entry on top: the version, the date and what is new, in words a player understands.
 // Whoever played before sees it once, the next time the game opens. All of it stays in Settings, under Update history. tests/stamp.js refuses a new version of the game without one.
 export const NEWS = [
+  { v: '3.2', date: '2026-12-28', name: 'Postcards from far away', notes: [
+    ['New', 'Ten new stickers on the Travel page, two for each shop after Space: one for finishing all 20 days there, one for three stars on every day'],
+    ['New', 'Days you already played count, and playing an old day again can bring the stars you are missing'],
+  ] },
   { v: '3.1', date: '2026-12-28', name: 'One more time, with a twist', notes: [
     ['New', 'Pretzels! Roll the dough, follow the dots with your finger to twist it, then bake and dip. Sixteen recipes, from level 6 on'],
     ['New', 'Every day has its own menu: a few kinds of treats instead of everything at once, and other ones tomorrow'],

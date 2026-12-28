@@ -475,6 +475,11 @@ Mrs. Steep|teapot|fffafc|p|pastry|calm|Short, stout, and tired of hearing about 
       ['Behind the little door', 4, 'fairy', [['', 'For the first time in three hundred years he lifts his tail from the little door. It opens without a sound.'], ['', 'Inside is a kitchen. Blue tiles, a long table, one apron on a hook. On the wall somebody has written: for whoever comes next.'], [1, 'But feel this! All this time, and the oven is still warm.'], ['you', 'Mossback. You were never guarding it.'], [0, 'No. I was keeping it warm.']]],
     ] },
   ],
+  // two more for the Travel page: every day done, and three stars on all of them
+  travel: K => [
+    ['fairy_days', 'Happily Ever After', 'Finish all 20 days in Fairyland', 20, K.days('fairy'), c => { const D = k => k; c.translate(0, 1); c.scale(0.84, 0.84); tower(c, -17, 16, 7, 25, 1, '#e88fae', D, { flag: '#93cdf0', win: 1 }); tower(c, 17, 16, 7, 25, 1, '#e88fae', D, { flag: '#ffd45e', win: 1 }); tower(c, 0, 17, 10, 34, 1, '#8f8bdc', D, { flag: 0, win: 1 }); island(c, 0, 16, 1.7, D); rr(c, -5, 3, 10, 14, 5, '#a8703f'); heart(c, 0, -46, 7, '#ff5f86'); }],
+    ['fairy_gold', 'Sleeping on Gold', 'Earn three stars on all 20 days in Fairyland', 20, K.golden('fairy'), c => { for (let i = 0; i < 15; i++) { const x = (i - 7) * 5.6, y = 33 + rnd(i) * 5; ell(c, x, y + 1.4, 6, 4, '#d9932a'); ell(c, x, y, 6, 4, '#ffd23e'); } sleeper(c, 5, 32, 1.12, k => k); K.three(c, 0, -28); }],
+  ],
   // K = the little helpers of stickers.js
   stickers: K => [
     ['fairy', 'Once Upon a Time', 'Open a shop in Fairyland', 1, K.opened('fairy'), K.card('#bfe3f7', c => { c.save(); c.beginPath(); c.rect(-34, -26, 68, 52); c.clip(); ell(c, -8, 34, 52, 22, '#a9dba4'); const D = k => k; tower(c, -2, 18, 6, 27, 0.8, '#8f8bdc', D, { flag: '#ff8aa2', win: 1 }); tower(c, 12, 18, 5, 19, 0.8, '#e88fae', D, { flag: '#ffd45e', win: 1 }); tower(c, -15, 18, 5, 15, 0.8, '#e88fae', D, { flag: '#93cdf0', win: 1 }); flyer(c, 18, -16, 0.55, -0.4, '#f08a6c'); c.restore(); })],

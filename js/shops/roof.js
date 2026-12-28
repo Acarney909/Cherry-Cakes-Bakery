@@ -548,4 +548,9 @@ Little Sniffle|cloud|f6f8ff|b|sundae|sweet|Cried at one slow song. We mopped for
 `,
   beasts: [5, 6, 7, 8, 9, 10, 11], kids: ['Fay, Kay or May', 'Little Sniffle'],
   stories, stickers,
+  // two more for the Travel page: every day done, and three stars on all of them
+  travel: K => [
+    ['roof_days', 'Last Dance', 'Finish all 20 days on the rooftop', 20, K.days('roof'), c => { ell(c, 0, 0, 43, 43, '#3a2c74'); c.save(); c.beginPath(); c.arc(0, 0, 43, 0, TAU); c.clip(); for (const [x, h] of [[-38, 34], [-25, 22], [-12, 38], [4, 26], [17, 42], [31, 28]]) { rr(c, x - 6, 26 - h, 12, h + 4, 1, '#5a4a9c'); for (let i = 0; i < 4; i++) if (i * 8 < h - 6) rr(c, x - 2.5, 30 - h + i * 8, 5, 4, 1, rnd(x + i) > 0.4 ? '#ffe6a0' : '#7465b4'); } ell(c, 0, 48, 52, 24, '#ff8fbe'); ell(c, 0, 50, 46, 21, '#ffb3d2'); c.restore(); line(c, [[0, -43], [0, -34]], '#ffd98a', 1.8); ball(c, 0, -22, 13, 0.4); dancer(c, -14, 35, 1.15, 1.1, '#ffd257', 0); dancer(c, 14, 35, 1.15, 2.4, '#7fe0d4', 1); }],
+    ['roof_gold', 'Reach for the Stars', 'Earn three stars on all 20 days on the rooftop', 20, K.golden('roof'), c => { ell(c, 0, 26, 45, 17, '#fff2dc'); ell(c, 0, 25, 40, 13.5, '#59bfd3'); ell(c, -6, 22, 26, 6, '#8fdbe6'); flamingo(c, 4, 22, 1.25, -0.05); K.three(c, 6, -31, 0.8); }],
+  ],
 };
