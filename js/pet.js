@@ -2,21 +2,35 @@
 import { TAU, INK, dark, light, ell, rr, line, curve, poly, heart, star, coin, text, sprite, DISPLAY } from './draw.js';
 import { S } from './store.js';
 import { critterHead, eyesShut, mouthOf, faceOf, dress, seat, ears, hasEars, blush } from './art-people.js';
-import { lim, soft as ease, hash, sway, foot, track } from './motion.js';
+import { lim, soft as ease, sway, foot, track } from './motion.js';
 import { pose, eyesOff, actTime, travel, gait, reach, down, steps, rise } from './moves.js';
 import { CLOTH, RARE } from './people.js';
 
 export const KINDS = { cat: 'Cat', dog: 'Dog', bunny: 'Bunny' };
 export const kindName = k => KINDS[k] || RARE[k]?.[0] || 'Friend';
 // what it says when it is petted
-export const voice = g => ({ dog: 'bark', bunny: 'boing', turtle: 'tuck', mouse: 'squeak', squirrel: 'chitter', parrot: 'caw', worm: 'curl', fly: 'swat', crab: 'clack', duck: 'chirp', owl: 'chirp', penguin: 'chirp' }[g?.animal] || 'purr');
+export const voice = g => ({ dog: 'bark', bunny: 'boing', turtle: 'tuck', mouse: 'squeak', squirrel: 'chitter', parrot: 'caw', worm: 'curl', fly: 'swat', crab: 'clack', fish: 'splash', duck: 'chirp', owl: 'chirp', penguin: 'chirp' }[g?.animal] || 'purr');
 export { actTime }; // how long its trick takes. How it moves is all in moves.js
 const lerp = (a, b, q) => a + (b - a) * q;
 // folded into its shell so far that only the inside of it can be seen
 const inside = P => P.tuck > 0.3;
 const SAYS = { cat: 'purrr', dog: 'woof!', mouse: 'squeak!', parrot: 'caw!', crab: 'click click!' };
 const treat = (c, x, y, r, t) => { ell(c, x, y, r * 1.35, r * 1.35, `rgba(255,230,120,${0.5 + Math.sin(t * 6) * 0.15})`); coin(c, x, y, r); };
-export const FURS = ['#e8a04c', '#d8a05c', '#8a5a3a', '#4a4048', '#9a9aa6', '#fbf3e6', '#f3c9a0', '#c98a8f'];
+// the colors each kind really comes in. The first one is how it looks when it moves in
+export const COATS = {
+  fish: [['#f58a2e', 'Goldfish'], ['#f7c33c', 'Lemon'], ['#fbf3e6', 'Pearl'], ['#e2503f', 'Red'], ['#f59ab0', 'Pink'], ['#4a86d4', 'Blue'], ['#8a64c4', 'Violet'], ['#4a4652', 'Black moor']],
+  cat: [['#e8a04c', 'Ginger'], ['#f6d9ae', 'Cream'], ['#fbf3e6', 'White'], ['#9a9aa6', 'Gray'], ['#7f8ea3', 'Russian blue'], ['#8a6446', 'Brown tabby'], ['#4a4048', 'Black']],
+  dog: [['#8a5a3a', 'Chocolate'], ['#d8a05c', 'Golden'], ['#f0d9b0', 'Cream'], ['#b5653a', 'Red'], ['#fbf3e6', 'White'], ['#9a9aa6', 'Silver'], ['#4a4048', 'Black']],
+  bunny: [['#fbf3e6', 'White'], ['#e6cfa8', 'Sandy'], ['#c99a6b', 'Fawn'], ['#94694a', 'Chestnut'], ['#a9a4ac', 'Gray'], ['#7c8798', 'Blue gray'], ['#4a4048', 'Black']],
+  turtle: [['#8cbf6a', 'Leaf green'], ['#5fa35c', 'Forest green'], ['#a9b85a', 'Olive'], ['#6fb8a0', 'Sea green'], ['#c9b26a', 'Sand'], ['#8f8a5c', 'Mossy brown']],
+  mouse: [['#a9a4b2', 'Gray'], ['#f7f1ec', 'White'], ['#b98d66', 'Field brown'], ['#e2bf94', 'Fawn'], ['#7a5c4a', 'Chocolate'], ['#5a5260', 'Black']],
+  squirrel: [['#c4743c', 'Red'], ['#a8683e', 'Chestnut'], ['#d99a5a', 'Golden'], ['#9b98a0', 'Gray'], ['#6b4a38', 'Dark brown'], ['#f3ece2', 'White'], ['#4e444a', 'Black']],
+  parrot: [['#e0483e', 'Scarlet'], ['#3f9fd8', 'Sky blue'], ['#4fae5a', 'Green'], ['#f2bf35', 'Sunny yellow'], ['#3d62c4', 'Deep blue'], ['#f3a0a8', 'Galah pink'], ['#9aa0ac', 'African gray'], ['#f7f3ea', 'White']],
+  worm: [['#ee9ba0', 'Pink'], ['#d9827a', 'Rosy'], ['#c47862', 'Clay'], ['#a8685c', 'Earth brown'], ['#e8b49a', 'Peach']],
+  fly: [['#56607a', 'Blue gray'], ['#3f78a8', 'Bluebottle'], ['#3f8f6a', 'Greenbottle'], ['#9a7a3c', 'Bronze'], ['#4a4652', 'Black']],
+  crab: [['#e63a3f', 'Red'], ['#ef7d3a', 'Orange'], ['#4f86c2', 'Blue'], ['#8a5fa8', 'Purple'], ['#d8a468', 'Sand'], ['#9c5a48', 'Rock brown']],
+};
+export const coat = kind => COATS[kind] || COATS.cat;
 export const WEAR = { '': ['Nothing', 0], bow: ['Red bow', 60], flower: ['Daisy', 90], scarf: ['Cozy scarf', 140], party: ['Party hat', 180], cap: ['Cap', 220], beret: ['Beret', 260], glasses: ['Reading glasses', 320], hat: ['Sun hat', 400], cape: ['Hero cape', 600], headphones: ['Headphones', 800], chef: ["Chef's hat", 1200], crown: ['Royal crown', 3000] };
 export const adoptable = () => S.learn >= 3 && S.lvl >= 3;
 // the pet as something to draw. A family pet always looks the way it does in the personal touches
@@ -25,10 +39,10 @@ export function pet(q = S.pet) {
   return { id: 'pet', name: (f ? f.name : q.name) || kindName(kind), animal: kind, fur, cloth: CLOTH.c, hatC: CLOTH.c, wear, extra: ['scarf', 'cape', 'party', ''].includes(wear) ? [] : [wear], from: f ? f.id : '' };
 }
 
-const heads = new Map(), LONG = ['cat', 'dog', 'fox', 'raccoon', 'bear', 'panda', 'koala', 'hamster', 'pig', 'bunny'];
+const heads = new Map();
 // part: 'head' without the hat, 'hat' without the head, or both in one picture
 function head(g, z, part = '') {
-  const key = `${g.animal},${g.fur},${part === 'head' ? '' : g.wear},${Math.round(z * 40)},${part}`; if (!heads.has(key)) { if (heads.size > 24) heads.clear(); heads.set(key, sprite(124, 158, Math.max(0.6, z * Math.min(3, window.devicePixelRatio || 2) * 1.15), c => { c.translate(12, 58); if (SMALL[g.animal]) { if (part !== 'hat') SMALL[g.animal].head(c, g.fur); if (part !== 'head') dress(c, { ...g, skull: SMALL[g.animal].skull, specs: SMALL[g.animal].specs }); } else if (part === 'hat') dress(c, g); else critterHead(c, part ? { ...g, extra: [], noears: true } : g); if (g.wear === 'party' && part !== 'head') seat(c, { ...g, skull: SMALL[g.animal]?.skull }, 'party', () => { poly(c, [[34, 26], [66, 26], [50, -20]], '#5fb7e0'); for (const [x, y] of [[43, 18], [56, 14], [49, 2], [51, 22]]) ell(c, x, y, 2.8, 2.8, '#ffd23e'); ell(c, 50, -18, 6, 6, '#ff6f91'); }); })); } return heads.get(key);
+  const key = `${g.animal},${g.fur},${part === 'head' ? '' : g.wear},${Math.round(z * 40)},${part}`; if (!heads.has(key)) { if (heads.size > 24) heads.clear(); heads.set(key, sprite(124, 158, Math.max(0.6, z * Math.min(3, window.devicePixelRatio || 2) * 1.15), c => { c.translate(12, 58); if (SMALL[g.animal]) { if (part !== 'hat') SMALL[g.animal].head(c, g.fur); if (part !== 'head') dress(c, { ...g, skull: SMALL[g.animal].skull, specs: SMALL[g.animal].specs, lift: SMALL[g.animal].lift }); } else if (part === 'hat') dress(c, g); else critterHead(c, part ? { ...g, extra: [], noears: true } : g); if (g.wear === 'party' && part !== 'head') seat(c, { ...g, skull: SMALL[g.animal]?.skull, lift: SMALL[g.animal]?.lift }, 'party', () => { poly(c, [[34, 26], [66, 26], [50, -20]], '#5fb7e0'); for (const [x, y] of [[43, 18], [56, 14], [49, 2], [51, 22]]) ell(c, x, y, 2.8, 2.8, '#ffd23e'); ell(c, 50, -18, 6, 6, '#ff6f91'); }); })); } return heads.get(key);
 }
 const scarf = c => { ell(c, 0, 30, 29, 10, '#4faa84'); rr(c, 8, 30, 15, 27, 5, '#4faa84'); rr(c, 8, 40, 15, 5, 0, '#fff'); };
 const cape = (c, br) => { c.beginPath(); c.moveTo(-14, -34 - br); c.bezierCurveTo(8, -72 - br, 50, -72 - br, 76, -42 - br); c.quadraticCurveTo(70, -22, 78, -8); c.quadraticCurveTo(54, -18, 40, -8); c.quadraticCurveTo(20, -20, -6, -10); c.closePath(); c.fillStyle = '#d5304c'; c.fill(); star(c, 34, -36 - br, 12, '#ffd23e'); };
@@ -61,7 +75,7 @@ const SMALL = {
     live: (c, k, { P }) => { const w = P.nose, on = Math.abs(w) > 0.05, u = -w * 0.7; for (const q of [-1, 1]) for (const y of [66, 71]) line(c, [[50 + q * 15, y], [50 + q * 37, y - 3 + (y - 66) * 1.6 + w * q * 4]], dark(k, 0.25), 1.5); ell(c, 50 + w * 3.2, 65 + u * 1.6, on ? 6 : 5, on ? 4.8 : 4, '#ef7f90'); ell(c, 48.6 + w * 3.2, 63.8 + u * 1.6, 1.5, 1, '#fbd0d6'); },
     body: (c, k, { up, br, P, ph, v }) => { c.beginPath(); c.moveTo(56, -8); c.bezierCurveTo(104, 2 + P.tail * 0.3, 78 + v * 14, -34 + P.tail + v * 14, 106 + v * 12 + Math.abs(P.tip) * 0.2, -44 + P.tip * 1.4 + v * 22); c.strokeStyle = '#e88f9b'; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(); c.beginPath(); c.moveTo(-22, 0); c.bezierCurveTo(-28, -44 - br, 22, -56 - br, 46, -46 - br); c.bezierCurveTo(76, -34 - br, 74, 0, 58, 0); c.closePath(); c.fillStyle = k; c.fill(); ell(c, 44, -12, 17, 13, light(k, 0.12)); ell(c, 34, -3.5, 13, 5, '#f3a9b2'); const U = Math.min(1.1, up), z = lim(v * 3); [[-22, 0, P.p1], [2, 0.5, P.p2]].forEach(([x, p, q]) => { const F = foot(ph + p, down('scurry')), a = v ? -F.x * reach('scurry') * z : -q * 5, h = v ? P.y - F.y * 7 * z : -Math.max(0, q) * 15; if (U > 0.15) rr(c, x - 7 + a * 0.5, -36 * U + h * 0.5, 15, 34 * U, 7, k); ell(c, x - 1 + a, -4 + h, 9, 5, '#f3a9b2'); }); } },
   // sits up on its haunches with an acorn in its paws and the tail curled up behind. Asleep, it is a ball under its own tail
-  squirrel: { at: [-4, -75, -20, -31, 0.84], cape: [-27, 4, 0.88], behind: true, tall: 62, skull: [50, 59, 34, 31], specs: [17, 55, 13],
+  squirrel: { at: [-4, -75, -20, -31, 0.84], cape: [-27, 4, 0.88], behind: true, tall: 62, skull: [50, 59, 34, 31], specs: [17, 55, 13], lift: { cap: 4, hat: 4, beret: 2, flower: 4 },
     snap: true,
     head: (c, k) => {
       const d = dark(k, 0.2), cream = '#fff1de';
@@ -115,7 +129,7 @@ const SMALL = {
       P.forEach(([x, y, r]) => ell(c, x, y, r, r, k)); for (let i = 22; i <= 27; i++) ell(c, P[i][0], P[i][1], P[i][2] + 0.8, P[i][2] + 0.8, light(k, 0.32));
       for (let i = 4; i < N - 3; i += 3) { const [x, y, r] = P[i], [a, b] = P[i + 1], n = Math.hypot(a - x, b - y) || 1, u = (a - x) / n, w = (b - y) / n; curve(c, x - w * r * 0.92, y + u * r * 0.92, x - u * 4, y - w * 4, x + w * r * 0.92, y - u * r * 0.92, dark(k, i > 21 && i < 28 ? 0.02 : 0.13), 2); }
     }, hold: (c, o) => { const [x, y, r] = SMALL.worm.spine(o)[17]; treat(c, x, y - r - 17, 20, o.t); } },
-  fly: { at: [-30, -44, -32, -30, 0.72], cape: [6, -2, 0.72], hover: true, skull: [50, 54, 34, 31], specs: [21, 51, 18], mouth: 9,
+  fly: { at: [-30, -44, -32, -30, 0.72], cape: [6, -2, 0.72], hover: true, skull: [50, 54, 34, 31], specs: [21, 51, 18], lift: { cap: 13, beret: 9, hat: 13, chef: 8, flower: 12, bow: 11, side: { flower: -22, bow: -12 } }, mouth: 9,
     // two huge eyes made of hundreds of little ones, that nearly meet in the middle
     head: (c, k) => {
       const d = dark(k, 0.35); ell(c, 50, 60, 31, 30, k); ell(c, 50, 76, 15, 11, light(k, 0.22)); for (const q of [-1, 1]) { curve(c, 50 + q * 4, 34, 50 + q * 5, 24, 50 + q * 12, 21, d, 4.4); line(c, [[50 + q * 11, 21], [50 + q * 21, 13]], d, 1.8); for (const a of [14, 18]) line(c, [[50 + q * a, 31 - a * 0.68], [50 + q * (a + 4), 33 - a * 0.68]], d, 1.2); }
@@ -127,7 +141,9 @@ const SMALL = {
     eyes: (c, k, mood) => { for (const q of [-1, 1]) { c.save(); c.translate(50 + q * 21.5, 51); c.rotate(q * -0.22); c.beginPath(); c.ellipse(0, 0, 19.6, 23.6, 0, 0, TAU); c.save(); c.clip(); ell(c, -6, -11, 5.2, 7, 'rgba(255,255,255,.9)', 0.5); ell(c, 6, 11, 2.6, 3.4, 'rgba(255,255,255,.6)', 0.5); const lid = dark(k, 0.12); if (!mood) ell(c, 0, -14, 30, 30, lid); if (!mood) curve(c, -21, 9, 0, 23, 21, 9, '#2a1822', 3); else if (mood === 2) ell(c, 0, 29, 30, 19, lid); c.restore(); c.restore(); } },
     body: (c, k, { t, up, br, gold, P }) => { const d = dark(k, 0.35), f = Math.sin(t * 60) * (0.27 + 0.09 * sway(t * 1.7, 2)) * lim(up * 1.6), rub = lim(Math.abs(P.nib) * 0.8), hang = up * (P.lag * 0.5); if (gold) { treat(c, 14, 14, 20, t); for (const q of [-1, 1]) for (const i of [0, 1, 2]) line(c, [[14 + q * (5 + i * 7), -16], [14 + q * (18 + i * 5), -4 + i * 3], [14 + q * (12 + i * 3), 6 + i * 7]], d, 3.6); } else for (let i = 0; i < 3; i++) { const x = -8 + i * 18, y = 6 * up + (i - 1) * hang * 0.15, z = i ? 0 : rub; line(c, [[x, -16], [x - 7 - z * 6, -5 - z * 2], [x - 11 - z * 6 + hang + P.nib * 2.2 * z, y - z * 7 - P.nib * z]], d, 3.4); line(c, [[x + 6, -16], [x + 13 - z * 18, -5 + z * 2], [x + 17 - z * 34 + hang - P.nib * 2.2 * z, y - z * 7 + P.nib * z]], d, 3.4); } ell(c, 52, -24 - br * 0.4, 34, 19, k, 0.12); c.save(); c.beginPath(); c.ellipse(52, -24 - br * 0.4, 34, 19, 0.12, 0, TAU); c.clip(); for (const x of [38, 56, 74]) rr(c, x, -50, 7, 56, 0, light(k, 0.28)); c.restore(); ell(c, 8, -28, 23, 21, dark(k, 0.12)); curve(c, -4, -40, 6, -47, 18, -43, light(k, 0.35), 3.4); for (const [r, a] of [[-0.42, 0.62], [-0.12, 0.85]]) { c.save(); c.translate(14, -42); c.rotate(r + f); ell(c, 34, -5, 38, 13, `rgba(214,238,250,${a})`); curve(c, 6, -4, 32, -12, 62, -6, 'rgba(120,160,190,.6)', 1.6); curve(c, 8, -2, 34, 0, 58, 0, 'rgba(120,160,190,.5)', 1.4); c.restore(); } } },
   // wide and flat, with a pale belly, big dark eyes and a smile. All of it folds into the shell, and the eyes come up over the edge first
-  crab: { at: [0, -45, 0, -36, 1.04], cape: [-48, 4, 1.5], behind: true, tall: 20, skull: [50, 53, 36, 33], specs: [18, 41, 13.5], mouth: -13, shell: true,
+  crab: { at: [0, -45, 0, -36, 1.04], cape: [-48, 4, 1.5], behind: true, tall: 20, skull: [50, 53, 36, 33], specs: [18, 41, 13.5], lift: { cap: 11, beret: 8, hat: 11, chef: 6, crown: 1, party: 1, flower: 9, bow: 7, side: { flower: -22, bow: -10 } },
+    // its eyes come up under the hat, so the hat rides on top of them
+    rise: P => Math.max(0, 17 * lim(P.tuck) - Math.min(P.s1, P.s2) * 21 - Math.max(-5, Math.min(5, P.drop * 0.35))), mouth: -13, shell: true,
     pose: P => ({ dx: P.hx * lim(1 - P.tuck), dy: P.tuck * 9 + P.hy * 0.5, turn: P.hr * 0.6 }),
     scarf: c => { curve(c, 5, 62, 50, 85, 95, 62, '#4faa84', 10); rr(c, 72, 68, 12, 22, 4, '#4faa84'); rr(c, 72, 80, 12, 4.5, 0, '#fff'); },
     head: (c, k) => {
@@ -155,25 +171,54 @@ const SMALL = {
         ell(c, 0, 4, 15.5, 13.5, ink); ell(c, 0, 4, 14.2, 12.2, k); ell(c, 0, -3, 8, 5, k); ell(c, 4, 11, 8, 3.4, dark(k, 0.14), -0.2); ell(c, -6, 0, 4.4, 3, light(k, 0.6), -0.6); curve(c, 13, -8, 15, -17, 10, -25, light(k, 0.45), 2.8); c.restore();
       }
     }, hold: (c, { t }) => treat(c, 0, -124, 20, t) },
+  // lives in a bowl on the counter and never leaves it: a round goldfish with big eyes, gravel, some green, and a treasure chest. dig = seconds since it went to look in the chest
+  fish: { at: [-1, -55, 2, -42, 0.7], cape: [44, 100, 1], behind: true, tall: 20, skull: [50, 56, 38, 34], specs: [17, 51, 14], mouth: 4, bite: [50, 97, 25], scarf: () => {},
+    pose: (P, { dig, up, br }) => { const go = dig == null ? 0 : track(dig, [0.1, 0, 0.75, 1, 1.75, 1, 2.5, 0]), nose = dig > 0.75 && dig < 1.75 ? Math.sin(dig * 26) * 0.06 : 0; return { dx: P.fx + P.hx * 0.5 + go * 15, dy: P.fy + P.hy * 0.6 - br * 0.8 * lim(up) + go * 7, turn: P.hr * 1.3 - go * 0.4 + nose + P.roll * TAU }; },
+    under2: (c, k, { P, t, mood, act, dig, cape }) => {
+      const quick = act != null || dig != null ? 11 : mood ? 5 : 1.6, w = Math.sin(t * quick) * (mood ? 0.2 : 0.08) + P.tail * 0.012, d = dark(k, 0.13), fin = light(k, 0.22);
+      c.save(); c.translate(78, 54); c.rotate(-0.22 + w); c.scale(1 - Math.abs(w) * 0.5, 1); for (const [q, z] of [[d, 1], [fin, 0.72]]) { c.save(); c.scale(z, z); c.beginPath(); c.moveTo(-10, 0); c.bezierCurveTo(8, -10, 18, -36, 40, -34); c.bezierCurveTo(52, -30, 46, -10, 36, 0); c.bezierCurveTo(48, 12, 50, 30, 36, 33); c.bezierCurveTo(16, 34, 8, 10, -10, 0); c.closePath(); c.fillStyle = q; c.fill(); c.restore(); } c.restore();
+      c.beginPath(); c.moveTo(28, 30); c.bezierCurveTo(32 + w * 14, 8, 54 + w * 18, 6, 66 + w * 20, 12); c.bezierCurveTo(64, 20, 70, 24, 76, 34); c.closePath(); c.fillStyle = d; c.fill(); cape?.();
+      for (const q of [-1, 1]) { c.save(); c.translate(50 + q * 32, 68); c.scale(q, 1); c.rotate(0.5 + w * 1.6 * q); ell(c, 11, 0, 14, 8.5, d); ell(c, 12, 0, 9, 5, fin); c.restore(); }
+    },
+    head: (c, k) => { ell(c, 50, 56, 38, 34, k); c.save(); c.beginPath(); c.ellipse(50, 56, 38, 34, 0, 0, TAU); c.clip(); ell(c, 50, 88, 33, 22, light(k, 0.5)); for (const [x, y] of [[40, 28], [50, 32], [60, 28]]) { c.beginPath(); c.arc(x, y, 5, 0.3, Math.PI - 0.3); c.strokeStyle = dark(k, 0.14); c.lineWidth = 2.6; c.lineCap = 'round'; c.stroke(); } ell(c, 34, 34, 9, 4.5, light(k, 0.45), -0.6); c.restore(); cheeks(c); },
+    eyes: (c, k, mood, blink, { P }) => { const u = P.lx * 2.6, w = P.ly * 1.8; for (const q of [-1, 1]) { const x = 50 + q * 17; if (!mood || blink) curve(c, x - 8, 51, x, 59, x + 8, 51, '#3a1822', 3.6); else { ell(c, x, 51, 13, 14, dark(k, 0.2)); ell(c, x, 51, 11.8, 12.8, '#fff'); ell(c, x + u, 52 + w, 8.8, 10, '#33202a'); ell(c, x + u - 2.8, 47.5 + w, 3.6, 4, '#fff'); ell(c, x + u + 3, 56 + w, 1.8, 2, '#fff'); } } },
+    glass: c => { c.beginPath(); c.moveTo(-36, -102); c.bezierCurveTo(-40, -94, -60, -86, -60, -50); c.bezierCurveTo(-60, -20, -42, 0, -26, 0); c.lineTo(38, 0); c.bezierCurveTo(54, 0, 72, -20, 72, -50); c.bezierCurveTo(72, -86, 52, -94, 48, -102); c.closePath(); },
+    // the water: how high it stands at x. It rocks when he moves, and more when he jumps
+    wave: (o, x) => -84 + Math.sin(o.t * 1.7 + x * 0.05) * 1.3 + (o.act > 0.5 ? Math.sin((o.act - 0.5) * 17 - x * 0.09) * 7 * Math.exp(-(o.act - 0.5) * 2.4) : 0),
+    water: (c, o) => { c.beginPath(); c.moveTo(-70, 4); for (let x = -70; x <= 82; x += 8) c.lineTo(x, SMALL.fish.wave(o, x)); c.lineTo(82, 4); c.closePath(); },
+    body: (c, k, o) => {
+      const { t, dig, gold } = o, open = dig != null ? track(dig, [0.7, 0, 0.95, 1, 2.3, 1, 2.7, 0]) : 0; c.beginPath(); c.ellipse(6, -102, 42, 7, 0, 0, TAU); c.strokeStyle = '#a9cfe0'; c.lineWidth = 4; c.stroke(); SMALL.fish.glass(c); c.fillStyle = 'rgba(226,245,252,.75)'; c.fill(); c.save(); c.clip(); SMALL.fish.water(c, o); c.fillStyle = '#a5dcf1'; c.fill(); ell(c, 4, -58, 44, 24, 'rgba(255,255,255,.22)');
+      for (const [x, h, s] of [[45, 58, 0], [53, 42, 2], [38, 34, 4]]) { const w = Math.sin(t * 1.2 + s) * 5; curve(c, x, -8, x - 5 - w * 0.4, -8 - h * 0.5, x + w, -8 - h, '#4fae6a', 5.5); curve(c, x, -8, x - 5 - w * 0.4, -8 - h * 0.5, x + w, -8 - h, '#7ccf86', 2); }
+      ell(c, 6, 0, 72, 17, '#f0c98f'); for (let i = 0; i < 26; i++) ell(c, -50 + (i * 47) % 114, -13 + (i * 29) % 13 + Math.abs(-50 + (i * 47) % 114 - 6) * 0.05, 4.2, 3.2, ['#ff9db0', '#ffd98a', '#8fd0ea', '#fff', '#c9a7ea'][i % 5]);
+      c.save(); c.translate(-34, -11); if (open > 0.05) ell(c, 0, -14, 16 * open, 13 * open, 'rgba(255,226,110,.55)'); c.save(); c.translate(11, -13); c.rotate(open * 0.95); rr(c, -23, -9, 24, 10, 5, '#a8683e'); c.fillStyle = '#ffd23e'; c.fillRect(-14, -9, 5, 10); c.restore(); if (open > 0.3 || gold) for (const [x, y] of [[-6, -13], [0, -15], [6, -13]]) ell(c, x, y, 4, 3.2, '#ffc62e'); rr(c, -13, -13, 26, 15, 3, '#8a5232'); c.fillStyle = '#ffd23e'; c.fillRect(-3, -13, 5, 7); c.restore();
+      c.restore();
+    },
+    over: (c, k, o, wear) => {
+      const { t, act, dig, mood } = o; c.save(); SMALL.fish.glass(c); c.clip(); SMALL.fish.water(c, o); c.fillStyle = 'rgba(120,200,232,.08)'; c.fill(); c.beginPath(); for (let x = -70; x <= 82; x += 8) c.lineTo(x, SMALL.fish.wave(o, x)); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.stroke();
+      const busy = dig > 0.8 && dig < 2.2; for (let i = 0; i < (busy ? 7 : 3); i++) { const q = (t * (busy ? 0.9 : mood ? 0.3 : 0.16) + i * (busy ? 0.143 : 0.37)) % 1, r = 2 + (i * 7 % 4) * 0.7, x = (busy ? -40 : 36) + (i * 11) % 14 + Math.sin(q * 9 + i) * 3; c.globalAlpha = Math.min(1, (1 - q) * 5, q * 6); ell(c, x, -28 - q * 54, r, r, 'rgba(255,255,255,.75)'); } c.globalAlpha = 1; curve(c, -50, -58, -51, -28, -36, -12, 'rgba(255,255,255,.75)', 6); ell(c, -46, -72, 3.6, 5, 'rgba(255,255,255,.8)', 0.4); c.restore();
+      SMALL.fish.glass(c); c.strokeStyle = 'rgba(120,170,192,.75)'; c.lineWidth = 2.4; c.stroke(); c.beginPath(); c.ellipse(6, -102, 42, 7, 0, 0, Math.PI); c.strokeStyle = '#d8eef6'; c.lineWidth = 5; c.stroke();
+      if (wear === 'scarf') { curve(c, -38, -95, 6, -80, 50, -95, '#4faa84', 11); rr(c, 24, -88, 13, 27, 4, '#4faa84'); rr(c, 24, -72, 13, 5, 0, '#fff'); }
+      for (const at of [0.5, 1.12]) { const a = act - at; if (act != null && a > 0 && a < 0.65) for (let i = 0; i < 8; i++) { const q = (i - 3.5) / 3.5; ell(c, -2 + q * (14 + a * 78), -92 - (62 - Math.abs(q) * 26) * 4 * a / 0.65 * (1 - a / 0.65) * 0.8 + a * 26, 4 * (1 - a), 5.4 * (1 - a), '#8fd3ee'); } }
+    } },
 };
 function small(c, g, s, o) {
   const { mood, t, br, P, up } = o, q = SMALL[g.animal], [ax, ay, bx, by, z] = q.at, U = q.snap ? (up < 0.5 ? 0 : 1) : up; if (q.hover) c.translate(P.fx, lerp(-16, -42, o.hang ?? (o.gold ? 1 : 0)) * Math.min(1, up) + P.fy);
   const cloak = g.wear === 'cape' && (() => { const [x, y, k] = q.cape, on = q.back?.(o) || [0, 0]; c.save(); c.translate(q.back ? on[0] : x, q.back ? on[1] : y); c.scale(k, k); cape(c, br); c.restore(); }), p = q.pose?.(P, o) || { dx: P.hx, dy: P.hy, turn: P.hr };
   const top = () => {
     c.save(); if (q.under && up < 0.5) { c.beginPath(); c.rect(-300, -500, 600, 501); c.clip(); } c.translate(lerp(bx, ax, U) + p.dx, lerp(by, ay, U) + p.dy); c.rotate(p.turn - 0.07 * (1 - U)); c.scale(z * (p.z ?? 1), z * (p.z ?? 1)); if (g.wear === 'scarf' && (up >= 0.5 || !q.front) && !q.scarf) scarf(c); c.translate(-50, -56); const pic = part => c.drawImage(head(g, s, part), -12, -58, 124, 158), blink = P.shut > 0.4 || (o.act == null && eyesOff(g.animal, t));
-    q.under2?.(c, g.fur, o); pic(q.eyes ? 'head' : ''); if (q.eyes) { q.eyes(c, g.fur, mood, blink, o); if (g.wear && !(q.shell && g.wear === 'glasses' && inside(P))) pic('hat'); if (g.wear === 'scarf') q.scarf?.(c); } else if (q.blank) { /* nothing to see */ } else if (mood) { c.save(); c.translate(P.lx * 2.4, P.ly * 1.8); faceOf(c, g, blink && mood > 1 ? 1 : mood, blink); c.restore(); } else eyesShut(c, g);
+    q.under2?.(c, g.fur, { ...o, cape: cloak || null }); pic(q.eyes ? 'head' : ''); if (q.eyes) { q.eyes(c, g.fur, mood, blink, o); if (g.wear && !(q.shell && g.wear === 'glasses' && inside(P))) { const h = g.wear !== 'glasses' && q.rise?.(P) || 0; c.translate(0, -h); pic('hat'); c.translate(0, h); } if (g.wear === 'scarf') q.scarf?.(c); } else if (q.blank) { /* nothing to see */ } else if (mood) { c.save(); c.translate(P.lx * 2.4, P.ly * 1.8); faceOf(c, g, blink && mood > 1 ? 1 : mood, blink); c.restore(); } else eyesShut(c, g);
     q.live?.(c, g.fur, o); const give = o.gold && !q.hold && !q.hover; if (give) treat(c, ...(q.bite || [50, 90, 23]), t); c.translate(0, q.mouth || 0); if (!q.blank && !(q.shell && (mood || inside(P)))) mouthOf(c, g, give ? 1 : mood || 1); c.restore();
   };
-  q.pre?.(c, g.fur, o); if (q.under) top(); q.body(c, g.fur, { ...o, cape: (q.behind && cloak) || null }); if (cloak && !q.behind) cloak(); if (!q.under) top(); if (o.gold) q.hold?.(c, o);
+  q.pre?.(c, g.fur, o); if (q.under) top(); q.body(c, g.fur, { ...o, cape: (q.behind && cloak) || null }); if (cloak && !q.behind) cloak(); if (!q.under) top(); if (o.gold) q.hold?.(c, o); q.over?.(c, g.fur, o, g.wear);
   if (up < 0.5 && q.front) { q.front(c, g.fur, { t, br }); if (g.wear === 'scarf') { c.save(); curve(c, -47, -13, -22, 1, 6, -13, '#4faa84', 10); c.translate(-6, -9); c.rotate(-0.5); rr(c, 0, 0, 11, 15, 4, '#4faa84'); rr(c, 0, 8, 11, 3.5, 0, '#fff'); c.restore(); } }
 }
 // x, y = the middle of where it lies. s = 1 makes the head about 100 wide. mood: 0 asleep, 1 awake, 2 delighted
 // act = seconds since it was petted, go = it is on the move, gold = it has a coin to give, high = how far up it flies
 // up = how much it has got up (0 lies, 1 is up), ph and v = how many steps it has walked and how fast it goes, ready and home: see pose() in moves.js. flip = true, or -1 to 1 while it turns around (1 looks left)
-export function petArt(c, g, x, y, s, { mood = 0, t = 0, flip = false, act = null, go = false, gold = false, high = 0, step = 1, up = mood ? 1 : 0, joy = mood === 2 && act == null && !go, ph = go ? steps(g.animal, t) : 0, v = go ? 1 : 0, ready = 0, home = null, idle = 1, hang } = {}) {
+export function petArt(c, g, x, y, s, { mood = 0, t = 0, flip = false, act = null, go = false, gold = false, high = 0, step = 1, up = mood ? 1 : 0, joy = mood === 2 && act == null && !go, ph = go ? steps(g.animal, t) : 0, v = go ? 1 : 0, ready = 0, home = null, idle = 1, hang, dig = null } = {}) {
   const A = g.animal, k = g.fur, d = dark(k, 0.16), pale = light(k, 0.55), bird = ['duck', 'owl', 'penguin', 'frog'].includes(A), side = typeof flip === 'number' ? (Math.abs(flip) < 0.14 ? (flip < 0 ? -0.14 : 0.14) : flip) : flip ? -1 : 1; v *= step; flip = side < 0; if (v < 0.03) v = 0;
   c.save(); c.translate(x, y); c.scale(side * s, s); if (A === 'fly' && act != null) { splat(c, g, s, act, t); c.restore(); return; }
-  const P = pose(A, { t, act, up, joy, ph: v || go ? ph : null, v, ready, home, idle }), br = P.br * lerp(3, 1.3, lim(up)), o = { mood, t, br, act, go, gold, P, up, ph, v, hang }, lift = P.y + high; let sq = P.sq, sx = 1 / sq; if (SMALL[A]?.snap && up > 0 && up < 1) { const q = Math.min(1, up * (1 - up) * 5) ** 2; if (up < 0.5) { sq *= 1 + 0.1 * q; sx *= 1 + 0.1 * q; } else { sq *= 1 - 0.42 * q; sx *= 1 - 0.08 * q; } } // it curls and uncurls in one go: sitting it ducks until it is as low as the curled up one, and there they change places
+  const P = pose(A, { t, act, up, joy, ph: v || go ? ph : null, v, ready, home, idle }), br = P.br * lerp(3, 1.3, lim(up)), o = { mood, t, br, act, go, gold, P, up, ph, v, hang, dig }, lift = P.y + high; let sq = P.sq, sx = 1 / sq; if (SMALL[A]?.snap && up > 0 && up < 1) { const q = Math.min(1, up * (1 - up) * 5) ** 2; if (up < 0.5) { sq *= 1 + 0.1 * q; sx *= 1 + 0.1 * q; } else { sq *= 1 - 0.42 * q; sx *= 1 - 0.08 * q; } } // it curls and uncurls in one go: sitting it ducks until it is as low as the curled up one, and there they change places
   ell(c, 8 + P.x, 0, 74 - Math.min(24, lift * 0.4), 7, 'rgba(67,18,31,.2)'); c.translate(P.x, -lift - (v ? 0 : Math.max(0, (P.rot > 0 ? 58 : -26) * P.rot - lift))); /* what tips over stands on its edge, it does not sink in */ c.transform(1, 0, -P.lean, 1, 0, 0); c.rotate(P.rot); c.scale(sx, sq);
   if (SMALL[A]) { small(c, g, s, o); c.restore(); if (act != null) says(c, A, x, y, s, act, flip); return zzz(c, x, y, s, mood, t, flip); }
   const U = Math.min(1.12, up), walk = v > 0.04 ? Math.min(1, v * 4) : 0;
@@ -256,15 +301,15 @@ export class Nap {
     return '';
   }
   // how far it is from its spot. far = how far the edge of the screen is, units = the same for its own size. Everybody has a way of getting there: in rushes, in hops, or slowly off and slowly to a stop
-  where(far, units = far / 0.4) { if (!this.trip) return [0, 0]; const a = TRIP - this.trip, back = a >= 1.8, w = travel(this.g.animal, back ? (a - 1.8) / 1.5 : (a - 0.35) / 1.1, units), q = back ? 1 - w.q : w.q, air = ['parrot', 'fly'].includes(this.g.animal); this.ph = w.ph; this.v = w.v; return [far * q, air ? -34 * Math.sin(q * Math.PI / 2) : 0]; }
+  where(far, units = far / 0.4) { if (!this.trip || this.g.animal === 'fish') return [0, 0]; /* he looks in his own bowl */ const a = TRIP - this.trip, back = a >= 1.8, w = travel(this.g.animal, back ? (a - 1.8) / 1.5 : (a - 0.35) / 1.1, units), q = back ? 1 - w.q : w.q, air = ['parrot', 'fly'].includes(this.g.animal); this.ph = w.ph; this.v = w.v; return [far * q, air ? -34 * Math.sin(q * Math.PI / 2) : 0]; }
   // null: nobody there. trick: it starts to show off. A fly with a coin in its arms is left in peace
   tap() {
     if (!this.here || (this.trip && !this.has && !this.paid)) return null; const coins = this.has ? 5 + S.lvl : 0; this.gold = 0; if (this.trip) { this.paid = true; return { coins, trick: false }; }
     this.awake = 2.4; const trick = this.act == null && !(coins && this.g.animal === 'fly'); if (trick) { this.act = 0; this.awake = actTime(this.g) + 0.6; } return { coins, trick };
   }
   draw(c, x, y, s, far = 160) {
-    if (!this.here) return; const [dx, dy] = this.where(far, far / s), off = this.trip > 0, a = TRIP - this.trip, rest = off ? (a > 3.3 ? a - 3.3 : a < 0.35 ? (0.35 - a) * 1.4 : 0) : this.home + 0.1, crab = this.g.animal === 'crab', go = off && a > 0.35 && a < 3.3;
-    petArt(c, this.g, x + dx, y, s, { high: -dy / s, mood: this.mood, up: this.up, t: this.t, act: this.act, joy: false, go, hang: ease(this.hang), idle: ease(lim(rest / 0.5)), /* what it does out of boredom fades out before it leaves, and in again once it is back */ ph: go ? this.ph : 0, v: go ? this.v : 0, ready: off && a < 0.42 ? ease((a - 0.12) / 0.2) * (1 - ease((a - 0.35) / 0.07)) : 0, home: off ? (a > 3.3 ? a - 3.3 : null) : this.home < 1.4 ? this.home + 0.1 : null,
-      flip: off && !crab ? (a < 0.35 ? 1 - 2 * ease((a - 0.2) / 0.13) : a < 1.75 ? -1 : 1) : false, gold: this.has });
+    if (!this.here) return; const [dx, dy] = this.where(far, far / s), off = this.trip > 0, a = TRIP - this.trip, rest = off ? (a > 3.3 ? a - 3.3 : a < 0.35 ? (0.35 - a) * 1.4 : 0) : this.home + 0.1, crab = this.g.animal === 'crab', fish = this.g.animal === 'fish', go = !fish && off && a > 0.35 && a < 3.3;
+    petArt(c, this.g, x + dx, y, s, { high: -dy / s, mood: this.mood, up: this.up, t: this.t, act: this.act, joy: false, go, hang: ease(this.hang), idle: ease(lim(rest / 0.5)), /* what it does out of boredom fades out before it leaves, and in again once it is back */ ph: go ? this.ph : 0, v: go ? this.v : 0, dig: fish && off ? a - 0.2 : null, ready: !fish && off && a < 0.42 ? ease((a - 0.12) / 0.2) * (1 - ease((a - 0.35) / 0.07)) : 0, home: fish ? null : off ? (a > 3.3 ? a - 3.3 : null) : this.home < 1.4 ? this.home + 0.1 : null,
+      flip: off && !crab && !fish ? (a < 0.35 ? 1 - 2 * ease((a - 0.2) / 0.13) : a < 1.75 ? -1 : 1) : false, gold: this.has });
   }
 }

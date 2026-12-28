@@ -76,18 +76,46 @@ export function face(c, mood, blink, y = 0, wide = 0) {
   else for (const x of [l, r]) { ell(c, x, 54 + y, 4, 5.2, k); ell(c, x + 1.4, 52 + y, 1.5, 1.7, '#fff'); }
   if (mood < 0) { line(c, [[l - 5, 45 + y], [l + 4, 42 + y]], k, 2.2); line(c, [[r + 5, 45 + y], [r - 4, 42 + y]], k, 2.2); }
 }
-function mouth(c, mood, y = 0) {
-  const k = '#7c2233';
+function mouth(c, mood, y = 0, k = '#7c2233') {
   if (mood >= 2) { c.beginPath(); c.moveTo(41, 67 + y); c.quadraticCurveTo(50, 84 + y, 59, 67 + y); c.closePath(); c.fillStyle = k; c.fill(); ell(c, 50, 74 + y, 4, 2.6, '#ff8a9a'); }
   else if (mood === 1) curve(c, 43, 69 + y, 50, 76 + y, 57, 69 + y, k, 2.8);
   else if (mood === 0) line(c, [[45, 72 + y], [55, 72 + y]], k, 2.8);
   else curve(c, 43, 75 + y, 50, 68 + y, 57, 75 + y, k, 2.8);
 }
+// a man's head: the same size, with a straight jaw and a broad chin
+const jaw = c => { c.beginPath(); c.moveTo(19, 50); c.bezierCurveTo(17, 11, 83, 11, 81, 50); c.lineTo(80, 68); c.bezierCurveTo(79, 80, 70, 90, 60, 91); c.lineTo(40, 91); c.bezierCurveTo(30, 90, 21, 80, 20, 68); c.closePath(); };
+// short back and sides for him, with sideburns: the round cap of hair looks like a bob on a square head
+function manHair(c, g) {
+  const k = g.hairC, d = dark(k, 0.18); if (!['short', 'messy', 'pixie', 'long', 'bob', 'wavy', 'bun', 'pony', 'braid', 'pigtail', 'spiky', 'buzz'].includes(g.hair)) return frontHair(c, g);
+  c.fillStyle = d; for (const q of [-1, 1]) { const X = x => 50 + q * x; c.beginPath(); c.moveTo(X(32.5), 30); c.lineTo(X(33), 55); c.lineTo(X(30.5), 61); c.lineTo(X(27), 60); c.lineTo(X(26.5), 42); c.lineTo(X(20), 30); c.closePath(); c.fill(); } // sides
+  if (g.hair === 'buzz') { c.beginPath(); c.moveTo(17.5, 44); c.bezierCurveTo(14, 8, 86, 8, 82.5, 44); c.lineTo(73.5, 42); c.lineTo(70, 34); c.lineTo(30, 34); c.lineTo(26.5, 42); c.closePath(); c.fillStyle = k; c.fill(); return; }
+  if (g.hair === 'spiky') return poly(c, [[17.5, 42], [19, 20], [28, 23], [33, 8], [42, 17], [51, 4], [58, 16], [70, 8], [71, 21], [82, 20], [82.5, 42], [74, 40], [69, 32], [58, 35], [46, 31], [33, 35], [26, 41]], k);
+  // a crew cut: flat on top, straight across the forehead
+  if (g.hair === 'pixie') { c.beginPath(); c.moveTo(17.5, 42); c.bezierCurveTo(16, 26, 18, 14, 26, 11); c.quadraticCurveTo(50, 4, 74, 11); c.bezierCurveTo(82, 14, 84, 26, 82.5, 42); c.lineTo(75, 40); c.lineTo(71, 31); c.quadraticCurveTo(50, 27, 29, 31); c.lineTo(25, 40); c.closePath(); c.fillStyle = k; c.fill(); return curve(c, 33, 16, 50, 12, 67, 16, light(k, 0.24), 3); }
+  c.beginPath(); c.moveTo(17.5, 42); c.bezierCurveTo(14, 26, 20, 13, 36, 11); c.bezierCurveTo(50, 3, 78, 5, 82, 22); c.lineTo(82.5, 42); c.lineTo(75, 40); c.quadraticCurveTo(74, 32, 68, 29); c.bezierCurveTo(54, 35, 40, 34, 31, 31); c.quadraticCurveTo(27, 34, 26, 41); c.closePath(); c.fillStyle = k; c.fill();
+  curve(c, 32, 24, 46, 26, 66, 16, light(k, 0.24), 3); curve(c, 38, 17, 50, 18, 62, 11, light(k, 0.24), 2.4);
+  if (g.hair === 'messy' && !g.extra?.includes('cap')) for (const [x, y, a] of [[31, 15, -0.7], [43, 10, -0.25], [56, 8, 0.25], [69, 12, 0.8]]) ell(c, x, y, 4.4, 9, k, a);
+}
+function man(c, g) {
+  backHair(c, g); c.save(); c.translate(-7, 0); c.scale(1.14, 1); body(c, g.cloth, g.extra, g.kid); c.restore();
+  if (g.apron) { // a straight work apron with a pocket
+    c.beginPath(); c.moveTo(30, 106); c.lineTo(70, 106); c.quadraticCurveTo(72, 118, 82, 124); c.lineTo(82, 152); c.lineTo(18, 152); c.lineTo(18, 124); c.quadraticCurveTo(28, 118, 30, 106); c.closePath(); c.fillStyle = g.apron; c.fill();
+    line(c, [[32, 108], [35, 92]], g.apron, 5); line(c, [[68, 108], [65, 92]], g.apron, 5); const h = light(g.apron, 0.72); for (const x of [40, 60]) line(c, [[50, 116], [x > 50 ? 56 : 45, 125]], h, 1.8); ell(c, 44.5, 127, 4.6, 4.6, h); ell(c, 56, 127, 4.6, 4.6, h); }
+  rr(c, 34, 80, 32, 19, 8, dark(g.skin, 0.16)); const wrap = g.hair === 'scarf', chin = () => { if (!wrap) return jaw(c); c.beginPath(); c.ellipse(50, 56, 31, 34, 0, 0, TAU); }; if (!wrap) for (const x of [18.5, 81.5]) ell(c, x, 57, 6, 8.5, dark(g.skin, 0.06));
+  chin(); c.fillStyle = g.skin; c.fill(); const has = q => g.extra?.includes(q), k = g.hairC || '#6e4329';
+  // a shaven chin still has a shadow
+  c.save(); chin(); c.clip(); if (!has('beard')) { c.globalAlpha = has('stubble') ? 0.3 : 0.07; c.beginPath(); c.moveTo(16, 60); c.lineTo(23, 62); c.bezierCurveTo(28, 71, 36, 65, 50, 65); c.bezierCurveTo(64, 65, 72, 71, 77, 62); c.lineTo(84, 60); c.lineTo(84, 96); c.lineTo(16, 96); c.closePath(); c.fillStyle = has('stubble') ? k : '#3a2a30'; c.fill(); }
+  else { c.beginPath(); c.moveTo(16, 54); c.lineTo(23, 56); c.bezierCurveTo(27, 70, 36, 64, 50, 64); c.bezierCurveTo(64, 64, 73, 70, 77, 56); c.lineTo(84, 54); c.lineTo(84, 96); c.lineTo(16, 96); c.closePath(); c.fillStyle = k; c.fill(); } c.restore();
+  if (has('beard')) { c.beginPath(); c.moveTo(21, 72); c.bezierCurveTo(22, 90, 34, 98, 50, 98); c.bezierCurveTo(66, 98, 78, 90, 79, 72); c.closePath(); c.fillStyle = k; c.fill(); ell(c, 50, 73, 11.5, 6, g.skin); }
+  curve(c, 45.5, 61.5, 50, 65.5, 54.5, 61.5, dark(g.skin, 0.32), 2.8);
+  // a cap or a hat sits right on the head, so the hair on top stays under it
+  if (['cap', 'hat', 'beret', 'toadstool'].some(has) && g.hair !== 'bald') { c.save(); c.beginPath(); c.ellipse(50, 54, 33.5, 35, 0, 0, TAU); c.clip(); manHair(c, g); c.restore(); } else manHair(c, g); extras(c, g);
+}
 function human(c, g) {
-  backHair(c, g); const man = g.sex === 'm';
-  if (man) { c.save(); c.translate(-4, 0); c.scale(1.08, 1); } body(c, g.cloth, g.extra, g.kid); if (man) c.restore();
+  if (g.sex === 'm') return man(c, g);
+  backHair(c, g); body(c, g.cloth, g.extra, g.kid);
   if (g.apron) { c.beginPath(); c.moveTo(32, 100); c.lineTo(68, 100); c.lineTo(78, 152); c.lineTo(22, 152); c.closePath(); c.fillStyle = g.apron; c.fill(); line(c, [[33, 101], [38, 90]], g.apron, 5); line(c, [[67, 101], [62, 90]], g.apron, 5); heart(c, 50, 122, 9, light(g.apron, 0.75)); }
-  rr(c, man ? 38 : 41, 78, man ? 24 : 18, 20, 8, dark(g.skin, 0.14));
+  rr(c, 41, 78, 18, 20, 8, dark(g.skin, 0.14));
   if (g.hair !== 'scarf') { ell(c, 20, 57, 6, 8, dark(g.skin, 0.06)); ell(c, 80, 57, 6, 8, dark(g.skin, 0.06)); }
   c.beginPath(); c.ellipse(HX, HY + 1, 31, 34, 0, 0, TAU); c.fillStyle = g.skin; c.fill();
   if (g.extra?.includes('stubble')) { c.save(); c.beginPath(); c.ellipse(HX, HY + 1, 31, 34, 0, 0, TAU); c.clip(); c.globalAlpha = 0.24; c.beginPath(); c.moveTo(18, 58); c.bezierCurveTo(28, 68, 36, 63, 50, 63); c.bezierCurveTo(64, 63, 72, 68, 82, 58); c.lineTo(82, 96); c.lineTo(18, 96); c.closePath(); c.fillStyle = g.hairC; c.fill(); c.restore(); }
@@ -122,7 +150,7 @@ function animal(c, g) {
   if (a !== 'dog' && !g.noears) ears(c, g);
   if (a === 'frog') for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); }
   ell(c, HX, 56, a === 'hamster' ? 38 : 35, 32, k);
-  let fy = 0, wide = 0;
+
   if (a === 'dog') { if (!g.noears) ears(c, g); ell(c, 50, 70, 17, 13, pale); ell(c, 50, 62, 6.5, 4.8, '#3a1822'); }
   if (a === 'cat') { ell(c, 50, 69, 12, 9, pale); poly(c, [[46, 61], [54, 61], [50, 66]], pink); for (const s of [-1, 1]) for (const y of [64, 69]) line(c, [[50 + s * 20, y], [50 + s * 36, y - 2 + (y - 64)]], d, 1.6); for (const x of [42, 50, 58]) line(c, [[x, 27], [x, 36]], d, 3.4); }
   if (a === 'bunny') { ell(c, 50, 69, 13, 9, pale); ell(c, 50, 62, 4.4, 3.2, pink); }
@@ -167,10 +195,12 @@ const FACE_Y = { frog: [-27, 5], hamster: [0, 2], fly: [-3, 6], worm: [-2, -2], 
 // just the hats and glasses, for the heads that pet.js draws itself
 // skull = the middle of the head and half its width and height; every hat is moved and scaled until it sits on the top of it
 const DROP = { crown: 7, bow: 7, chef: 5, gold: 5, beret: 3, rainbow: 5, flower: 2, hat: 1, party: 4 }, SKULL = { hamster: [50, 56, 38, 32], frog: [50, 49, 35, 32] };
+const MID = { bow: -20, flower: -21 };
 export const skullOf = g => g.skull || SKULL[g.animal] || [50, 56, 35, 32];
-export function seat(c, g, hat, draw) { const [x, y, a, b] = skullOf(g), q = a / 35; c.save(); c.translate(x, y - b + (DROP[hat] || 0) * q); c.scale(q, q); c.translate(-50, -24); draw(); c.restore(); }
-// a frog's eyes sit on top of its head, so a hat goes behind them
-export function bulge(c, g, k) { if (g.extra?.some(e => !['bow', 'glasses', 'flower'].includes(e))) for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); ell(c, x, 27, 9.5, 9.5, '#fff'); } }
+// lift = how much higher a hat has to sit on somebody with eyes near the top of the head
+export function seat(c, g, hat, draw) { const [x, y, a, b] = skullOf(g), q = a / 35; c.save(); c.translate(x + (g.lift?.side?.[hat] || (g.animal === 'frog' && MID[hat]) || 0), y - b - (g.lift?.[hat] || (g.animal === 'frog' && MID[hat] ? 10 : 0)) + (DROP[hat] || 0) * q); c.scale(q, q); c.translate(-50, -24); draw(); c.restore(); }
+// a frog's eyes sit on top of its head, so a hat goes behind them, and a bow or a flower between them
+export function bulge(c, g, k) { if (g.extra?.some(e => e !== 'glasses')) for (const x of [32, 68]) { ell(c, x, 27, 14, 14, k); ell(c, x, 27, 9.5, 9.5, '#fff'); } }
 export function dress(c, g) {
   for (const e of g.extra || []) {
     if (e === 'glasses') { const [x, y, z] = g.specs || [13 + (FACE_Y[g.animal]?.[1] || 0), 54 + (FACE_Y[g.animal]?.[0] || 0), 10]; for (const s of [-1, 1]) { c.beginPath(); c.arc(50 + s * x, y, z, 0, TAU); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); c.strokeStyle = '#4a2030'; c.lineWidth = 2.6; c.stroke(); } line(c, [[50 - x + z, y - 1], [50 + x - z, y - 1]], '#4a2030', 2.6); }
@@ -219,8 +249,8 @@ export function person(c, g, x, footY, h, mood = 1, t = 0, bob = 1, air = false,
   const B = creatureOf(g.animal); if (B) { B.face(c, g, mood, blink, KIT, t); return end(); }
   face(c, mood, blink, dy, w);
   if (g.sex === 'f') for (const s of [-1, 1]) { const x = 50 + s * 13, y = mood >= 2 ? 54 : 51; line(c, [[x + s * 3.4, y - 1], [x + s * 8, y - 4]], '#3a1822', 2); line(c, [[x + s * 4, y + 1.6], [x + s * 9, y + 0.4]], '#3a1822', 2); }
-  if (g.sex === 'm' && mood >= 0) for (const s of [-1, 1]) curve(c, 50 + s * 7.5, 44, 50 + s * 13, 40.5, 50 + s * 19, 43.5, dark(g.hairC || '#3a1822', 0.25), 3.6);
-  if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal ? (g.animal === 'pig' || g.animal === 'koala' ? 8 : 3) : 0);
+  if (g.sex === 'm' && mood >= 0) for (const s of [-1, 1]) line(c, [[50 + s * 7, 44], [50 + s * 15, 42.4], [50 + s * 20, 44.4]], dark(g.hairC || '#3a1822', 0.3), 4.6);
+  if (!['duck', 'owl', 'penguin'].includes(g.animal)) mouth(c, mood, g.animal ? (g.animal === 'pig' || g.animal === 'koala' ? 8 : 3) : g.sex === 'm' ? 2 : 0, g.sex === 'm' ? '#5a2a26' : undefined);
   end();
 }
 export function portrait(g, size = 72, mood = 1) {

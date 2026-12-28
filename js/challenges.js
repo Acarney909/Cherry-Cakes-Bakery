@@ -4,7 +4,7 @@
 //   optional: shelf {a, b, t}, setup() → x (things drawn by lot each time), meter(m, x) → text, fits { a, t } (flavors and toppings that earn a star), special: extra rule for the workbench, keep: false if it cannot go on the menu
 import { FLAVORS, TOPPINGS } from './recipes.js';
 import { newDish, addPart, ice, iceColor } from './kitchen.js';
-import { topY, topping, food, zoomOf, cookieSize, LAYER } from './art-food.js';
+import { topY, topping, food, cookieSize, LAYER } from './art-food.js';
 import { NEW } from './shops.js';
 import { clamp } from './draw.js';
 
@@ -12,7 +12,7 @@ export const FINE = Object.keys(TOPPINGS).filter(k => !TOPPINGS[k][3]);
 const SAVORY = ['ham', 'spin', 'garlic', 'olive', 'jala', 'rye', 'sour'], GROSS = Object.keys(TOPPINGS).filter(k => TOPPINGS[k][3] === 1);
 const SWEET = ['van', 'choc', 'cherry', 'straw', 'lemon', 'blue', 'velvet', 'carrot', 'match', 'coco', 'caramel', 'pump', 'banana', 'cream', 'cheese', 'mint', 'rasp', 'lav', 'pb', 'coffee', 'orange', 'lime', 'ube', 'maple', 'rose', 'pist', 'honey', 'black', 'hazel', 'white', 'cotton', 'mango', 'fudge', 'grape', 'kiwi', 'bubble'];
 const CAKE = { a: SWEET, b: SWEET, t: FINE };
-const RAIN = [['cherry', 'velvet', 'rasp', 'cran'], ['orange', 'carrot', 'pump', 'potato'], ['lemon', 'banana', 'custard'], ['match', 'lime', 'pist', 'kiwi', 'mint'], ['blue'], ['ube', 'grape', 'lav', 'black']], RAINN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+const RAIN = [['cherry', 'velvet', 'rasp', 'cran'], ['orange', 'carrot', 'pump', 'potato'], ['lemon', 'banana', 'custard'], ['match', 'lime', 'pist', 'kiwi', 'mint'], ['blue'], ['ube', 'grape', 'lav', 'black']];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hexOf = k => (k?.[0] === '#' ? k : FLAVORS[k]?.[1] || TOPPINGS[k]?.[1] || '#ffffff'), far = (a, b) => { const p = rgb(hexOf(a)), q = rgb(hexOf(b)); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const ten = v => clamp(Number.isFinite(v) ? v : 0, 0, 10), near = (v, want, slope) => ten(10 - Math.abs(v - want) * slope), pick = L => L[Math.floor(Math.random() * L.length)], some = (L, n) => [...L].sort(() => Math.random() - 0.5).slice(0, n), nameOf = (k, top) => (top ? TOPPINGS : FLAVORS)[k][0].toLowerCase();
 
@@ -228,8 +228,8 @@ const SHOPS = {
 };
 // everything a shop file may use for its own ten
 const HELP = {
-  FINE, SWEET, SAVORY, CAKE, RAIN, RAINN, FLAVORS, TOPPINGS, LAYER, LOOKS, TASTE, NEAT, FINISH, clamp, rgb, hexOf, far, ten, near, pick, some, nameOf, row, over, cycle, cake, dress, plain, round, price, spacing, mirror, scatter, tally, floors, half, sixfold, glowOf, mid, chart, likeness, smile, tilt, topY, zoomOf, cookieSize, topping, food,
-  newDish, addPart, ice, iceColor,
+  FINE, CAKE, FLAVORS, LAYER, clamp, rgb, hexOf, far, ten, near, pick, some, nameOf, row, over, cycle, cake, dress, plain, round, spacing, mirror, scatter, floors, half, mid, chart, smile, tilt, topY, cookieSize, topping, food,
+  newDish, addPart, ice,
 };
 export const CHALLENGES = [...Object.entries(SHOPS).flatMap(([town, ids]) => ids.split(' ').map((id, nth) => ({ ...LIST.find(q => q.id === id), town, nth }))), ...NEW.flatMap(b => (typeof b.contests === 'function' ? b.contests(HELP) : b.contests).map((q, nth) => ({ ...q, town: b.town.id, nth })))];
 

@@ -11,11 +11,11 @@ Priya|3|braid|k|p|earrings|drink||It smells like a hug in here.
 Officer Lund|1|short|b|n|cap|donut||Yes, I know. A cop at a donut counter.
 Grandma Jo|0|bun|g|v|glasses|pie|sweet|You remind me of me, dear.
 Theo|2|curly|b|g|headphones|cookie||Huh? Oh! Cookie. Definitely a cookie.
-Coach Rivera|3|buzz|k|r|cap|bread|hungry|Carbs for the whole team!
+Coach Rivera|3|buzz|k|r|cap|pretzel|hungry|Carbs for the whole team!
 Nadia|2|scarf|v|t||macaron||Your window display made me cross the street.
 Beckett|1|messy|o|b||cookie|quick|Mom said I could pick ANYTHING.
 Yuki|1|bob|k|w|bow|cupcake||I drew your shop in my sketchbook.
-Big Earl|1|bald|g|o|beard|bread|hungry|If it is still warm, I will take two.
+Big Earl|1|bald|g|o|beard|pretzel|hungry|If it is still warm, I will take two.
 Simone|5|bun|k|y|earrings|macaron|sweet|Keep the change. I mean it.
 Paulie|1|short|k|r|mustache|pastry||In my family we judge a town by its bakery.
 Harper|0|pony|y|p||donut||Extra sprinkles? Is that allowed?
@@ -45,7 +45,7 @@ Tilly|0|pigtail|b|g||sundae||Is it breakfast ice cream time?
 Marcus|4|short|k|n|beard|layer||Anniversary. I almost forgot. Help.
 Rosa|3|wavy|k|v|flower|layer|sweet|Make it beautiful, like always.
 Professor Finch|1|messy|g|b|glasses+mustache|drink|calm|Tea first. Then theories.
-Bianca|2|pony|b|w|cap|bread|quick|Mid-run. Legs still going!
+Bianca|2|pony|b|w|cap|pretzel|quick|Mid-run. Legs still going!
 Otis|5|bald|k|o|beard|donut||Morning is not official until donut.
 Lena|0|pixie|o|c|glasses|cookie||I am studying. This is brain food.
 Diego|3|messy|k|t||donut|hungry|One for me. One for later me.
@@ -164,7 +164,7 @@ Midnight|cat|35323d|v|drink||Appears. Orders. Vanishes.
 Peaches|pig|ffc7b8|g|pie|sweet|Named after her favorite pie.
 Ziggy|raccoon|a08a78|y|donut|quick|Midnight snack at noon.
 Lily|frog|9ad07a|p|cupcake||Brought her own lily pad to sit on.
-Copper|fox|c9562a|n|bread|calm|Waits by the door like a gentleman.
+Copper|fox|c9562a|n|pretzel|calm|Waits by the door like a gentleman.
 Waddles|duck|ffffff|r|macaron||Formal walk. Formal order.
 Nutmeg|hamster|c78e5b|c|layer||Is planning to live inside the cake.
 Old Hootie|owl|c9b28f|g|cookie|sweet|He tips in very good advice, and money.
@@ -185,7 +185,7 @@ export const HAIR = { k: '#2a1f24', b: '#6e4329', o: '#b8562a', y: '#e9bf62', g:
 export const CLOTH = { c: '#d5304c', n: '#33406b', y: '#f2b632', p: '#f08fb0', g: '#5d9a63', v: '#8f6cc0', r: '#b3303a', t: '#34a39a', b: '#4b83c4', o: '#e5803a', w: '#f7efe6', k: '#3b3340' };
 export const HAIRS = ['long', 'bob', 'wavy', 'curly', 'bun', 'pony', 'braid', 'afro', 'pixie', 'short', 'messy', 'spiky', 'buzz', 'pigtail', 'scarf', 'bald'];
 // small friends for the shop, bought in any order: [name, price, color]
-export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#e63a3f'] };
+export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], fish: ['Fish in a bowl', 2700, '#f58a2e'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#e63a3f'] };
 export const ANIMALS = ['dog', 'cat', 'bunny', 'bear', 'fox', 'hamster', 'duck', 'owl', 'frog', 'pig', 'raccoon', 'panda', 'penguin', 'koala'];
 
 const KIDS = new Set(['Beckett', 'Lottie', 'Leo', 'Tilly', 'Birdie', 'Milo', 'Harper', 'Calvin', 'Quincy', 'Elsie', 'Poppy', 'Teddy', 'Nia', 'Benji']);

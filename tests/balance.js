@@ -1,5 +1,5 @@
 // Is every kitchen upgrade really a help, and does every event of the day do what it says? Hundreds of days, played by the test player.
-// Run: node tests/balance.js [upgrades|events|trouble] [days] [players or towns...]     It needs no server: the files are read from this folder, or from ROOT.
+// Run: node tests/balance.js [upgrades|events|trouble|road] [days] [players or towns...]     It needs no server: the files are read from this folder, or from ROOT.
 // A day with an upgrade is compared with the same day without it. TABLE=1 prints every number.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), HOME = path.join(__dirname, '..');
 const TYPE = { js: 'text/javascript', html: 'text/html', css: 'text/css', woff2: 'font/woff2', png: 'image/png' };
@@ -13,7 +13,7 @@ const mean = L => L.reduce((a, b) => a + b, 0) / L.length, sum = (L, f) => L.red
 const diff = (A, B) => { const D = A.map((v, i) => v - B[i]), m = mean(D); return [m, Math.sqrt(sum(D, v => (v - m) ** 2) / Math.max(1, D.length - 1) / D.length)]; };
 const PLAYERS = {
   sharp: { skill: 0.9, react: 0.32, lvl: 60, pace: 'lively' }, slow: { skill: 0.55, react: 0.85, lvl: 25, pace: 'lively' }, newbie: { skill: 0.6, react: 0.7, lvl: 8, pace: 'lively' },
-  frenzy: { skill: 0.85, react: 0.4, lvl: 60, pace: 'frenzy' }, cozy: { skill: 0.6, react: 0.7, lvl: 30, pace: 'cozy' }, dreamer: { skill: 0.75, react: 0.5, dream: 7, lvl: 60, pace: 'lively', town: 'snow' },
+  frenzy: { skill: 0.85, react: 0.4, lvl: 60, pace: 'frenzy' }, cozy: { skill: 0.6, react: 0.7, lvl: 30, pace: 'cozy' }, dreamer: { skill: 0.75, react: 0.5, dream: 7, lvl: 60, pace: 'cozy', town: 'snow' } /* no hearts to lose: a day that ends early has less time to burn anything, and could not be compared */,
 };
 const upgrades = async (n = 60, who = ['slow', 'frenzy', 'dreamer', 'cozy']) => {
   const X = await open(), bad = [], ups = await X.p.evaluate(async () => (await import('/js/store.js')).UPGRADES.map(u => [u.id, u.cost.length])), all = Object.fromEntries(ups), ids = process.env.IDS ? process.env.IDS.split(',') : ups.map(u => u[0]);
@@ -34,9 +34,9 @@ const DAYS = ['craze', 'critters', 'cater', 'party', 'fussy', 'double', 'hot', '
 // all the shops of the game that is being tested, in the order they open
 const townsOf = X => X.p.evaluate(async () => (await import('/js/towns.js')).TOWNS.map(t => t.id));
 const events = async (n = 30, towns) => {
-  const X = await open(), bad = []; towns ||= await townsOf(X);
-  for (const [lvl, pace, up] of [[45, 'lively', KIT], [9, 'cozy', { oven: 1, heat: 1 }], [30, 'frenzy', KIT]].slice(...(process.env.ONE ? [0, 1] : []))) for (const town of towns) for (const ev of DAYS) {
-    const o = { ev, lvl: FIRST.includes(town) ? lvl : Math.max(lvl, 30), pace, town, skill: 0.85, react: 0.42, trouble: false, up }, A = await X.many(o, n), B = await X.many({ ...o, off: true }, n), t = k => sum(A[k], v => v), u = k => sum(B[k], v => v), r = v => +v.toFixed(2);
+  const X = await open(), bad = [], towns0 = await townsOf(X), all = await X.p.evaluate(async () => Object.fromEntries((await import('/js/store.js')).UPGRADES.map(u => [u.id, u.cost.length]))); towns ||= towns0;
+  for (const [lvl, pace, up] of [[45, 'lively', KIT], [9, 'cozy', { oven: 1, heat: 1 }], [30, 'frenzy', KIT]].slice(...(process.env.ONE ? [0, 1] : []))) for (const town of towns) for (const ev of process.env.EV ? process.env.EV.split(',') : DAYS) {
+    const far = towns0.indexOf(town) > 3, o = { ev, lvl: far ? 75 : lvl, pace, town, skill: 0.85, react: 0.42, trouble: false, up: far ? all : up } /* as good a kitchen as people have by then */, A = await X.many(o, n), B = await X.many({ ...o, off: true }, n), t = k => sum(A[k], v => v), u = k => sum(B[k], v => v), r = v => +v.toFixed(2);
     const share = () => [sum(A.cat, q => q.cats[q.cat] || 0) / t('items'), sum(B.cat, (q) => q.cats[A.cat[B.cat.indexOf(q)].cat] || 0) / u('items')], cold = (L, i) => sum(L.cat, q => (q.cats.drink || 0) + (q.cats.sundae || 0)) / i;
     // [what is counted on such a day, on the same days without it, the least it has to be, the least it has to be more]
     const [name, a, b, least, more] = { craze: () => ['share of the craze', ...share(), 0.6, 0.35], critters: () => ['animals', t('critters') / t('come'), u('critters') / u('come'), 0.6, 0.25], cater: () => ['boxes a day', t('cater') / n, u('cater') / n, 1.5, 1.2], party: () => ['treats per order', t('items') / t('come'), u('items') / u('come'), 1.3, 0.25],
@@ -64,5 +64,10 @@ const trouble = async (n = 40) => {
   }); console.log(JSON.stringify(r)); assert.deepStrictEqual(r, { parade: 1.8, stops: [true, false, false], stolen: true, taps: { bare: [4, 3, 6, 12], tools: [2, 1, 4, 8] }, lit: [true, true, false, false, false, false] });
   assert.deepStrictEqual(X.errs, []); await X.b.close(); assert.deepStrictEqual(bad, []); console.log('\ntrouble ok');
 };
+// does the journey get harder, bit by bit, for someone who shops along the way? And is it still fair at the end?
+const road = async (n = 36) => {
+  const X = await open(), at = [8, 28, 88, 200], out = []; for (const d of at) { const L = await X.many({ road: d, skill: 0.55, react: 0.85, pace: 'lively' }, n), q = k => +mean(L[k]).toFixed(2); out.push({ day: d, left: q('left'), lost: q('lost'), stars: q('stars'), failed: q('failed') }); } console.log(out.map(o => JSON.stringify(o)).join('\n'));
+  const [a, b, c, z] = out; assert.deepStrictEqual(X.errs, []); await X.b.close(); assert(a.lost < b.lost + 0.2 && b.lost < z.lost && c.lost < z.lost && z.stars < a.stars, 'later days are not harder'); assert(out.every(o => o.failed < 0.25) && z.stars > 1.1, 'the end of the road is not fair'); console.log('\nroad ok');
+};
 module.exports = { open, PLAYERS };
-if (require.main === module) { const [what = '', n, ...rest] = process.argv.slice(2), jobs = { upgrades, events, trouble }; (async () => { for (const k of what ? [what] : Object.keys(jobs)) await jobs[k](+n || undefined, rest.length ? rest : undefined); })().catch(e => { console.error('FAILED', e.message); process.exit(1); }); }
+if (require.main === module) { const [what = '', n, ...rest] = process.argv.slice(2), jobs = { upgrades, events, trouble, road }; (async () => { for (const k of what ? [what] : Object.keys(jobs)) await jobs[k](+n || undefined, rest.length ? rest : undefined); })().catch(e => { console.error('FAILED', e.message); process.exit(1); }); }

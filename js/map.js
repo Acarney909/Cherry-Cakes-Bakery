@@ -2,8 +2,8 @@
 // Everything comes from TOWNS, so a new shop appears here by itself. The picture is painted in tiles, and only the tiles near the screen exist.
 import * as st from './store.js';
 import { S } from './store.js';
-import { el, esc, on, card, page, coins, toast, starSvg, svg, me } from './ui.js';
-import { TOWNS, townOf, inText, opened, canOpen, progress, complete, before } from './towns.js';
+import { el, esc, on, card, page, coins, toast, starSvg, me, scores } from './ui.js';
+import { TOWNS, inText, opened, canOpen, progress, complete, before } from './towns.js';
 import { view, lookAt } from './scene.js';
 import { food, topping, DONE } from './art-food.js';
 import { person, airOf } from './art-people.js';
@@ -12,21 +12,23 @@ import { GUESTS, TOWNIES } from './people.js';
 import { contestsOf, opensOn, record, tier } from './contest.js';
 import { storyById } from './stories.js';
 import { travel } from './pages.js';
+import { PACE } from './shift.js';
 import { pet, petArt } from './pet.js';
 import { sfx } from './audio.js';
-import { ell, rr, line, poly, curve, star, heart, text, rnd, mix, light, dark, lum, sprite, DISPLAY, INK } from './draw.js';
+import { ell, rr, line, curve, star, heart, text, rnd, mix, light, dark, lum, sprite, DISPLAY } from './draw.js';
 
 // all sizes are in game units, 390 across. HEAD = picture and name of a shop, STEP = from one day to the next, TAIL = room after the last day
 const W = 390, HEAD = 268, PIC = 196, STEP = 76, TAIL = 118, TILE = 380, TURN = 0.78, SWAY = 116, MOST = 90;
 // the ground of each place: base, bands, small things growing on it. Places without a row get theirs from the bottom of their own view
 const SOIL = { home: ['#cbe6b4', '#bcdca3', '#ff9db0'], sea: ['#f8e8c2', '#f2dcab', '#7cc9cf'], china: ['#f4dcbb', '#eccda3', '#d9534a'], snow: ['#e9f3fb', '#d8e8f5', '#9cc9e6'], space: ['#544a8c', '#483e7d', '#ffe28c'] };
-const soils = {};
+const soils = {}, MODE = { cozy: '#3f8f6b', lively: '#c93c5a', frenzy: '#7a4fc0' };
 function soil(id) {
   if (soils[id] || SOIL[id]) return soils[id] || SOIL[id]; let k = '#e9dcef';
   try { const v = sprite(48, 40, 1, c => view(c, id, 0, 0, 48, 40, 'day')), d = v.getContext('2d').getImageData(0, 37, 48, 2).data, n = d.length / 4, q = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) q[i % 4] += d[i] / n; k = '#' + q.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); } catch { /* the soft default is fine */ }
   const L = lookAt(id), a = lum(k) < 0.4 ? light(k, 0.14) : light(mix(k, '#fff3ea', 0.2), 0.42); return (soils[id] = [a, dark(a, 0.07), L.flower?.[0] || L.trim[0]]);
 }
 const wander = s => 195 + Math.sin(s * TURN) * SWAY;
+const high = (id, i) => { const q = st.topOn(id, i); return q ? `, high score ${q[1].toLocaleString('en-US')}, ${PACE[q[0]].name}` : ''; };
 const niceDay = n => new Date(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const plural = (n, a) => `${n.toLocaleString('en-US')} ${a}${n === 1 ? '' : 's'}`;
 
@@ -95,6 +97,14 @@ function days(c, r, a, b) {
     if (done && n === null) { rr(c, x - 12, y + 15, 24, 18, 9, '#fff'); line(c, [[x - 5, y + 24], [x - 1.5, y + 27.5], [x + 5.5, y + 20.5]], T[1], 3); } else if (done) trio(c, x, y + 23, n);
     if (done && (S.trips[r.t.id].facts?.[i] || []).length > 2) badge(c, x - 25, y - 19, (u, v) => book(c, u, v)); if (r.cups[i] !== undefined) badge(c, x + 25, y - 19, (u, v) => cup(c, u, v, record(r.cups[i]).won ? '#f0ac1c' : '#d3bcc2'));
   }
+  // the high score hangs under the stars, in the color of the pace it was made at. It moves aside when the next stop has a badge in that place
+  for (let i = 0; i < Math.min(r.days, r.t.days); i++) {
+    const { x, y } = r.stop(i); if (y < a - 60 || y > b + 60) continue; const hi = st.topOn(r.t.id, i); if (!hi) continue;
+    const s = hi[1].toLocaleString('en-US'), w = 26 + s.length * 6.4, j = i + 1, n = j < r.t.days ? r.stop(j).x : -99, full = [];
+    if (j < r.days && (S.trips[r.t.id].facts?.[j] || []).length > 2) full.push([n - 25, 16]); if (j < r.t.days && r.cups[j] !== undefined) full.push([n + 25, 16]);
+    const ok = X => X - w / 2 > 5 && X + w / 2 < W - 5 && full.every(([q, z]) => Math.abs(X - q) > w / 2 + z); let X = x; for (let d = 0; d <= 66; d += 3) { if (ok(x + d)) { X = x + d; break; } if (ok(x - d)) { X = x - d; break; } }
+    rr(c, X - w / 2 - 1.5, y + 36.5, w + 3, 18, 9, '#fff'); rr(c, X - w / 2, y + 38, w, 15, 7.5, MODE[hi[0]]); text(c, s, X + 4, y + 46, 11.5, '#fff', { weight: 900 }); star(c, X - w / 2 + 9, y + 45.5, 4.6, '#fff');
+  }
   const { x, y } = r.end; if (y < a - 80 || y > b + 80) return;
   if (r.beyond) { ell(c, x, y + 6, 36, 34, 'rgba(67,18,31,.22)'); rr(c, x - 35, y - 31, 70, 64, 22, '#fff'); rr(c, x - 31, y - 27, 62, 56, 18, r.here ? '#ffd23e' : T[0]); star(c, x, y - 9, 13, r.here ? '#fff' : '#ffd23e'); text(c, `+${r.more}`, x, y + 14, 20, r.here ? '#6b3a00' : '#fff', { font: DISPLAY, max: 52 }); }
   else { // a little finish flag waits after the last day
@@ -123,7 +133,10 @@ function toGo(t) { const b = before(t.id); if (!b) return ''; const p = progress
 function dayCard(r, i, go) {
   const t = r.t, done = i < r.days, name = esc(t.name), c = r.cups[i], contest = c === undefined ? '' : `<div class="goal"><span><small>${done ? 'Opened after this day' : 'Opens after this day'}</small>Contest: ${esc(tier(c).name)}${record(c).won ? ' (won!)' : ''}</span></div>`; let v;
   if (!r.has) return toast(toGo(t));
-  if (done) { const n = st.starsOn(t.id, i), f = S.trips[t.id].facts?.[i]; v = card(`<p class="sub">${name}</p><h2>Day ${i + 1}</h2>${n === null ? '<div class="tick"></div><p>All done! This day was before the map was drawn, so nobody wrote down its stars.</p>' : three(n)}${f ? `<p>${niceDay(f[0])}</p><div class="goal"><span>${f[1] < 0 ? 'It cost you' : 'You earned'}</span>${coins(Math.abs(f[1]))}</div>` : ''}${told(f)}${contest}<button class="btn alt" data-n>Close</button>`); }
+  if (done) {
+    const n = st.starsOn(t.id, i), f = S.trips[t.id].facts?.[i], L = st.bestsOn(t.id, i);
+    v = card(`<p class="sub">${name}</p><h2>Day ${i + 1}</h2>${n === null ? '<div class="tick"></div><p>All done! This day was before the map was drawn, so nobody wrote down its stars.</p>' : three(n)}${L.length ? '<h3 class="sect">High scores</h3>' + scores(L) : n === null ? '' : '<p>No score yet. Play it again to set one!</p>'}${f ? `<p>First finished on ${niceDay(f[0])}</p>${L.length ? '' : `<div class="goal"><span>${f[1] < 0 ? 'It cost you' : 'You earned'}</span>${coins(Math.abs(f[1]))}</div>`}` : ''}${told(f)}${contest}<button class="btn sun" data-re>Play again</button><button class="btn alt" data-n>Close</button>`); on(v, '[data-re]', () => { v.remove(); go('again', [t.id, i]); });
+  }
   else if (i === r.days && r.here) v = card(`<p class="sub">${name}</p><h2>Day ${i + 1}</h2><p>This is where you are today.</p>${contest}<button class="btn sun" data-go>Open the shop</button><button class="btn alt" data-n>Close</button>`);
   else if (i === r.days) v = card(`<p class="sub">${name}</p><h2>Day ${i + 1}</h2><p>Your next day here. Travel back any time to work it.</p>${contest}<button class="btn sun" data-tr>Go to the travel page</button><button class="btn alt" data-n>Close</button>`);
   else { const n = i - r.days; v = card(`<p class="sub">${name}</p><h2>Day ${i + 1}</h2><p>Still ahead: ${plural(n, 'more day')} to work before this one.</p>${contest}<button class="btn alt" data-n>Close</button>`); }
@@ -136,7 +149,8 @@ function moreCard(r, go) {
 }
 
 // ---- the page
-export function map(go, from) {
+// at = [shop, day]: open there instead of at today
+export function map(go, from, at) {
   const R = survey(), all = R.reduce((n, r) => n + r.stars, 0), H = R[R.length - 1].y + R[R.length - 1].h, home = R.find(r => r.here) || R[0], spot = home.days < home.t.days ? home.stop(home.days) : home.end;
   const p = page('Your map', { onBack: () => (from === 'travel' ? travel(go) : go('home')), money: false, tabs: `<div class="tabs" role="tablist">${R.map(r => `<button role="tab" data-r="${r.n}" aria-selected="false" class="${r.has ? '' : 'shut'}">${r.has ? '' : lock}${esc(r.t.name)}</button>`).join('')}</div>` });
   p.classList.add('map'); p.querySelector('header').append(el(`<span class="sum" role="img" aria-label="${plural(all, 'star')} in all">${starSvg(true, 20)}${all.toLocaleString('en-US')}</span>`));
@@ -147,14 +161,14 @@ export function map(go, from) {
     const n = el(`<div class="name" style="top:${r.y * k}px;height:${(HEAD - 12) * k}px"><div><h3>${r.has ? '' : lock}${esc(r.t.name)}</h3>${chip ? `<span class="chip">${chip}</span>` : ''}${r.has ? `<p class="nums"><b>${starSvg(true, 17)}${r.stars.toLocaleString('en-US')}</b><b>${r.g.days} of ${r.t.days} days</b></p>${r.first ? `<p>${plural(r.first, 'star')} earned before the map was drawn</p>` : r.g.days >= r.g.of && left > 0 ? `<p>${left === 1 ? 'One story' : left + ' stories'} still to tell</p>` : ''}` : `<p>${toGo(r.t)}</p>${can ? '<button class="btn sun small" data-tr>See it on the travel page</button>' : ''}`}</div></div>`); on(n, '[data-tr]', () => travel(go)); land.append(n);
   }
   // tiles come and go as she scrolls. Used canvases are kept for the next one, because phones are slow to give that memory back
-  const tiles = new Map(), pool = [], dpr = Math.min(2.5, devicePixelRatio || 1), scale = k * dpr, last = Math.ceil(H / TILE); let chef = null, due = 0;
+  const tiles = new Map(), pool = [], dpr = Math.min(2.5, devicePixelRatio || 1), scale = k * dpr, last = Math.ceil(H / TILE); let due = 0;
   function make(i) {
     const y = i * TILE, cv = pool.pop() || document.createElement('canvas'), d = document.createElement('div'); d.className = 'tile0'; d.style.cssText = `top:${y * k}px;height:${TILE * k}px`; cv.width = Math.ceil(W * scale); cv.height = Math.ceil(TILE * scale) + 1; cv.style.cssText = `width:${cv.width / dpr}px;height:${cv.height / dpr}px`;
     const c = cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, -y * scale); paint(c, R, y, y + TILE + 1); d.append(cv); const q = { d, cv }; tiles.set(i, q);
     const put = (x, Y, z, label, fn) => { const b = document.createElement('button'); b.className = 'stop'; b.style.cssText = `left:${(x - z) * k}px;top:${(Y - y - z) * k}px;width:${z * 2 * k}px;height:${z * 2 * k}px`; b.setAttribute('aria-label', label); b.onclick = () => { sfx('tap'); fn(); }; d.append(b); return b; };
     for (const r of R) {
       if (r.y > y + TILE || r.y + r.h < y) continue; const mine = v => v >= y && v < y + TILE;
-      for (let j = Math.max(0, Math.floor((y - r.y - HEAD - 34) / STEP)); j < r.t.days; j++) { const s = r.stop(j); if (s.y >= y + TILE) break; if (!mine(s.y)) continue; const n = j < r.days ? st.starsOn(r.t.id, j) : null; put(s.x, s.y, 34, `${r.t.name}, day ${j + 1}, ${!r.has ? 'locked' : j < r.days ? (n === null ? 'done' : `${n} of 3 stars`) : j === r.days && r.here ? 'today' : 'still ahead'}`, () => dayCard(r, j, go)).dataset.day = `${r.t.id}-${j + 1}`; }
+      for (let j = Math.max(0, Math.floor((y - r.y - HEAD - 34) / STEP)); j < r.t.days; j++) { const s = r.stop(j); if (s.y >= y + TILE) break; if (!mine(s.y)) continue; const n = j < r.days ? st.starsOn(r.t.id, j) : null; put(s.x, s.y, 34, `${r.t.name}, day ${j + 1}, ${!r.has ? 'locked' : j < r.days ? (n === null ? 'done' : `${n} of 3 stars`) + high(r.t.id, j) : j === r.days && r.here ? 'today' : 'still ahead'}`, () => dayCard(r, j, go)).dataset.day = `${r.t.id}-${j + 1}`; }
       if (r.beyond && mine(r.end.y)) put(r.end.x, r.end.y, 36, `${r.t.name}, ${plural(r.more, 'extra day')}`, () => moreCard(r, go)).dataset.day = `${r.t.id}-more`;
     }
     layer.append(d); return q;
@@ -162,14 +176,14 @@ export function map(go, from) {
   function drop(i) { const q = tiles.get(i); tiles.delete(i); q.d.remove(); if (pool.length < 3) pool.push(q.cv); else q.cv.width = q.cv.height = 0; }
   // the chef with her cart (and her pet) beside today's stop, and a ring around it. She is the only thing on the map that moves
   function hero() {
-    const w = 132, h = 122, d = 2.5, n = Math.min(home.days, home.t.days), near = [-2, -1, 1, 2].map(j => n + j).filter(j => j >= 0 && j < home.t.days).map(home.stop);
+    const w = 132, h = 122, d = 2.5, n = Math.min(home.days, home.t.days), near = [-2, -1, 1, 2].map(j => n + j).filter(j => j >= 0 && j < home.t.days).map(home.stop), tag = n > 0 && !home.more && st.topOn(home.t.id, n - 1) ? home.stop(n - 1) : null;
     // of the places around today's stop, take the one that hides the least of the other stops
-    const hide = ([dx, dy]) => { const X = spot.x + dx, Y = spot.y + dy; return near.reduce((a, q) => a + Math.max(0, 80 - Math.abs(q.x - X)) * Math.max(0, 86 - Math.abs(q.y + 6 - (Y - 24))), 0) + (X < 56 || X > 334 ? 9999 : 0) + Math.abs(dy) * 4; };
-    const [dx, dy] = [-1, 1].flatMap(q => [[88, 0], [88, 24], [84, 40], [96, -16]].map(([a, b]) => [q * a, b])).reduce((a, b) => (hide(b) < hide(a) ? b : a)), x = spot.x + dx, foot = spot.y + dy, cv = document.createElement('canvas'); cv.width = w * k * d; cv.height = h * k * d;
+    const hide = ([dx, dy]) => { const X = spot.x + dx, Y = spot.y + dy; return near.reduce((a, q) => a + Math.max(0, 80 - Math.abs(q.x - X)) * Math.max(0, 86 - Math.abs(q.y + 6 - (Y - 24))), 0) + (tag ? Math.max(0, 78 - Math.abs(tag.x - X)) * Math.max(0, 66 - Math.abs(tag.y + 46 - (Y - 24))) * 3 : 0) + (X < 56 || X > 334 ? 9999 : 0) + Math.abs(dy) * 4; };
+    const [dx, dy] = [-1, 1].flatMap(q => [[88, 0], [88, 24], [84, 40], [96, -16], [84, 62], [92, 74]].map(([a, b]) => [q * a, b])).reduce((a, b) => (hide(b) < hide(a) ? b : a)), x = spot.x + dx, foot = spot.y + dy, cv = document.createElement('canvas'); cv.width = w * k * d; cv.height = h * k * d;
     const box = el(`<div class="hero" style="left:${(x - w / 2) * k}px;top:${(foot - 84) * k}px;width:${w * k}px;height:${h * k}px"></div>`), ring = el(`<i class="ring" style="left:${(spot.x - 34) * k}px;top:${(spot.y - 34) * k}px;width:${68 * k}px;height:${68 * k}px"></i>`); box.append(cv); land.append(ring, box);
     const c = cv.getContext('2d'), L = home.L, g = pet(), who = me(), air = airOf(home.t.id, who); let t = 0, was = 0, shown = true;
     const draw = () => {
-      c.setTransform(k * d, 0, 0, k * d, 0, 0); c.clearRect(0, 0, w, h); ell(c, 66, 111, 46, 7, 'rgba(67,18,31,.18)'); person(c, who, 58, 92, 82, t % 8 > 6.4 ? 2 : 1, t, 1, air); if (g) petArt(c, g, 101, 84, 0.33, { mood: t % 11 < 8 ? 0 : 1, t });
+      c.setTransform(k * d, 0, 0, k * d, 0, 0); c.clearRect(0, 0, w, h); ell(c, 66, 111, 46, 7, 'rgba(67,18,31,.18)'); person(c, who, 58, 92, 82, t % 8 > 6.4 ? 2 : 1, t, 1, air); if (g) petArt(c, g, 101, g.animal === 'worm' ? 75 : 84, 0.33, { mood: t % 11 < 8 ? 0 : 1, t });
       for (const q of [38, 92]) { ell(c, q, 107, 8, 8, '#7a4a2b'); ell(c, q, 107, 3.4, 3.4, '#ffe08a'); } rr(c, 22, 80, 88, 25, 6, L.trim[1]); rr(c, 22, 80, 88, 21, 6, '#fff7f0'); c.save(); rr(c, 18, 74, 96, 15, 6); c.clip(); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : L.trim[0]; c.fillRect(18 + i * 12, 74, 12.5, 15); } c.restore(); heart(c, 66, 95, 4.6, L.trim[0]);
     };
     draw(); if (still) return; const see = new IntersectionObserver(e => { shown = e[0].isIntersecting; }); see.observe(box);
@@ -187,7 +201,7 @@ export function map(go, from) {
   const plan = () => { due ||= requestAnimationFrame(look); }; B.addEventListener('scroll', plan, { passive: true });
   const center = () => { B.scrollTop = (spot.y - B.clientHeight / k * 0.5) * k; look(); };
   on(tabs, '[data-r]', b => { const r = R[+b.dataset.r]; B.scrollTop = r.here && cur === r.n ? (spot.y - B.clientHeight / k * 0.5) * k : r.y * k; look(); }); on(p, '.now', center);
-  hero(); center(); setTimeout(() => p.classList.add('still'), 320);
+  hero(); center(); { const r = at && R.find(q => q.t.id === at[0]); if (r && at[1] < r.t.days) { B.scrollTop = (r.stop(at[1]).y - B.clientHeight / k * 0.5) * k; look(); } } setTimeout(() => p.classList.add('still'), 320);
   // turned or resized: draw it again at the new width
-  const again = () => { if (!p.isConnected) return removeEventListener('resize', again); if (Math.abs(B.clientWidth / W - k) > 0.004) { removeEventListener('resize', again); if (!document.querySelector('#ui .veil')) map(go, from); } }; addEventListener('resize', again);
+  const again = () => { if (!p.isConnected) return removeEventListener('resize', again); if (Math.abs(B.clientWidth / W - k) > 0.004) { removeEventListener('resize', again); if (!document.querySelector('#ui .veil')) map(go, from, at); } }; addEventListener('resize', again);
 }

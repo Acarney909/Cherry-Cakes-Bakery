@@ -1,6 +1,6 @@
 // Pip, a small cherry with opinions. Whenever something is new, Pip stops the clock, lights up the part that matters and explains it, once.
 import { S, save } from './store.js';
-import { ell, rr, curve, sprite, INK } from './draw.js';
+import { ell, curve, sprite, INK } from './draw.js';
 import { sfx } from './audio.js';
 import { CHALLENGES } from './challenges.js';
 import { NEW } from './shops.js';
@@ -19,7 +19,7 @@ export const TIPS = {
   park: ['Need a hand free?', 'Tap an empty plate to set something aside. Tap it again to pick it back up. Three things fit.'],
   bin: ['Oops button', 'Made the wrong thing? The bin gets rid of it. It costs a few coins in ingredients, but less than an unhappy customer.'],
   goodies: ['Your goodie bag', 'Here is what you bought under Goodies. Tap the bag and pick one: the clock stops while you choose. You can use a few every day.'],
-  goodshop: ['Goodies!', 'Little helpers for busy days, like freezing time. Each one works once, and they only work on ordinary days in the shop.'],
+  goodshop: ['Goodies!', 'Little helpers for busy days, like freezing time. Each one works once, and they work on ordinary days and in Endless Rush.'],
   chips: ['Somebody is picky!', 'Red notes are special requests, like NO sprinkles or DOUBLE cherries. The picture shows it too. Read before you bake!'],
   rush: ['Rush hour!', 'Customers come in much faster for a while. Keep every oven busy, and look at who is running out of patience first.'],
   smoke: ['It is burning!', 'Smoke means it stayed in too long. Take it out right now.'],
@@ -44,7 +44,7 @@ export const TIPS = {
   contest: ['The baking contest', 'You have been invited! Every contest is a different challenge with its own rules, and there are ' + CHALLENGES.length + ' of them, ten in every shop. Win one and its prize is yours.'],
   fair: ['Contests right here', 'This place has ten baking contests of its own, with tricks you will not see anywhere else. A new one opens every two days!'],
   pet: ['Somebody is in that box!', 'It followed you home, and it is looking for a place to nap. Tap the box to see who wants to move in.'],
-  petcoin: ['Look what it found!', 'Your pet ran off and came back with something shiny. Tap it before it falls asleep again, and the coins are yours.'],
+  petcoin: ['Look what it found!', 'Your pet went looking and found something shiny. Tap it before it falls asleep again, and the coins are yours.'],
   week: ["This week's challenge", 'Every Monday there is a new special rule, and a decoration you can only win that week. It does not use up a day, and you can try as often as you like.'],
   album: ['Your photo album', 'Photos of your bakes live here. Pick a scene, get in the picture, and text it to somebody hungry.'],
   secret: ['Psst! Secret recipes', 'There are 24 recipes nobody wrote down. The riddles are under Secrets in the recipe book. Solve one in the test kitchen and it is yours!'],
@@ -61,6 +61,7 @@ const HOW = {
   pastry: ['Pastries', 'Roll the dough flat, add the filling, choose how to fold it, and bake.'], bread: ['Breads', 'Pick a dough, knead it well, choose the shape, slash the top three times, and bake.'], macaron: ['Macarons', 'Pipe three shells, bake, then filling, shell, filling, shell. They can go as high as you want.'],
   cakepop: ['Cake pops', 'Fill the round mold and bake it. Hold the stick over the middle of the ball and slide straight down. Then hold to dunk it, let go near the pink line, and decorate.'],
   waffle: ['Waffles', 'Pour the batter on the iron up to the pink line and let it cook. Then slide your finger all over the waffle until every little pocket is full of sauce.'],
+  pretzel: ['Pretzels', 'Pick a dough and roll it out side to side. Then put your finger on the big dot and follow the dotted line to twist it. Bake it, dip it, and decorate.'],
 };
 for (const k in HOW) TIPS['how_' + k] = HOW[k];
 

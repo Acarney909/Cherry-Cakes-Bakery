@@ -2,6 +2,7 @@
 // skill 0..1 sets how often it is precise and how rarely it grabs the wrong jar. Loaded into the page by play.test.js.
 import { plan, judge } from '/js/kitchen.js';
 import { hazardOf } from '/js/shops.js';
+import { TWIST } from '/js/art-food.js';
 export class Bot {
   constructor(play, { skill = 0.8, react = 0.32 } = {}) { this.p = play; this.skill = skill; this.react = react; this.wait = 0.5; this.q = []; this.of = new Map(); this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 8; this.c = this.cv.getContext('2d'); }
   tap(x, y) { this.p.down(x, y); this.p.up(); }
@@ -34,6 +35,7 @@ export class Bot {
     else if (k === 'swirl') path(Array.from({ length: 65 }, (_, i) => [G.cx + Math.cos(i / 8 * Math.PI) * 50, G.cy + Math.sin(i / 8 * Math.PI) * 50]), 1.5);
     else if (k === 'poke') { const x = G.cx + (good ? (Math.random() - 0.5) * 10 : 15 * G.s); path([0, 6, 14, 24, 36, 48, 60].map(v => [x, G.cy - 40 * G.s + v * G.s]), 0.4); }
     else if (k === 'paint') path([-28, -14, 0, 14, 28].flatMap((v, i) => (i % 2 ? [34, 0, -34] : [-34, 0, 34]).map(u => [G.cx + u * G.s, G.cy + v * G.s])), 1.2);
+    else if (k === 'twist') { const n = TWIST.length - 1; path(TWIST.slice(Math.round((d.p.twist || 0) * n)).filter((_, i, L) => i % 8 === 0 || i === L.length - 1).map(([u, v]) => [G.cx + u * G.s, G.cy + v * G.s]), 1.7); }
     else if (k === 'swipe') path([[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18);
     else path(Array.from({ length: 13 }, (_, i) => (k === 'roll' ? [G.cx, G.cy + (i % 2 ? 50 : -50)] : [G.cx + (i % 2 ? 60 : -60), G.cy + i])), 1.2);
   }

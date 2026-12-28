@@ -1,7 +1,7 @@
 // The cruise ship, the last and grandest shop of all: a bakery on the sun deck of the Merry Cherry. Everybody from the whole journey comes aboard for the last party.
 import { TAU, clamp, lerp, INK, DISPLAY, mix, dark, light, ell, rr, poly, line, curve, text, star, heart, rnd } from '../draw.js';
 
-const NAVY = '#2f5288', CREAM = '#fff8ea', RED = '#e2556a', GOLD = '#ffcf5a', FLAGS = ['#f2707c', '#ffd05e', '#5fb7e0', '#8ccf8a', '#fff4e2'];
+const NAVY = '#2f5288', RED = '#e2556a', GOLD = '#ffcf5a', FLAGS = ['#f2707c', '#ffd05e', '#5fb7e0', '#8ccf8a', '#fff4e2'];
 // a cherry pair, the sign of the ship: on the funnel, on flags and on the wheel
 function cherries(c, x, y, z) { c.save(); c.translate(x, y); c.scale(z, z); curve(c, -5, 3, -3, -7, 4, -11, '#5f8a3a', 2); curve(c, 6, 4, 7, -5, 4, -11, '#5f8a3a', 2); ell(c, 9, -11, 5, 2.6, '#74a848', -0.3); for (const q of [-5.5, 6]) { ell(c, q, 6.4, 6.2, 6, '#a51c34'); ell(c, q, 5.6, 5.8, 5.5, '#dc3450'); ell(c, q - 2, 3.4, 1.7, 1.2, '#ffc0c8', -0.5); } c.restore(); }
 // a life ring with real air in the middle
@@ -12,7 +12,7 @@ const HORIZON = 0.52, DECK = 0.86, SEA = { day: ['#4b9fd2', '#8fdce0'], dusk: ['
 const frame = (x, y, w, h, time) => ({ x, y, w, h, z: Math.min(w / 172, h / 130), nt: time === 'night', time, X: q => x + w * q, Y: q => y + h * q, dim: k => (time === 'night' ? mix(k, '#2b2a5c', 0.45) : time === 'day' ? k : mix(k, time === 'dawn' ? '#f0a8b4' : '#f0907c', 0.2)) });
 const palm = (c, x, y, z, k, tr) => { curve(c, x, y, x - 1 * z, y - 7 * z, x + 3 * z, y - 13 * z, tr, 2.2 * z); for (const a of [-2.8, -2, -1.1, -0.3, 0.4]) curve(c, x + 3 * z, y - 13 * z, x + 3 * z + Math.cos(a) * 5 * z, y - 13 * z + Math.sin(a) * 6 * z, x + 3 * z + Math.cos(a) * 9 * z, y - 13 * z + (Math.sin(a) * 4 + 4) * z, k, 2.4 * z); };
 function sea(c, F) {
-  const { X, Y, z, w, h, dim, time, nt } = F, g = c.createLinearGradient(0, Y(HORIZON), 0, Y(DECK)); g.addColorStop(0, SEA[time][0]); g.addColorStop(1, SEA[time][1]);
+  const { X, Y, z, w, h, time, nt } = F, g = c.createLinearGradient(0, Y(HORIZON), 0, Y(DECK)); g.addColorStop(0, SEA[time][0]); g.addColorStop(1, SEA[time][1]);
   // the glow where sky and water meet, and islands so far away that they are nearly sky
   const s = c.createLinearGradient(0, Y(0.3), 0, Y(HORIZON)), l = time === 'day' ? '255,255,255' : nt ? '150,140,214' : '255,226,150'; s.addColorStop(0, `rgba(${l},0)`); s.addColorStop(1, `rgba(${l},.6)`); c.fillStyle = s; c.fillRect(F.x, Y(0.3), w, h * (HORIZON - 0.3) + 1);
   const far = by({ day: '#a9cfe0', dusk: '#c99ab4', night: '#4c4a86' }, time), mid = by({ day: '#86bfb4', dusk: '#a67b9c', night: '#3b4379' }, time), near = by({ day: '#69ae86', dusk: '#8c6d86', night: '#2f3d68' }, time);
@@ -29,7 +29,7 @@ function rail(c, F) {
 }
 const FUN = [0.135, 0.2]; // middle and top of the funnel
 function ship(c, F) {
-  const { X, Y, z, w, h, dim, nt } = F, wh = dim('#ffffff'), sh = dim('#dbe6f3'), lit = nt ? '#ffe28c' : dim('#6fb6d8');
+  const { X, Y, z, h, dim, nt } = F, wh = dim('#ffffff'), sh = dim('#dbe6f3'), lit = nt ? '#ffe28c' : dim('#6fb6d8');
   // the funnel leans back a little, with the cherry of the Merry Cherry on it
   const f = X(FUN[0]), t = Y(FUN[1]), b = Y(0.52), q = 17 * z; poly(c, [[f - q, t], [f + q, t], [f + q * 0.92 + 3 * z, b], [f - q * 0.92 + 3 * z, b]], dim('#ea6474')); poly(c, [[f + q * 0.45, t], [f + q, t], [f + q * 0.92 + 3 * z, b], [f + q * 0.45 + 3 * z, b]], dim('#d24d62')); poly(c, [[f - q, t], [f + q, t], [f + q, t + 8 * z], [f - q, t + 8 * z]], dim(NAVY)); ell(c, f, t, q, 4 * z, dim('#24406d')); ell(c, f, t + 8 * z, q, 3.4 * z, dim(NAVY)); poly(c, [[f - q * 0.7, t], [f - q * 0.45, t], [f - q * 0.42, b], [f - q * 0.66, b]], 'rgba(255,255,255,.2)');
   ell(c, f + 1 * z, t + (b - t) * 0.6, 12.5 * z, 12.5 * z, wh); cherries(c, f + 1 * z, t + (b - t) * 0.6 + 1.4 * z, 0.86 * z);
@@ -45,7 +45,7 @@ function chair(c, x, y, z, k, d, dim) {
   const A = [-22, -25], M = [-8, -1], B = [13, -11], at = (u, o) => { const q = 1 - u; return P(q * q * A[0] + 2 * q * u * M[0] + u * u * B[0] + o * 0.5, q * q * A[1] + 2 * q * u * M[1] + u * u * B[1] + o); }; for (let i = 0; i < 5; i++) { const p = []; for (let j = 0; j <= 6; j++) p.push(at(j / 6, i * 1.7 - 4)); line(c, p, dim(i % 2 ? '#fffaf0' : k), 2 * z); } line(c, [P(-23, -28), P(-20, -21)], W, 2 * z); line(c, [P(12, -14), P(14.5, -7)], W, 2 * z);
 }
 function sunDeck(c, F) {
-  const { X, Y, z, w, h, dim, nt, x } = F, g = c.createLinearGradient(0, Y(DECK), 0, Y(1)); g.addColorStop(0, dim('#d9a866')); g.addColorStop(1, dim('#ecc489')); c.fillStyle = g; c.fillRect(x, Y(DECK), w, h * (1 - DECK) + 2); for (let i = 0; i < 17; i++) { const u = -0.3 + i * 0.1; line(c, [[X(0.5 + (u - 0.5) * 0.8), Y(DECK)], [X(u), Y(1.01)]], dim('#c08f50'), 0.9 * z); } c.fillStyle = 'rgba(67,18,31,.12)'; c.fillRect(x, Y(DECK), w, 2.4 * z);
+  const { X, Y, z, w, h, dim, x } = F, g = c.createLinearGradient(0, Y(DECK), 0, Y(1)); g.addColorStop(0, dim('#d9a866')); g.addColorStop(1, dim('#ecc489')); c.fillStyle = g; c.fillRect(x, Y(DECK), w, h * (1 - DECK) + 2); for (let i = 0; i < 17; i++) { const u = -0.3 + i * 0.1; line(c, [[X(0.5 + (u - 0.5) * 0.8), Y(DECK)], [X(u), Y(1.01)]], dim('#c08f50'), 0.9 * z); } c.fillStyle = 'rgba(67,18,31,.12)'; c.fillRect(x, Y(DECK), w, 2.4 * z);
   // the pool, and the slide that ends in it
   const px = X(0.8), py = Y(0.945); ell(c, px, py + 1.5 * z, 37 * z, 8.6 * z, dim('#c9d8e6')); ell(c, px, py, 37 * z, 8 * z, dim('#ffffff')); ell(c, px, py + 0.4 * z, 33 * z, 6 * z, dim('#59c1dd')); ell(c, px - 4 * z, py - 0.8 * z, 21 * z, 2.6 * z, dim('#96e0ea'));
   const tx = X(0.93), ty = Y(0.43); for (const q of [-7, 7]) { rr(c, tx + (q - 1.5) * z, ty, 3 * z, Y(0.92) - ty, 1, dim(q < 0 ? '#ffffff' : '#d6e2f0')); } for (let i = 0; i < 9; i++) line(c, [[tx - 6 * z, ty + (12 + i * 6.5) * z], [tx + 6 * z, ty + (12 + i * 6.5) * z]], dim('#e8eef6'), 1.5 * z);
@@ -57,7 +57,7 @@ function sunDeck(c, F) {
 // where the string of flags hangs: from the funnel to a mast somewhere on the right
 const hang = (F, u) => [lerp(F.X(FUN[0]) + 14 * F.z, F.x + F.w * 1.03, u), lerp(F.Y(FUN[1]) + 5 * F.z, F.Y(0.1), u) + Math.sin(u * Math.PI) * 17 * F.z];
 function flags(c, F, t) {
-  const { z, dim, nt, w } = F, n = Math.max(8, Math.round(w / z / 17)), P = Array.from({ length: 25 }, (_, i) => hang(F, i / 24)); line(c, P, dim('#fffaf0'), 1.1 * z);
+  const { z, dim, w } = F, n = Math.max(8, Math.round(w / z / 17)), P = Array.from({ length: 25 }, (_, i) => hang(F, i / 24)); line(c, P, dim('#fffaf0'), 1.1 * z);
   for (let i = 0; i < n; i++) { const [x, y] = hang(F, (i + 0.5) / n), s = Math.sin(t * 2.2 + i * 1.3) * 1.6; poly(c, [[x - 4.6 * z, y], [x + 4.6 * z, y], [x + s * z, y + 10 * z]], dim(FLAGS[i % 5])); }
   // paper lanterns between the flags once it gets dark
   if (F.time !== 'day') for (let i = 1; i < n; i++) { const [x, y] = hang(F, i / n); ell(c, x, y + 4 * z, 7.5 * z, 7.5 * z, 'rgba(255,214,120,.26)'); ell(c, x, y + 4 * z, 3 * z, 3.6 * z, i % 2 ? '#ffe9a8' : '#ffc2a0'); rr(c, x - 1.6 * z, y, 3.2 * z, 1.4 * z, 0.6 * z, '#b8763f'); }
@@ -307,7 +307,7 @@ const STOPS = [
 const stopNow = P => Math.min(10, P.dish.p.lay?.length || 0);
 
 const contests = H => {
-  const { ten, near } = H, log = m => m.p.log || [], share = (n, all) => ten(10 * n / all), wantOf = k => H.hexOf(k);
+  const { ten } = H, log = m => m.p.log || [], share = (n, all) => ten(10 * n / all), wantOf = k => H.hexOf(k);
   // 1. ducks in the pool. A ring that lands on a duck stays with it
   const duckAt = (P, i) => { const q = P.x.ducks[i], n = P.s?.go ?? 0, v = P.dish.p.put.some(o => o.d === i) ? 0.35 : 1; return [q.x + Math.sin(n * q.a + q.p) * 5 * v, q.y + Math.cos(n * q.b + q.p) * 4 * v]; }, dried = m => m.put.filter(q => q.d === undefined).length, saved = m => m.put.filter(q => q.d !== undefined);
   const rescue = {

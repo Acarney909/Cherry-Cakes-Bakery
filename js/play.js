@@ -1,11 +1,11 @@
 // The play screen: customers and ovens on top, the workbench below. Draws the shift and turns fingers into actions.
-import { TAU, clamp, lerp, ease, INK, DISPLAY, ell, rr, text, line, poly, light, dark, mix, heart, coin, star, sprite } from './draw.js';
+import { TAU, clamp, lerp, ease, INK, DISPLAY, ell, rr, text, line, poly, light, dark, mix, heart, coin, star } from './draw.js';
 import { CATS, RECIPES } from './recipes.js';
 import { S, dayNow, tally, up } from './store.js';
 import { Shift } from './shift.js';
 import { Bench } from './bench.js';
 import { describe, isEmpty } from './kitchen.js';
-import { food, icon, finished } from './art-food.js';
+import { food, icon } from './art-food.js';
 import { person, airOf, bare } from './art-people.js';
 import { hazardOf } from './shops.js';
 import { topping } from './art-food.js';
@@ -19,13 +19,13 @@ import { Nap, voice } from './pet.js';
 import { GOODS, inBag, have, bag } from './goodies.js';
 import { tag, dress, hat, nibbles, calm } from './dayart.js';
 
-const W = 390, SHELF = 98, LATE = ['cakepop', 'waffle'];
+const W = 390, SHELF = 98, LATE = ['cakepop', 'waffle', 'pretzel'];
 export class Play {
   constructor(view, opts) {
     this.view = view; this.opts = opts; this.fx = []; this.words = []; this.fly = []; this.says = []; this.squish = 0; this.t = 0; this.coinShown = 0; this.bump = 0; this.shakeT = 0; this.banner = null; this.paused = false; this.mode = opts.mode;
-    this.shift = new Shift({ ...opts, emit: (e, a, b, x) => this.on(e, a, b, x), onOffer: opts.onOffer && ((o, cb) => { this.freeze(); opts.onOffer(o, ok => { this.thaw(); cb(ok); }); }) }); const s = this.shift, cats = [...new Set(s.menu.map(r => r.cat))];
+    this.shift = new Shift({ ...opts, emit: (e, a, b, x) => this.on(e, a, b, x), onOffer: opts.onOffer && ((o, cb) => { this.freeze(); opts.onOffer(o, ok => { this.thaw(); cb(ok); }); }) }); const s = this.shift, cats = [...new Set([...s.menu, ...(s.tale ? [s.tale.r] : [])].map(r => r.cat))];
     this.bench = new Bench({ dish: () => s.bench, shelf: c => s.pantry[c] || { a: [], b: [], t: [] }, free: false, tol: () => s.tol, hint: () => s.hint(), bases: cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])), look: (c, sh) => s.menu.find(r => r.cat === c && (!sh || r.shape === sh)) || RECIPES.find(r => r.cat === c && (!sh || r.shape === sh)), start: k => { const [c, sh] = k.split(':'); sfx('pick'); s.start(c, sh || ''); s.suit(); }, sfx, burst: (...q) => this.burst(...q), squish: (v = 1) => { this.squish = v; }, word: (...q) => this.word(...q), score: q => s.score(q, 'bench') });
-    this.bench.env.bases = cats.flatMap(c => (c === 'drink' ? ['drink:glass', 'drink:mug'] : [c])); this.drift = new Drift(opts.look, 14); this.layout(); this.song = kitchen(); setTune(this.song); this.won = []; this.gullAt = null; this.nap = new Nap(s); this.kit = { sfx, topping, food, person }; this.dt = 0; if (this.mode === 'day' && s.plan.ev.id !== 'normal') this.banner = { s: s.plan.ev.name + '!', t: -0.5 };
+    this.drift = new Drift(opts.look, 14); this.layout(); this.song = kitchen(); setTune(this.song); this.won = []; this.gullAt = null; this.nap = new Nap(s); this.kit = { sfx, topping, food, person }; if (this.mode === 'day' && s.plan.ev.id !== 'normal') this.banner = { s: s.plan.ev.name + '!', t: -0.5 };
   }
   layout() {
     const { H, st, sb, scale } = this.view, bh = clamp((H - st - sb) * 0.5, 352, 440), L = (this.L = {}); L.bench = H - sb - bh; L.rail = L.bench - 80; L.counter = L.rail - 12; L.top = st + 50; L.shelf = H - sb - SHELF;
@@ -57,7 +57,7 @@ export class Play {
     if (d && (s.guided() || LATE.includes(d.cat)) && d.cat !== 'cupcake' && !S.seen['c_' + d.cat] && this.tip('how_' + d.cat, G.cx - 74, G.top, 148, L.shelf - G.top - 36)) return;
     if (h?.tab === 'a' && this.tip('a', 4, L.shelf - 30, 382, SHELF + 24)) return; if (h?.act === 'oven' && this.tip('oven', ...box(this.btn.bake))) return; if (h?.tab === 'b' && d.cat === 'cupcake' && this.tip('b', 4, L.shelf - 30, 382, SHELF + 24)) return; if (h?.tab === 't' && this.bench.tab === 't' && this.tip('t', 4, L.shelf - 30, 382, SHELF + 24)) return; if (h?.act === 'serve' && this.tip('serve', ...box(this.btn.serve))) return;
     const i = s.ovens.findIndex(q => q && q.oven.t >= q.oven.dur); if (i >= 0 && this.tip('lift', this.ovenX(i).x - this.ovenX(i).w / 2, L.rail, this.ovenX(i).w, 74)) return;
-    if (s.stat.items === 1 && this.tip('free')) return; if (s.stat.items >= 2 && s.stat.items && this.tip('bin', ...box(this.btn.bin))) return;
+    if (s.stat.items === 1 && this.tip('free')) return; if (s.stat.items >= 2 && this.tip('bin', ...box(this.btn.bin))) return;
     if (S.learn > 0 && !s.cozy && s.stat.items && this.tip('hearts', 10, L.top + 1, s.maxLives * 17 + 14, 20)) return; if (S.learn > 0 && s.stat.items >= 2 && d && this.tip('park', this.plates[0][0] - this.R, this.plates[0][1] - this.R, this.R * 2, this.plates[2][1] - this.plates[0][1] + this.R * 2)) return;
     if (this.btn.bag && s.stat.served && this.tip('goodies', ...box(this.btn.bag))) return;
     if (s.ticket?.o.chips.length && this.tip('chips', 6, L.bench + 5, 378, 50)) return;
@@ -124,7 +124,9 @@ export class Play {
     if (e === 'rocks') { sfx('alarm'); this.banner = { s: 'ASTEROIDS!', t: 0 }; this.tip('rocks'); } if (e === 'crack') { sfx('chip'); this.burst(...this.rockAt(a), ['#8a7f98', '#c9c2d6'], 7, 140); } if (e === 'smash') { sfx(a.gold ? 'coin' : 'smash'); const q = this.rockAt(a); this.burst(...q, a.gold ? ['#ffd23e', '#fff2b0'] : ['#8a7f98', '#ff9d35', '#c9c2d6'], 20, 210); if (a.gold) this.word('+6', ...q, '#b06a00', 26); }
     if (e === 'thump' || e === 'dent') { sfx('boom'); this.shakeT = 0.3; const q = this.rockAt(a); this.ate = { x: q[0], y: q[1], until: this.t + 0.35 }; this.burst(...q, ['#8a7f98', '#ff9d35', '#ffd23e'], 18, 200); if (e === 'dent') { this.word('Smashed!', q[0], L.rail - 10, '#a32442', 24); this.calmOven = { i: a.i, until: this.t + 0.6 }; } else if (a.at === 'guest' && a.who.state === 'wait') this.speak(a.who, 'Hey! Watch out!', '#a32442'); } if (e === 'clear' && a) { sfx('cheer'); this.banner = { s: 'Perfect aim!', t: 0 }; }
     // trouble from js/shops/: a = the running one, b = what its shop says about it
-    if (e === 'haz') { sfx(b.sound || 'alarm'); if (b.say && (!this.opts.onTip || S.seen['t_' + a.id])) this.banner = { s: b.say, t: 0 }; } // the first time a card says it all. It waits until there is something to see: in frame() if (e === 'tamed') { sfx(b.cheer || 'cheer'); if (b.done) this.banner = { s: b.done, t: 0 }; this.look4 = true; } if (e === 'hazgone' && b.gone) this.word(b.gone, 195, L.rail - 12, '#7a6470', 20);
+    // the first time a card says it all. It waits until there is something to see: in frame()
+    if (e === 'haz') { sfx(b.sound || 'alarm'); if (b.say && (!this.opts.onTip || S.seen['t_' + a.id])) this.banner = { s: b.say, t: 0 }; }
+    if (e === 'tamed') { sfx(b.cheer || 'cheer'); if (b.done) this.banner = { s: b.done, t: 0 }; this.look4 = true; } if (e === 'hazgone' && b.gone) this.word(b.gone, 195, L.rail - 12, '#7a6470', 20);
     if (e === 'sound') sfx(a, b); if (e === 'gift') { sfx('coin'); this.word('+' + a, 195, L.counter - this.ph * 0.6, '#b06a00', 26); }
     if (e === 'tale') { if (b) { this.banner = { s: 'Just perfect!', t: 0 }; sfx('cheer'); } else this.speak(a, 'Could we try again tomorrow?', '#8a5a16'); }
     if (['plate', 'refuse', 'doused', 'sprinklers', 'bin', 'shooed', 'chip', 'shone', 'smash', 'crack', 'pay', 'score', 'baking', 'bench'].includes(e)) this.look4 = true;
@@ -142,7 +144,7 @@ export class Play {
   }
 
   frame(c, dt) {
-    if (this.paused || this.frozen) dt = 0; this.dt = dt;
+    if (this.paused || this.frozen) dt = 0;
     const s = this.shift, L = this.L, { H, sb } = this.view; this.t += dt; const t = this.t; s.update(dt); this.bench.update(dt); if (dt) this.lessons(); if (dt && s.haz?.t > 1.1) this.tip(s.haz.id, ...(hazardOf(s.haz.id).spot?.(this, s.haz) || []));
     this.squish = Math.max(0, this.squish - dt * 6); this.shakeT = Math.max(0, this.shakeT - dt); this.comboPop = Math.max(0, (this.comboPop || 0) - dt * 4); this.lostHeart = Math.max(0, (this.lostHeart || 0) - dt);
     c.save(); if (this.shakeT && !S.set.calm) c.translate(Math.sin(t * 70) * 4 * this.shakeT / 0.3, 0);
@@ -158,7 +160,7 @@ export class Play {
   hud(c, t) {
     const s = this.shift, y = this.L.top - 26; this.coinShown = lerp(this.coinShown, s.stat.coins, 0.14); this.bump = Math.max(0, this.bump - 0.06); const n = Math.round(this.coinShown);
     rr(c, 10, y - 17, 92, 34, 17, s.helps.tips > 0 ? '#ffe28c' : '#fff'); if (s.helps.tips > 0) { rr(c, 60, y + 11, 48, 18, 9, '#e0405b'); text(c, `×2 ${Math.ceil(s.helps.tips)}s`, 84, y + 20.5, 12.5, '#fff', { weight: 900 }); } coin(c, 28, y, 12 * (1 + this.bump * 0.3)); text(c, n < 0 ? '−' + -n : String(n), 46, y + 1, 19, n < 0 ? '#a32442' : INK, { font: DISPLAY, align: 'left' });
-    rr(c, 112, y - 17, 162, 34, 17, '#fff'); if (s.mode === 'rush') text(c, s.stat.served + ' served', 193, y + 1, 18, INK, { font: DISPLAY });
+    rr(c, 112, y - 17, 162, 34, 17, '#fff'); if (s.mode === 'rush') text(c, s.helps.freeze > 0 ? `Frozen ${Math.ceil(s.helps.freeze)}s` : s.stat.served + ' served', 193, y + 1, 18, INK, { font: DISPLAY });
     else { const f = clamp(s.t / s.dur); rr(c, 122, y + 2, 142, 9, 4.5, '#f6dfe4'); if (!s.calm) for (const [a, b] of s.rushes) rr(c, 122 + 142 * a, y + 2, 142 * (b - a), 9, 0, '#ffd98a'); rr(c, 122, y + 2, Math.max(9, 142 * f), 9, 4.5, s.helps.freeze > 0 ? '#5fb7e0' : s.rushing ? '#f39a2b' : '#ff6f91'); text(c, s.helps.freeze > 0 ? `Frozen ${Math.ceil(s.helps.freeze)}s` : f >= 1 ? 'Last orders' : s.rushing ? 'Rush hour!' : s.week ? s.week.name : 'Day ' + dayNow(), 193, y - 7, 14, INK, { weight: 900 }); }
     if (s.combo > 1) { const q = 1 + this.comboPop * 0.25; c.save(); c.translate(306, y); c.scale(q, q); rr(c, -23, -16, 46, 32, 16, s.combo > 9 ? '#f39a2b' : '#e0405b'); text(c, '×' + s.combo, 0, 1, 18, '#fff', { font: DISPLAY, max: 40 }); c.restore(); }
     rr(c, W - 48, y - 18, 38, 36, 14, '#fff'); rr(c, W - 36, y - 8, 5, 16, 2, INK); rr(c, W - 27, y - 8, 5, 16, 2, INK);
@@ -241,7 +243,7 @@ export class Play {
     const bake = d && CATS[d.cat].bake && !(d.p.baked >= 0.8), empty = !d || isEmpty(d), B = (id, k, on, label) => { const [x, y, z] = this.btn[id]; c.globalAlpha = on ? 1 : 0.38; ell(c, x, y + 3, z, z, dark(k, 0.3)); ell(c, x, y, z, z, k); c.globalAlpha = 1; if (label) text(c, label, x, y + z * 0.54, 11, '#fff', { weight: 900 }); return [x, y - z * 0.18]; };
     let [x, y] = B('serve', '#4faa48', !empty, 'Serve'); poly(c, [[x, y - 11], [x + 10, y], [x + 4, y], [x + 4, y + 7], [x - 4, y + 7], [x - 4, y], [x - 10, y]], '#fff'); [x, y] = B('bake', '#ee8a2c', bake && !empty, d?.cat === 'donut' ? 'Fry' : d?.cat === 'waffle' ? 'Iron' : 'Oven'); rr(c, x - 10, y - 10, 20, 17, 4, '#fff'); rr(c, x - 7, y - 4, 14, 8, 2, '#ee8a2c'); [x, y] = B('bin', '#8d7680', !!d, 'Bin'); rr(c, x - 7, y - 5, 14, 12, 3, '#fff'); rr(c, x - 9, y - 9, 18, 3, 1.5, '#fff');
     if (this.btn.bag) { const n = inBag().reduce((q, k) => q + have(k), 0), left = Math.min(n, s.limit - s.uses), [x, y, z] = this.btn.bag; B('bag', '#8f6cc0', left > 0, ''); bag(c, x, y, z / 22); if (left > 0) { ell(c, x + z * 0.8, y - z * 0.72, 9, 9, '#e0405b'); text(c, String(left), x + z * 0.8, y - z * 0.72 + 0.5, 12.5, '#fff', { weight: 900 }); } }
-    c.save(); c.translate(0, 0); this.bench.drawShelf(c, H); c.restore(); if (sb) { c.fillStyle = '#c97250'; c.fillRect(0, H - sb, W, sb); }
+    c.save(); this.bench.drawShelf(c, H); c.restore(); if (sb) { c.fillStyle = '#c97250'; c.fillRect(0, H - sb, W, sb); }
     // the guide
     if (h && !this.bench.hold) { const p = h.act === 'oven' ? this.btn.bake : h.act === 'serve' ? this.btn.serve : h.act === 'bin' ? this.btn.bin : h.act === 'plate' ? this.plates[h.i] : null, lead = h.act === 'pin' && this.bubbles(h.it.guest).list.find(q => q.it === h.it); if (p) this.arrow(c, p[0], p[1] - (p[2] || R) - 4, t); else if (lead) this.arrow(c, lead.x, lead.y - lead.z / 2 + 4, t); else if (!h.act) { const on = h.base ? this.bench.list.findIndex(k => k.split(':')[0] === h.base && (!h.shape || k.split(':')[1] === h.shape)) : h.tab === this.bench.tab && this.bench.key !== h.key ? this.bench.list.indexOf(h.key) : -1; if (on >= 0) { const ax = this.bench.itemX(on); if (ax > 40 && ax < W - 40) this.arrow(c, ax, L.shelf + (d ? 14 : -2), t); else this.bench.scroll = clamp(this.bench.scroll + (ax < W / 2 ? -6 : 6), 0, this.bench.maxScroll()); } } }
   }

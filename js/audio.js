@@ -87,9 +87,9 @@ function tone(bus, f, t, len, vol, type = 'sine', { attack = 0.008, slide } = {}
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + 0.03);
 }
-function noise(t, len, vol, freq, q = 1, type = 'bandpass', bus = sfxBus) {
+function noise(t, len, vol, freq, q = 1, type = 'bandpass') {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
 }
 let up = 0;
 export function sfx(name, v = 0) {
@@ -141,12 +141,12 @@ export function sfx(name, v = 0) {
     case 'tuck': T(72, 0, 0.16, 0.24, 'sine', { slide: hz(50) }); noise(t + 0.12, 0.06, 0.2, 500); T(60, 1.45, 0.14, 0.26, 'sine', { slide: hz(84) }); break;
     case 'chitter': for (const [d, n] of [[0, 92], [0.08, 95], [0.16, 92], [0.95, 94], [1.03, 97], [1.11, 94]]) T(n, d, 0.05, 0.13, 'triangle', { slide: hz(n - 5) }); break;
     case 'caw': for (const [d, n] of [[0.1, 80], [0.45, 82], [0.8, 79]]) { T(n, d, 0.24, 0.13, 'sawtooth', { slide: hz(n - 8) }); noise(t + d, 0.16, 0.12, 1500, 1.2); } break;
+    case 'splash': T(62, 0.48, 0.14, 0.16, 'sine', { slide: hz(79) }); noise(t + 0.5, 0.16, 0.05, 2600, 0.8); T(74, 1.12, 0.2, 0.2, 'sine', { slide: hz(50) }); noise(t + 1.12, 0.34, 0.12, 1700, 0.7); T(86, 1.5, 0.07, 0.08, 'sine', { slide: hz(93) }); break;
     case 'curl': T(76, 0, 0.45, 0.2, 'sine', { slide: hz(58) }); T(58, 1.95, 0.5, 0.2, 'sine', { slide: hz(76) }); break;
     case 'swat': noise(t, 0.12, 0.36, 520, 0.8); T(52, 0, 0.15, 0.3, 'sine', { slide: hz(36) }); [84, 88, 91].forEach((n, i) => T(n, 0.8 + i * 0.12, 0.5, 0.06, 'sine')); for (let i = 0; i < 12; i++) T(57 + (i % 2) * 1.5 + i * 0.2, 2 + i * 0.09, 0.11, 0.06, 'sawtooth', { slide: hz(58 - (i % 2)) }); break;
     case 'clack': T(70, 0, 0.14, 0.2, 'sine', { slide: hz(50) }); T(62, 1.95, 0.14, 0.22, 'sine', { slide: hz(82) }); for (const d of [2.44, 2.76, 3.14, 3.24]) { noise(t + d, 0.03, 0.3, 3400, 1.6); T(93, d, 0.04, 0.12, 'triangle', { slide: hz(86) }); } break;
     case 'squeak': T(98, 0, 0.07, 0.14, 'sine', { slide: hz(104) }); T(100, 0.1, 0.09, 0.14, 'sine', { slide: hz(106) }); break;
     case 'chirp': for (const [d, n] of [[0, 91], [0.09, 95], [0.2, 93]]) T(n, d, 0.1, 0.13, 'triangle', { slide: hz(n + 6) }); break;
-    case 'buzz': for (let i = 0; i < 7; i++) T(57 + (i % 2) * 1.5, i * 0.06, 0.08, 0.07, 'sawtooth', { slide: hz(58 - (i % 2)) }); break;
     case 'purr': for (let i = 0; i < 34; i++) noise(t + i * 0.058, 0.05, 0.3 * (1 - i / 48), 190 + (i % 3) * 30 + (i % 17 > 8 ? 45 : 0), 2.4); T(67, 0.05, 0.4, 0.08, 'sine', { slide: hz(74) }); break;
     case 'star': T(84 + v * 3, 0, 0.5, 0.24); T(91 + v * 3, 0.05, 0.5, 0.12); break;
   }

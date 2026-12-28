@@ -80,12 +80,13 @@ const KIND = {
   parrot: T(2.4, 1.4, 1.2, 3.8, 0.1, 2.4, [0.5, 3], 'bob tilt ruffle far bob shift', 'ruffle snuggle sigh', 'air'),
   worm: T(2.7, 3.3, 1.3, 9, 0.1, 3.1, [0, 0], 'scoot crane scoot tilt peer', 'dream snuggle dream', 'inch'),
   fly: T(1.3, 1, 1, 9, 0.1, 1.9, [0.8, 3], 'rub tilt rub shake peer', 'twitch snuggle', 'air'),
+  fish: T(2.6, 2.4, 1, 6, 0.13, 3, [0.8, 6], 'tilt peer bob tilt far', 'sigh snuggle sigh', 'air'),
   crab: T(2.5, 2.4, 1, 3.9, 0.12, 2, [0, 0], 'snap tap snap1 still snap shift', 'snap1 sigh', 'scuttle'),
 };
 const some = k => KIND[k] || KIND.cat, seeds = {}, seed = k => (seeds[k] ??= seedOf(k));
 
 // ---- tricks: what it does when it is petted, and for how many seconds. The sounds in audio.js are timed to these
-export const ACTS = { cat: 2.6, dog: 2.2, bunny: 2, bear: 2.6, fox: 2.1, hamster: 1.9, duck: 1.8, owl: 2.5, frog: 1.9, pig: 1.9, raccoon: 2.2, panda: 2.7, penguin: 2, koala: 2.8, turtle: 3.1, mouse: 1.9, squirrel: 2.8, parrot: 2.8, worm: 3, fly: 3.7, crab: 3.8 };
+export const ACTS = { cat: 2.6, dog: 2.2, bunny: 2, bear: 2.6, fox: 2.1, hamster: 1.9, duck: 1.8, owl: 2.5, frog: 1.9, pig: 1.9, raccoon: 2.2, panda: 2.7, penguin: 2, koala: 2.8, turtle: 3.1, mouse: 1.9, squirrel: 2.8, parrot: 2.8, worm: 3, fly: 3.7, crab: 3.8, fish: 2.3 };
 const WOOF = [0.05, 0.45, 1.05];
 const bark = a => { let v = 0; for (let i = 0; i < 3; i++) v = Math.max(v, hold(a - WOOF[i], 0.06, 0.05, i === 2 ? 0.22 : 0.15) * (i === 1 ? 0.8 : 1)); return v; };
 // one beat of a wing: down fast, up slower. b counts beats
@@ -138,6 +139,8 @@ const TRICK = {
   },
   // rolls up in a hurry, rolls about a bit, lets go
   worm: (P, a) => { P.curl += track(a, [0, 0, 0.12, -0.08, 0.5, 1, 1.92, 1, 2.42, -0.1, 2.75, 0]); P.roll += track(a, [0.45, 0, 0.85, 0.95, 1.05, 0.85, 1.5, -0.62, 1.75, -0.2, 1.95, 0]); P.bunch += 0.45 * hold(a - 2.4, 0.12, 0, 0.35); },
+  // down to the bottom, up and out of the water, once around, and back in with a splash
+  fish: (P, a) => { P.fy += track(a, [0, 0, 0.32, 12, 0.5, -26, 0.8, -78, 0.88, -78, 1.12, -20, 1.32, 13, 1.75, -4, 2.2, 0]); P.fx *= 1 - hold(a, 0.25, 1.1, 0.6); P.roll += track(a, [0.5, 0, 1.2, 1]) * (a < 1.25 ? 1 : 0); P.hr = track(a, [0, 0, 0.3, 0.12, 0.5, 0, 1.3, 0, 1.6, -0.1, 2.1, 0]); P.open += hold(a - 0.55, 0.08, 0.3, 0.2); },
   // shut in a blink. Then one eye, then the other, a long look round, up it pops, and the claws have the last word
   crab: (P, a) => {
     P.tuck += track(a, [0, 0, 0.17, 1.03, 1.9, 1, 2.06, -0.17, 2.24, 0.05, 2.42, 0]); P.s1 += track(a, [0, 0, 0.17, 1, 0.78, 1, 0.92, 0.42, 1.06, 0.45, 1.3, -0.04, 1.92, 0, 2.05, 0]); P.s2 += track(a, [0, 0, 0.2, 1, 1.1, 1, 1.26, -0.12, 1.4, 0, 2.05, 0]);
@@ -205,6 +208,7 @@ function fill(P, kind, t, act, up, joy, ph, v, still, idle) {
   }
   if (kind === 'parrot' && ph != null) { const b = t * 4.4 + 0.5 * sway(t * 1.1, s), w = 0.3 + 0.7 * soft(0.75 + sway(t * 1.7, s + 9)); const f = soft(v * 4); P.fly = f; P.wing = flap(b) * 0.95 * w * f; P.y += (4 - flap(b - 0.2) * 5 * w) * f; P.tail += flap(b - 0.3) * 4 * f; }
   if (kind === 'fly') air(P, t, s, Math.min(1, up) * still);
+  if (kind === 'fish') { const w = Math.min(1, up) * still; P.lean = P.rot = P.y = P.x = 0; P.sq = 1; P.fx = (aim(t, 3.4, s + 60, 0.5, 5) * 9 + sway(t * 0.4, s) * 3) * w; P.fy = (aim(t, 4.3, s + 70, 0.45, 5) * 5 + sway(t * 0.6, s + 5) * 3) * w; } // he swims about, the bowl stays where it is
   if (act != null) TRICK[kind]?.(P, act); if (ph != null && v > 0) GAIT[K.walk](P, ph, v);
 }
 const actLen = k => ACTS[k] || 1.6;

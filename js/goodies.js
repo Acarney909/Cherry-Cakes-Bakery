@@ -1,4 +1,4 @@
-// The goodies: small helpers bought in the shop and used up during an ordinary day. Never in the weekly challenge, Endless Rush or a contest.
+// The goodies: small helpers bought in the shop and used up during an ordinary day or in Endless Rush. Never in the weekly challenge or a contest.
 // part = what one costs, as a share of what a day brings in at her level, so they stay a real decision all game long. secs = how long it works
 import { S, price } from './store.js';
 import { TAU, ell, rr, poly, line, curve, star, coin, dark, sprite } from './draw.js';

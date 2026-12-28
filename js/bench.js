@@ -1,21 +1,21 @@
 // The workbench: shelves of jars, and every gesture. It does whatever the finger says to the dish in front of it and never asks
 // whether that is what somebody ordered. Used by the shop, the baking contest and the test kitchen.
 // env: { dish(), shelf() → { a, b, t }, free, tol(), hint(), sfx, burst, squish, word, score(q) }
-import { TAU, clamp, lerp, INK, DISPLAY, ell, rr, text, line, light, mix, dark, poly, star } from './draw.js';
+import { TAU, clamp, lerp, INK, ell, rr, text, line, light, mix, dark, poly, star } from './draw.js';
 import { CATS, FLAVORS, TOPPINGS } from './recipes.js';
 import { frost } from './art-towns.js';
-import { food, jar, topping, SPOTS, POCKETS, DONE, LAYER, topY, zoomOf, cookieSize } from './art-food.js';
+import { food, jar, SPOTS, POCKETS, TWIST, onTwist, DONE, LAYER, topY, zoomOf, cookieSize } from './art-food.js';
 import { tally, most } from './store.js';
 import { shelves, addPart, ice, iceColor, pourScore } from './kitchen.js';
 
 const HELP = {
   pour: 'Hold to pour, let go near the line', scoop: 'Tap to add a scoop of it', swirl: 'Swirl round and round', place: 'Tap or drag anywhere to decorate', stamp: 'Hold and slide to line it up, let go to cut', dunk: 'Hold to dunk, let go near the line',
-  swipe: 'Swipe across it', drop: 'Tap to drop it. Keep it straight!', drizzle: 'Drag side to side', spread: 'Rub side to side', knead: 'Knead it, any direction', roll: 'Roll up and down', fill: 'Tap to put it in', crust: 'Tap the dish to press it in', poke: 'Hold it over the middle, then slide straight down', paint: 'Slide all over to fill the little pockets',
+  swipe: 'Swipe across it', drop: 'Tap to drop it. Keep it straight!', drizzle: 'Drag side to side', spread: 'Rub side to side', knead: 'Knead it, any direction', roll: 'Roll up and down', fill: 'Tap to put it in', crust: 'Tap the dish to press it in', poke: 'Hold it over the middle, then slide straight down', paint: 'Slide all over to fill the little pockets', rope: 'Roll it side to side', twist: 'Follow the dots from the big one',
 };
-const CIRCLES = ['swirl'], RUBS = ['spread', 'knead', 'roll', 'drizzle'], RUB_LEN = { roll: 460, knead: 700, spread: 520, drizzle: 430 };
+const CIRCLES = ['swirl'], RUBS = ['spread', 'knead', 'roll', 'drizzle', 'rope'], DOUGH = { roll: 'a', knead: 'shape', rope: 'twist' }, RUB_LEN = { rope: 480, roll: 460, knead: 700, spread: 520, drizzle: 430 };
 // a cake pop is held by its stick and goes into the coating head first. POP = how big it is drawn while that happens, BALL = where the middle of the ball is
 const POP = 0.78, BALL = -17, bits = n => { let k = 0; for (; n; n &= n - 1) k++; return k; };
-const cap = s => s[0].toUpperCase() + s.slice(1), sponge = { cat: 'layer' };
+const cap = s => s[0].toUpperCase() + s.slice(1);
 
 export class Bench {
   constructor(env) { Object.assign(this, { env, t: 0, tab: '', key: '', scroll: 0, glide: 0, hold: false, idle: 0, prog: 0, trail: [], sway0: Math.random() * 3, lost: [], seenDish: null }); }
@@ -26,12 +26,12 @@ export class Bench {
   get cur() { return this.tabs().find(q => q.id === this.tab); }
   get busy() { return this.hold && !!this.key && this.where === 'dish'; }
   sync() {
-    const d = this.dish, T = this.tabs(); if (d !== this.seenDish) this.turn = this.low = 0; if (d !== this.seenDish || (d && !T.some(q => q.id === this.tab))) { if (d !== this.seenDish) this.keys = {}; this.seenDish = d; this.up(true); this.open(d ? this.next(T) : ''); }
+    const d = this.dish, T = this.tabs(); if (d !== this.seenDish) this.turn = this.low = this.off = 0; if (d !== this.seenDish || (d && !T.some(q => q.id === this.tab))) { if (d !== this.seenDish) this.keys = {}; this.seenDish = d; this.up(true); this.open(d ? this.next(T) : ''); }
   }
   // which shelf to open first when a dish arrives
-  next(T) { const d = this.dish, p = d.p, f = this.env.first?.(d); if (f && T.some(q => q.id === f)) return f; if (d.cat === 'layer' && p.baked) return 'lay'; if (d.cat === 'macaron' && p.baked) return 'b'; if (d.cat === 'cakepop' && p.baked && !p.stick) return 'poke'; if (d.cat === 'bread' && d.main && !p.baked) return p.rolled >= 1 ? 'shape' : 'knead'; if (d.cat === 'pie' && !p.baked && d.fill > 0.5) return 'lat'; if (d.cat === 'pastry' && p.rolled >= 1 && !p.baked) return p.filled ? 'shape' : 'a'; if (T.some(q => q.id === 'b') && p.frost >= 0.9) return 't'; if ((d.cat === 'drink' && d.fill > 0.5)) return 'b'; if (p.baked && T.some(q => q.id === 'b')) return 'b'; return T[0]?.id || ''; }
+  next(T) { const d = this.dish, p = d.p, f = this.env.first?.(d); if (f && T.some(q => q.id === f)) return f; if (d.cat === 'layer' && p.baked) return 'lay'; if (d.cat === 'macaron' && p.baked) return 'b'; if (d.cat === 'cakepop' && p.baked && !p.stick) return 'poke'; if (d.cat === 'bread' && d.main && !p.baked) return p.rolled >= 1 ? 'shape' : 'knead'; if (d.cat === 'pretzel' && d.main && !p.baked) return p.rolled >= 1 ? 'twist' : 'rope'; if (d.cat === 'pie' && !p.baked && d.fill > 0.5) return 'lat'; if (d.cat === 'pastry' && p.rolled >= 1 && !p.baked) return p.filled ? 'shape' : 'a'; if (T.some(q => q.id === 'b') && p.frost >= 0.9) return 't'; if ((d.cat === 'drink' && d.fill > 0.5)) return 'b'; if (p.baked && T.some(q => q.id === 'b')) return 'b'; return T[0]?.id || ''; }
   open(id) { this.tab = id; const T = this.cur; this.key = T?.kind === 'stamp' && this.dish?.p.stamped ? '' : T?.solo ? T.list[0] : (this.env.free && this.keys?.[id]) || ''; if (T && !T.list.includes(this.key)) this.key = ''; this.scroll = this.glide = 0; this.begin(); }
-  begin() { this.prog = 0; this.hold = false; this.trail = []; this.idle = 0; this.lifts = 0; this.poke = null; const d = this.dish; if (d && this.key && this.cur?.id === 'b') { if (d.bs.includes(this.key) && d.top === this.key) this.prog = d.iced || 0; } if (this.key === 'roll' || this.key === 'knead') this.prog = d.p.rolled || 0; }
+  begin() { this.prog = 0; this.hold = false; this.trail = []; this.idle = 0; this.lifts = 0; this.poke = null; const d = this.dish; if (d && this.key && this.cur?.id === 'b') { if (d.bs.includes(this.key) && d.top === this.key) this.prog = d.iced || 0; } if (DOUGH[this.key]) this.prog = d.p.rolled || 0; if (this.key === 'twist') { this.prog = d.p.twist || 0; this.stray = 0; } }
   get list() { const d = this.dish; return d ? this.cur?.list || [] : this.env.bases || []; }
   cell() { return 74; }
   maxScroll() { return Math.max(0, this.list.length * this.cell() + 16 - 390); }
@@ -48,7 +48,7 @@ export class Bench {
     const d = this.dish, T = this.cur; if (!d) return false; this.where = 'dish';
     if (!T || !this.key) { this.env.word(T ? 'Pick one first' : 'All done here', 195, S.y - 46, '#7a6470', 18); return true; }
     const p = d.p, k = T.kind; if (k === 'dunk' && d.cat === 'cakepop' && !p.stick) return this.nag('Put the stick in first'), true; this.hold = true; this.swiped = false;
-    if (k === 'poke') { this.poke = { u: this.under(x), v: 0, y }; this.env.sfx('pick'); return true; } if (k === 'paint') { this.wetX = 0; this.paint(x, y); return true; }
+    if (k === 'poke') { this.poke = { u: this.under(x), v: 0, y }; this.env.sfx('pick'); return true; } if (k === 'paint') { this.paint(x, y); return true; } if (k === 'twist') { this.twist(x, y); return true; }
     if (k === 'crust') { d.r.crust = this.key; this.plop(this.G.cx, this.G.cy); this.later = [0.35, 'a', d]; return true; }
     if (k === 'scoop') { if ((p.scoops || 0) >= (d.cat === 'macaron' ? 3 : 6)) { this.env.word('The tray is full', 195, S.y - 46, '#7a6470', 18); return true; } p.scoops = (p.scoops || 0) + 1; addPart(d, this.key, 1); this.plop(...this.at(SPOTS[d.cat === 'macaron' ? 'pipe' : 'scoop'][p.scoops - 1])); }
     else if (k === 'fill') this.fillIn(d);
@@ -63,9 +63,9 @@ export class Bench {
   fillIn(d) {
     const p = d.p, g = this.G;
     if (d.cat === 'pastry') { if (!(p.rolled >= 1)) return this.env.word('Roll it flat first', g.cx, g.cy - 50, '#7a6470', 19); p.cuts = 0; addPart(d, this.key, p.filled ? 0.7 : 1); p.filled = 1; }
-    else if (d.cat === 'bread') { addPart(d, this.key, 1); }
+    else if (d.cat === 'bread' || d.cat === 'pretzel') { addPart(d, this.key, 1); }
     else if (d.cat === 'macaron' || d.cat === 'layer') { const gap = this.env.gaps?.() && p.lay?.length > 1, top = (gap && p.lay.slice(0, -1).find(q => q.f !== this.key)) || p.lay?.at(-1); if (gap) this.gap = 1; if (!top) return this.env.word('Add a layer first', g.cx, g.cy - 30, '#7a6470', 19); top.f = this.key; if (d.cat === 'macaron') d.bs = [...new Set(p.lay.map(q => q.f).filter(Boolean))]; }
-    this.plop(g.cx, g.cy); const nx = { pastry: 'shape', bread: 'knead', macaron: 'shell', layer: 'lay' }[d.cat], stay = this.gap; this.gap = 0; if (nx && !stay) this.later = [0.3, nx, d];
+    this.plop(g.cx, g.cy); const nx = { pastry: 'shape', bread: 'knead', pretzel: p.rolled >= 1 ? 'twist' : 'rope', macaron: 'shell', layer: 'lay' }[d.cat], stay = this.gap; this.gap = 0; if (nx && !stay) this.later = [0.3, nx, d];
   }
   // the donut cutter hangs under the finger, and it is never quite still. Where it comes down is where the donut is cut
   ring() { const g = this.G, a = this.sway(), b = Math.cos(this.phase() * 1.37); return this.hold && this.where === 'dish' ? [this.lx + a * 8 * g.s, this.ly + b * 4 * g.s] : [g.cx + a * 30 * g.s, g.cy + b * 8 * g.s]; }
@@ -80,6 +80,15 @@ export class Bench {
     if (!q.in && q.v >= 12) { if (Math.abs(q.u) > 25) { this.poke = null; this.hold = false; this.env.sfx('wrong'); return this.env.word('Missed the cake!', g.cx, g.cy - 44, '#7a6470', 20); } q.in = 1; this.env.sfx('plop'); this.env.squish(0.6); this.env.burst(g.cx + q.u * g.s * POP, g.cy - 22 * g.s * POP, this.color(), 7); }
     if (q.in && q.v > was && this.t - (this.ls || 0) > 0.07) { this.ls = this.t; this.env.sfx('rub', clamp((q.v - 12) / 28)); }
     if (q.v < 40) return; const o = Math.abs(q.u), n = o < 8.5 * this.env.tol() ? 1 : o < 14 ? 0.8 : 0.55; d.p.stick = 1; if (n < 1) d.p.tilt = -Math.round(q.u * 10) / 10; d.skill.push(n); this.poke = null; this.hold = false; this.turn = 1; this.env.sfx('thud'); this.env.squish(); this.env.score(n); this.key = '';
+  }
+  // the rope of dough follows the finger along the line. It waits where it is when the finger wanders off
+  twist(x, y) {
+    const d = this.dish, p = d.p, g = this.G, n = TWIST.length - 1; if (!d.main) return this.nag('Add some dough first'); if (!(p.rolled >= 1)) return this.nag('Roll it out first'); if (p.twist >= 1) return;
+    const a = (this.lx - g.cx) / g.s, b = (this.ly - g.cy) / g.s, u = (x - g.cx) / g.s, v = (y - g.cy) / g.s, far = Math.hypot(u - a, v - b), m = Math.ceil(far / 5) || 1, was = Math.round((p.twist || 0) * n); let i = was;
+    for (let j = 1; j <= m; j++) { const q = a + (u - a) * j / m, w = b + (v - b) * j / m; for (let k = Math.min(n, i + 10); k > i; k--) if (Math.hypot(TWIST[k][0] - q, TWIST[k][1] - w) < 13 * Math.min(1.3, this.env.tol())) { i = k; break; } }
+    if (i === was) { this.stray += far; return; } this.stray = Math.max(0, this.stray - far); this.off = Math.max(this.off || 0, this.stray); this.prog = p.twist = i / n;
+    if (this.t - (this.ls || 0) > 0.08) { this.ls = this.t; this.env.sfx('rub', this.prog); } if (i < n) return;
+    p.twist = 1; const q = this.lifts > 3 || this.off > 170 ? 0.8 : 1; this.off = 0; d.skill.push(q); this.env.sfx('thud'); this.env.squish(); this.env.burst(g.cx, g.cy, this.color(), 10); this.env.score(q); this.hold = false; this.key = '';
   }
   // sauce runs into every pocket the finger comes past
   paint(x, y) {
@@ -101,11 +110,11 @@ export class Bench {
   }
   fall(d, bits, i) { for (const [j, b] of bits.slice(0, 14).entries()) this.lost.push({ k: b.k, x: b.x, y: 38 - (i + j + 1) * LAYER, v: 0, r: 0, d: b.x > 0 || (b.x === 0 && j % 2) ? 1 : -1, t: 0, cat: d.cat }); const top = topY(d.cat, d.p.lay.length); d.p.put = d.p.put.filter(q => q.y > top - 8); this.sway0 += 1.3; this.env.sfx('splat'); if (bits.length > 1) tally('timber'); this.env.word(bits.length > 1 ? 'Timber!' : 'Splat!', this.G.cx, this.G.cy - 40, '#a32442', 28); this.env.score(0.2); this.env.fell?.(bits.length); }
   // screen to cake: undo the shrink that keeps a tall tower in view
-  local(d, x, y) { const g = this.G, { z, dy } = zoomOf(d.cat, d.p), ck = d.cat === 'cookie' && d.p.baked ? cookieSize(d.p.scoops || 4) : 1, u = (x - g.cx) / g.s, v = (y - g.cy) / g.s; if (ck !== 1) { const a = -(this.env.spin?.() || 0), C = Math.cos(a), Z = Math.sin(a); return [(u * C - v * Z) / ck, (u * Z + v * C) / ck]; } return z < 1 ? [u / z, (v - 44 - dy) / z + 44] : [u, v]; }
+  local(d, x, y) { const g = this.G, { z, dy } = zoomOf(d.cat, d.p), ck = d.cat === 'cookie' && d.p.baked ? cookieSize(d.p.scoops || 4) : 1, u = (x - g.cx) / g.s, v = (y - g.cy) / g.s; if (ck !== 1) { const a = -(this.env.spin?.() || 0), C = Math.cos(a), Z = Math.sin(a); return [(u * C - v * Z) / ck, (u * Z + v * C) / ck]; } if (d.cat === 'cakepop' && d.p.baked && !d.p.stick) return [u / POP, v / POP - 15]; return z < 1 ? [u / z, (v - 44 - dy) / z + 44] : [u, v]; }
   put(x, y) {
     const d = this.dish, at = this.local(d, x, y), [u, v] = this.env.aim ? this.env.aim(...at) : at, top = topY(d.cat, d.p.lay?.length || 0) - 12; this.sx = x; this.sy = y; if (d.p.put.length >= 60) return;
     const xs = d.cat === 'layer' && d.p.lay?.length ? d.p.lay.map(q => q.x) : [0]; const [ox, oy] = d.p.hole || [0, 0]; if ((d.p.hole && ((u + ox * 0.9) / 49) ** 2 + ((v - 2 + oy * 0.9) / 47) ** 2 > 1) || u < Math.min(...xs) - 56 || u > Math.max(...xs) + 56 || v < top - 6 || v > 48) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
-    if ((d.cat === 'cakepop' && Math.hypot(u, v - BALL) > 36) || (d.cat === 'waffle' && Math.hypot(u, v / 0.93) > 49)) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
+    if ((d.cat === 'cakepop' && Math.hypot(u, v - BALL) > 36) || (d.cat === 'waffle' && Math.hypot(u, v / 0.93) > 49) || (d.cat === 'pretzel' && !onTwist(u, v))) { this.env.sfx('tap'); this.env.burst(x, y, this.color(), 4, 60); return; }
     d.p.put.push({ k: this.key, x: u, y: clamp(v, top, 40) }); this.env.sfx('plop'); this.env.squish(0.5); this.env.burst(x, y, this.color(), 4, 70);
   }
   move(x, y) {
@@ -114,18 +123,18 @@ export class Bench {
     if (this.where !== 'dish' || !d || !T || !this.key) return; const k = T.kind;
     if (CIRCLES.includes(k)) { const a = Math.atan2(y - g.cy, x - g.cx), b = Math.atan2(this.ly - g.cy, this.lx - g.cx); let da = a - b; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.hypot(x - g.cx, y - g.cy) > 10) this.go(Math.min(0.12, Math.abs(da) / TAU / 1.8), x, y); }
     else if (RUBS.includes(k)) this.go(Math.min(0.12, (k === 'roll' ? Math.abs(dy) : k === 'knead' ? Math.hypot(dx, dy) : Math.abs(dx)) / RUB_LEN[k]), x, y);
-    else if (k === 'poke') this.push(x, y); else if (k === 'paint') this.paint(x, y);
+    else if (k === 'poke') this.push(x, y); else if (k === 'paint') this.paint(x, y); else if (k === 'twist') this.twist(x, y);
     else if (k === 'swipe' && !this.swiped && Math.hypot(x - this.sx, y - this.sy) > 52) { this.swiped = true; const max = this.key === 'lat' ? 4 : 3; if ((d.p.cuts || 0) < max) { d.p.cuts = (d.p.cuts || 0) + 1; this.env.sfx('swish'); this.env.squish(0.6); this.env.burst(x, y, '#f9e6c1', 6); } }
     else if (k === 'place' && Math.hypot(x - this.sx, y - this.sy) > 30) this.put(x, y);
     this.lx = x; this.ly = y;
   }
   go(v, x, y) {
     const d = this.dish, p = d.p, k = this.cur.kind; this.trail.push([x, y]); if (this.trail.length > 9) this.trail.shift(); if (this.prog >= 1 || v <= 0) return;
-    if (d.cat === 'bread' && !d.main) return this.nag('Add some dough first'); if (d.cat === 'sundae' && !p.lay.length) return this.nag('Scoop some ice cream first'); if (d.cat === 'layer' && !p.lay?.length) return this.nag('Stack a layer first');
+    if ((d.cat === 'bread' || d.cat === 'pretzel') && !d.main) return this.nag('Add some dough first'); if (d.cat === 'sundae' && !p.lay.length) return this.nag('Scoop some ice cream first'); if (d.cat === 'layer' && !p.lay?.length) return this.nag('Stack a layer first');
     if (this.t - (this.ls || 0) > 0.09) { this.ls = this.t; this.env.sfx('rub', this.prog); } this.prog = clamp(this.prog + v);
-    if (k === 'roll' || k === 'knead') { p.rolled = this.prog >= 1 ? 1 : Math.min(0.999, this.prog); }
+    if (DOUGH[k]) { p.rolled = this.prog >= 1 ? 1 : Math.min(0.999, this.prog); }
     else { ice(d, this.key); d.iced = this.prog; iceColor(d, this.prog); p.frost = Math.max(d.bs.length > 1 ? p.frost || 0 : 0, this.prog); }
-    if (this.prog >= 1) { this.env.squish(); const q = this.lifts > 1 ? 0.8 : 1; if (k !== 'spread' || !d.done1.b) { d.skill.push(q); this.env.score(q); } if (this.cur.id === 'b') d.done1.b = 1; const nx = { roll: 'a', knead: 'shape' }[k] || 't'; this.hold = false; this.trail = []; this.later = [0.25, nx, d]; }
+    if (this.prog >= 1) { this.env.squish(); const q = this.lifts > 1 ? 0.8 : 1; if (k !== 'spread' || !d.done1.b) { d.skill.push(q); this.env.score(q); } if (this.cur.id === 'b') d.done1.b = 1; const nx = DOUGH[k] || 't'; this.hold = false; this.trail = []; this.later = [0.25, nx, d]; }
   }
   nag(s) { if (this.t - (this.nagT || -9) > 1.2) { this.nagT = this.t; this.env.word(s, this.G.cx, this.G.cy - 40, '#7a6470', 19); } }
   // off = the finger was taken away by something else, such as a phone call or a pause, so nothing gets cut
@@ -134,7 +143,7 @@ export class Bench {
     if (this.where === 'shelf') { if (!this.moved) { const m = this.maxScroll(), dir = this.sx > 364 && this.scroll < m - 4 ? 1 : this.sx < 26 && this.scroll > 4 ? -1 : 0; if (dir) { this.glide = dir * 900; this.env.sfx('tap'); return; } const i = this.list.findIndex((_, j) => Math.abs(this.itemX(j) - this.sx) < this.cell() / 2); if (i >= 0) this.choose(this.list[i]); } return; }
     const d = this.dish, k = this.cur?.kind; if (!d) return;
     if ((k === 'pour' || k === 'dunk') && this.poured > 0.05) { const f = k === 'pour' ? d.fill : d.dunk, key = k; if (!d.done1[key] && f > 0.3) { d.done1[key] = 1; const q = this.env.brim?.() && k === 'pour' ? pourScore(f, 0.5, this.env.brim()) : pourScore(f, this.env.tol()); if (k === 'dunk') d.skill.push(q); this.env.score(q); if (k === 'dunk' && f > 0.6) this.later = [0.25, 't', d]; } if (k === 'pour' && f > 0.7 && ['pie', 'drink'].includes(d.cat)) this.later = [0.3, d.cat === 'drink' ? 'b' : this.env.tabs ? 't' : 'lat', d]; }
-    if (k === 'poke') this.poke = null; this.poured = 0; if (k === 'paint' || RUBS.includes(k) || CIRCLES.includes(k)) this.lifts++;
+    if (k === 'poke') this.poke = null; this.poured = 0; if (k === 'paint' || k === 'twist' || RUBS.includes(k) || CIRCLES.includes(k)) this.lifts++;
   }
   choose(k) {
     if (this.dish && this.cur && this.env.locked?.(k)) return;
@@ -162,7 +171,7 @@ export class Bench {
     const { dish: d, G: g, t } = this, T = this.cur; if (!d) return; if (d.cat === 'cakepop' && d.p.baked) this.pop(c, squish); const p = d.p, k = T?.kind, dunk = k === 'dunk' && this.hold ? clamp(d.dunk || 0) : 0, dip = k === 'dunk' && this.key;
     if (dip && d.cat !== 'cakepop') { const q = FLAVORS[this.key][1]; ell(c, g.cx, g.cy + 34 * g.s * 0.7, 72 * g.s, 40 * g.s, '#c3dfeb'); ell(c, g.cx, g.cy + 28 * g.s * 0.7, 68 * g.s, 36 * g.s, dark(q, 0.12)); ell(c, g.cx, g.cy + 24 * g.s * 0.7, 64 * g.s, 33 * g.s, q); }
     p.pour = k === 'pour' && this.hold && this.where === 'dish' && this.key && (d.fill || 0) < 1.14 ? { top: (g.top - g.cy) / g.s, t } : null;
-    if (d.cat !== 'cakepop' || !p.baked) { c.save(); c.translate(g.cx, g.cy + dunk * 14); c.scale(1 + squish * 0.08, 1 - squish * 0.08); food(c, d.r, p, 0, 0, g.s * (dip ? 0.78 : 1)); c.restore(); } const strm = p.pour; delete p.pour; if (strm && this.key !== d.main) { /* the blend shows in the cup */ }
+    if (d.cat !== 'cakepop' || !p.baked) { c.save(); c.translate(g.cx, g.cy + dunk * 14); c.scale(1 + squish * 0.08, 1 - squish * 0.08); food(c, d.r, p, 0, 0, g.s * (dip ? 0.78 : 1)); c.restore(); } delete p.pour;
     if (dip && d.cat !== 'cakepop') { const q = FLAVORS[this.key][1], y = g.cy + 24 * g.s * 0.7, rx = 64 * g.s, ry = 33 * g.s; c.beginPath(); c.ellipse(g.cx, y, rx, ry, 0, 0, Math.PI); c.ellipse(g.cx, y, rx, ry * (0.8 - 0.62 * dunk), 0, Math.PI, 0, true); c.closePath(); c.fillStyle = q; c.fill(); }
     const { z, dy } = zoomOf(d.cat, p), toY = v => (z < 1 ? (v - 44) * z + 44 + dy : v) * g.s + g.cy, toX = u => u * z * g.s + g.cx;
     for (const b of this.lost) { c.save(); c.globalAlpha = clamp(2 - b.t * 2); c.translate(toX(b.x), toY(b.y)); c.rotate(b.r); c.scale(z * g.s, z * g.s); this.piece(c, b.cat, b.k, d); c.restore(); }
@@ -175,11 +184,17 @@ export class Bench {
     if (k === 'paint' && this.busy) { // a little jug above the finger
       const q = this.color(), x = this.lx, y = this.ly, z = g.s * 0.7; line(c, [[x, y - 40 * z], [x, y]], dark(q, 0.12), 6 * z); line(c, [[x, y - 40 * z], [x, y]], q, 4.4 * z); ell(c, x, y, 7 * z, 4 * z, light(q, 0.25)); c.save(); c.translate(x + 17 * z, y - 52 * z); c.rotate(-0.5); c.scale(z, z); c.beginPath(); c.ellipse(20, 2, 9, 11, 0, 0, TAU); c.strokeStyle = '#c3dfeb'; c.lineWidth = 5; c.stroke(); rr(c, -17, -15, 36, 34, 9, '#c3dfeb'); poly(c, [[-15, -15], [-25, -13], [-15, -2]], '#c3dfeb'); rr(c, -13, -8, 28, 23, 6, q); ell(c, 1, -14, 17, 4, '#eef8fc'); rr(c, -11, -5, 4, 15, 2, light(q, 0.5)); c.restore();
     }
-    if ((k === 'paint' || CIRCLES.includes(k) || RUBS.includes(k)) && this.key) {
+    if (k === 'twist' && p.rolled >= 1 && !(p.twist >= 1)) this.guide(c);
+    if ((k === 'paint' || k === 'twist' || CIRCLES.includes(k) || RUBS.includes(k)) && this.key) {
       const y = this.shelf.y - 46; rr(c, g.cx - 74, y, 148, 13, 6.5, '#fff'); rr(c, g.cx - 71, y + 3, Math.max(7, 142 * this.prog), 7, 3.5, '#ff6f91'); if (this.trail.length > 1) { c.globalAlpha = 0.45; line(c, this.trail, '#fff', 13); c.globalAlpha = 1; }
       if (k === 'roll' && this.prog < 1) { const y = this.hold ? clamp(this.ly, g.cy - 60, g.cy + 60) : g.cy; rr(c, g.cx - 92, y - 5, 184, 10, 5, '#8d4f2c'); rr(c, g.cx - 66, y - 13, 132, 26, 11, '#c98a55'); rr(c, g.cx - 60, y - 9, 120, 6, 3, '#e4b184'); }
     }
     if (this.key && !this.hold && this.idle > 0.9 && this.prog < 1 && k !== 'place') this.ghost(c, k);
+  }
+  // the way still to go when a pretzel is twisted: dots, a big one where the dough is now, and one arrow ahead of it
+  guide(c) {
+    const { G: g, t } = this, i = Math.round((this.dish.p.twist || 0) * (TWIST.length - 1)), at = j => [g.cx + TWIST[j][0] * g.s, g.cy + TWIST[j][1] * g.s]; for (let j = i + 6; j < TWIST.length; j += 6) ell(c, ...at(j), 2.9, 2.9, INK), ell(c, ...at(j), 1.7, 1.7, '#fff');
+    const [x, y] = at(i), r = (10 + Math.sin(t * 5) * 1.5) * g.s * 0.8; ell(c, x, y, r + 3, r + 3, '#fff'); ell(c, x, y, r, r, '#ff6f91'); const [a, b] = at(Math.min(TWIST.length - 1, i + 6)), k = Math.atan2(b - y, a - x), C = Math.cos(k), Z = Math.sin(k), P = (u, v) => [x + u * C - v * Z, y + u * Z + v * C]; poly(c, [P(-3, -4.5), P(5, 0), P(-3, 4.5)], '#fff');
   }
   // a baked cake pop on the bench: in its mold with the stick coming, or held by the stick over a bowl of coating
   pop(c, squish) {
@@ -199,7 +214,7 @@ export class Bench {
   piece(c, cat, k, d) { const kk = FLAVORS[k]?.[1] || (k?.[0] === '#' ? k : '#f0cf94'); if (cat === 'sundae') { ell(c, 0, 0, 19, 18, kk); ell(c, -6, -7, 6, 3.6, light(kk, 0.5), -0.5); } else if (cat === 'macaron') { ell(c, 0, 5, 37, 5, light(kk, 0.2)); c.beginPath(); c.moveTo(-37, 4); c.bezierCurveTo(-40, -22, 40, -22, 37, 4); c.fillStyle = kk; c.fill(); } else { rr(c, -38, -9, 76, 20, 5, mix(kk, '#3a0d1c', 0.14)); rr(c, -38, -9, 76, 15, 5, kk); } }
   // a little fingertip that shows the gesture if she is not sure
   ghost(c, k) {
-    const g = this.G, t = this.t % 1.5 / 1.5; let x = g.cx, y = g.cy; if (k === 'swirl') { x += Math.cos(t * TAU) * 46; y += Math.sin(t * TAU) * 40; } else if (k === 'roll') y += Math.sin(t * TAU) * 48; else if (k === 'poke') y += lerp(-44, 14, Math.min(1, t * 1.25)); else if (k === 'paint') { x += Math.sin(t * TAU * 2) * 40; y += lerp(-34, 34, t); } else if (RUBS.includes(k)) x += Math.sin(t * TAU) * 60; else if (k === 'swipe') { x += lerp(-46, 46, t); y += lerp(30, -30, t); } else if (k === 'stamp') { const q = 1 - clamp(t / 0.6); x += 34 * q; y += 20 * q; } else if (['pour', 'dunk', 'scoop', 'fill', 'drop', 'crust'].includes(k)) y += 22 + Math.sin(t * TAU) * 4; else return;
+    const g = this.G, t = this.t % 1.5 / 1.5; let x = g.cx, y = g.cy; if (k === 'swirl') { x += Math.cos(t * TAU) * 46; y += Math.sin(t * TAU) * 40; } else if (k === 'roll') y += Math.sin(t * TAU) * 48; else if (k === 'twist') { const n = TWIST.length - 1, i = Math.round((this.dish.p.twist || 0) * n), q = TWIST[Math.min(n, i + Math.round(t * 44))]; x += q[0] * g.s; y += q[1] * g.s; } else if (k === 'poke') y += lerp(-44, 14, Math.min(1, t * 1.25)); else if (k === 'paint') { x += Math.sin(t * TAU * 2) * 40; y += lerp(-34, 34, t); } else if (RUBS.includes(k)) x += Math.sin(t * TAU) * 60; else if (k === 'swipe') { x += lerp(-46, 46, t); y += lerp(30, -30, t); } else if (k === 'stamp') { const q = 1 - clamp(t / 0.6); x += 34 * q; y += 20 * q; } else if (['pour', 'dunk', 'scoop', 'fill', 'drop', 'crust'].includes(k)) y += 22 + Math.sin(t * TAU) * 4; else return;
     c.globalAlpha = 0.92; ell(c, x + 6, y + 21, 15.5, 27.5, INK, -0.3); ell(c, x, y, 11.5, 11.5, INK); ell(c, x + 6, y + 20, 13, 25, '#fff', -0.3); ell(c, x, y, 16, 16, 'rgba(255,111,145,.45)'); ell(c, x, y, 9, 9, '#fff'); c.globalAlpha = 1;
   }
   drawShelf(c, bottom) {
@@ -213,7 +228,7 @@ export class Bench {
       if (!d) { const [cat, sh] = k.split(':'); name = sh ? cap(sh) : CATS[cat].one; rr(c, x - 31, y - H / 2, 62, H, 16, '#fff3ee'); food(c, this.env.look(cat, sh), DONE, x, y + 1, H / 118); }
       else if (this.cur.kind === 'shape') { name = cap(k); rr(c, x - 31, y - H / 2, 62, H, 16, '#fff3ee'); food(c, { cat: d.cat, a: d.main || 'plain', b: '', shape: k }, DONE, x, y + 1, H / 118); }
       else if (this.tab === 'lay' || (this.tab === 'shell' && !this.cur.solo)) { name = FLAVORS[k][0]; c.save(); c.translate(x, y); c.scale(0.78, 0.78); this.piece(c, d.cat, k, d); if (d.cat === 'layer') { c.translate(0, 19); this.piece(c, 'layer', k, d); } c.restore(); }
-      else if (this.cur.solo && k !== 'cream') { name = { cut: 'Cutter', lat: 'Pastry strips', roll: 'Rolling pin', knead: 'Hands', score: 'Knife', shell: 'Shell', poke: 'Stick' }[k]; rr(c, x - 31, y - H / 2, 62, H, 16, '#fff3ee'); this.tool(c, k, x, y, d); }
+      else if (this.cur.solo && k !== 'cream') { name = { cut: 'Cutter', lat: 'Pastry strips', roll: 'Rolling pin', knead: 'Hands', score: 'Knife', shell: 'Shell', poke: 'Stick', rope: 'Hands', twist: 'Twist' }[k]; rr(c, x - 31, y - H / 2, 62, H, 16, '#fff3ee'); this.tool(c, k, x, y, d); }
       else { const isTop = this.tab === 't'; name = (isTop ? TOPPINGS : FLAVORS)[k][0]; jar(c, k, isTop, x, y, w * 0.84, H); }
       const ice = d && this.env.iced?.(k); if (ice) frost(c, x - w / 2 + 4, S.y + 11, w - 8, H + 6, ice + 1, this.t); if (d && this.env.fits?.(k, this.tab)) star(c, x + 26, S.y + 19, 9, '#ffd23e');
       const col = on || glow(k) ? INK : '#fff', nm = name.split(' '), two = nm.length > 1 && name.length > 10, m = Math.ceil(nm.length / 2), ly = S.y + 16 + H; if (two) { text(c, nm.slice(0, m).join(' '), x, ly + 5, 11.5, col, { max: w - 4 }); text(c, nm.slice(m).join(' '), x, ly + 16, 11.5, col, { max: w - 4 }); } else text(c, name, x, ly + 9, 12.5, col, { max: w - 4 });
@@ -224,7 +239,8 @@ export class Bench {
     if (k === 'cut') { for (const [r, w] of [[19, 5], [7, 4]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.strokeStyle = '#aab3c0'; c.lineWidth = w; c.stroke(); } }
     if (k === 'lat') for (const q of [-9, 9]) { line(c, [[x + q, y - 19], [x + q, y + 19]], '#eebf7a', 7); line(c, [[x - 19, y + q], [x + 19, y + q]], '#f3cf92', 7); }
     if (k === 'roll') { line(c, [[x - 25, y + 14], [x + 25, y - 14]], '#8d4f2c', 6); line(c, [[x - 15, y + 8.5], [x + 15, y - 8.5]], '#c98a55', 16); }
-    if (k === 'knead') { ell(c, x - 9, y + 2, 11, 13, '#f3c9a5', 0.3); ell(c, x + 9, y + 2, 11, 13, '#f3c9a5', -0.3); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) ell(c, x + q * (5 + i * 5), y - 12 + i * 2, 3.4, 7, '#f3c9a5', q * i * 0.12); }
+    if (k === 'twist') food(c, { cat: 'pretzel', a: d.main || 'plain', b: '', t: '' }, { baked: 0.01, rolled: 1, twist: 1 }, x, y + 1, 0.5);
+    if (k === 'knead' || k === 'rope') { ell(c, x - 9, y + 2, 11, 13, '#f3c9a5', 0.3); ell(c, x + 9, y + 2, 11, 13, '#f3c9a5', -0.3); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) ell(c, x + q * (5 + i * 5), y - 12 + i * 2, 3.4, 7, '#f3c9a5', q * i * 0.12); }
     if (k === 'score') { line(c, [[x - 18, y + 16], [x - 8, y + 6]], '#8d4f2c', 8); poly(c, [[x - 9, y + 1], [x + 20, y - 21], [x + 16, y - 5], [x - 4, y + 8]], '#cfd6df'); }
     if (k === 'poke') for (const [q, a] of [[-9, -0.3], [9, 0.3], [0, 0]]) { c.save(); c.translate(x + q, y); c.rotate(a); rr(c, -3.4, -21, 6.8, 42, 3.4, '#cfc0c6'); rr(c, -3.4, -21, 4.8, 42, 2.4, '#fffdfb'); c.restore(); }
     if (k === 'shell') { c.save(); c.translate(x, y + 5); c.scale(0.62, 0.62); this.piece(c, 'macaron', d.r.a, d); c.restore(); }

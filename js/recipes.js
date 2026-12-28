@@ -23,16 +23,15 @@ export const FLAVORS = {
   plain: ['Plain flour', '#f3ddb3'], wheat: ['Whole wheat', '#bd8a52'], rye: ['Dark rye', '#7a4f34'],
   garlic: ['Garlic butter', '#f3d36d'], olive: ['Olive and herb', '#a3a35a'], raisin: ['Cinnamon raisin', '#b77a4a'],
   jala: ['Jalapeño', '#8cbc4e'], sour: ['Sourdough', '#e6c793'], melon: ['Watermelon', '#ff6b74'],
-  mango: ['Mango', '#ffb52e'], hibi: ['Hibiscus', '#c42c5e'], fudge: ['Hot fudge', '#4a2416'],
+  mango: ['Mango', '#ffb52e'], fudge: ['Hot fudge', '#4a2416'],
   toffee: ['Toffee', '#b5702f'], guava: ['Guava', '#ff8f8a'], passion: ['Passion fruit', '#f6b93b'], grape: ['Grape', '#7b4aa0'],
   fig: ['Fig', '#7a3f5e'], churro: ['Churro', '#d99a52'], tres: ['Three milks', '#fff1d8'], kiwi: ['Kiwi', '#9ccb4a'],
   // only sold in the other towns
-  salt: ['Salted caramel', '#dba155'], pine: ['Pineapple', '#ffd84a'], lychee: ['Lychee', '#fbd3dc'], lagoon: ['Blue lagoon', '#3fb6dc'], spice: ['Mulled spice', '#9c3b2e'], chest: ['Chestnut', '#8f5b3a'], snow: ['Snow cream', '#eef6ff'], cocoa: ['Hot cocoa', '#7a4a35'], yuzu: ['Yuzu', '#f4e04d'], redb: ['Red bean', '#8e3b3a'], lotus: ['Lotus paste', '#c4853f'], taro: ['Taro', '#b79ad6'], jas: ['Jasmine', '#dcebb4'],
+  salt: ['Salted caramel', '#dba155'], pine: ['Pineapple', '#ffd84a'], lychee: ['Lychee', '#fbd3dc'], lagoon: ['Blue lagoon', '#3fb6dc'], spice: ['Mulled spice', '#9c3b2e'], chest: ['Chestnut', '#8f5b3a'], snow: ['Snow cream', '#eef6ff'], cocoa: ['Hot cocoa', '#7a4a35'], redb: ['Red bean', '#8e3b3a'], lotus: ['Lotus paste', '#c4853f'], taro: ['Taro', '#b79ad6'], jas: ['Jasmine', '#dcebb4'],
   galaxy: ['Galaxy grape', '#5b3fa8'], moon: ['Moon cheese', '#f6e08a'], sdust: ['Stardust', '#ffd3ee'], mars: ['Blood orange', '#e2502f'], comet: ['Blue raspberry', '#5fcdee'], glow: ['Green apple', '#93ee6a'],
   bubble: ['Bubblegum', '#ff9ac9'], cran: ['Cranberry', '#b81f3c'], sesame: ['Black sesame', '#6b6670'], potato: ['Sweet potato', '#e8853a'],
   ...TASTES,
-  bday: ['Birthday cake', '#ffd8c4'], cdough: ['Cookie dough', '#dcae72'], bscotch: ['Butterscotch', '#e39a2f'], bmilk: ['Buttermilk', '#f6dfa6'],
-
+  bday: ['Birthday cake', '#ffd8c4'], cdough: ['Cookie dough', '#dcae72'], bscotch: ['Butterscotch', '#e39a2f'], bmilk: ['Buttermilk', '#f6dfa6'], cheddar: ['Cheese sauce', '#f9b233'], mustard: ['Honey mustard', '#dcab2c'],
 };
 
 // name, colour, shape drawn by art-food.js
@@ -58,6 +57,8 @@ export const TOPPINGS = {
   flk: ['Chocolate flakes', '#5b3220', 'flk'], wcurl: ['White chocolate curls', '#fff1d2', 'curl'], pbcup: ['Peanut butter cups', '#6d3b24', 'pbcup'], gbear: ['Gummy bears', '#e8344e', 'gbear'], gworm: ['Gummy worms', '#ff9d2e', 'gworm'],
   gring: ['Sour gummy rings', '#ff8a3c', 'gring'], gdrop: ['Gumdrops', '#b066d6', 'gdrop'], jbean: ['Jelly beans', '#f0568a', 'jbean'], hcomb: ['Honeycomb bits', '#eda52a', 'cube'],
   cdriz: ['Chocolate squiggles', '#4a2416', 'zig'], wdriz: ['White squiggles', '#fff6e2', 'zig'], pdriz: ['Pink squiggles', '#ff86b0', 'zig'], spearl: ['Sugar pearls', '#f6edf6', 'spearl'], butter: ['Butter pats', '#ffe272', 'pat'], bana: ['Banana slices', '#fbe59a', 'bana'],
+  // for pretzels: 2 keeps them out of the contests, where nobody asked for a salty cake
+  csalt: ['Salt crystals', '#ffffff', 'salt', 2], parm: ['Grated cheese', '#ffe07a', 'grate', 2],
   // from the other towns: 2 keeps them out of the contests
   shell: ['Candy shells', '#ffb59a', 'shell', 2], sfish: ['Sugar starfish', '#ff9250', 'sfish', 2], taffy: ['Saltwater taffy', '#ff9ac0', 'taffy', 2],
   snowf: ['Snowflake sprinkles', '#8fd0f2', 'snowsp', 2], gman: ['Gingerbread men', '#b5722f', 'gman', 2], stick: ['Cinnamon sticks', '#9a5a30', 'stick', 2], sball: ['Snowballs', '#ffffff', 'sball', 2],
@@ -71,18 +72,19 @@ export const TOPPINGS = {
 
 // bake = seconds in the oven (or fryer). How each one is made lives in kitchen.js.
 export const CATS = {
-  cupcake: { name: 'Cupcakes', one: 'Cupcake', lvl: 1, price: 12, aName: 'Batter', bName: 'Frosting', bake: 6 },
-  cookie: { name: 'Cookies', one: 'Cookie', lvl: 1, price: 9, aName: 'Dough', bake: 5 },
-  drink: { name: 'Drinks', one: 'Drink', lvl: 2, price: 8, aName: 'Drink', bake: 0 },
-  donut: { name: 'Donuts', one: 'Donut', lvl: 3, price: 12, aName: 'Dough', bName: 'Glaze', bake: 4.5, fry: true },
-  pie: { name: 'Pies', one: 'Pie', lvl: 7, price: 17, aName: 'Filling', bake: 8 },
-  sundae: { name: 'Sundaes', one: 'Sundae', lvl: 8, price: 15, aName: 'Ice cream', bName: 'Sauce', bake: 0 },
-  pastry: { name: 'Pastries', one: 'Pastry', lvl: 10, price: 16, aName: 'Filling', bName: 'Drizzle', bake: 6.5 },
-  bread: { name: 'Breads', one: 'Bread', lvl: 12, price: 15, aName: 'Dough', bake: 8.5 },
-  macaron: { name: 'Macarons', one: 'Macaron', lvl: 15, price: 20, aName: 'Shells', bName: 'Filling', bake: 5 },
-  layer: { name: 'Layer cakes', one: 'Layer cake', lvl: 5, price: 26, aName: 'Batter', bName: 'Frosting', bake: 8 },
-  cakepop: { name: 'Cake pops', one: 'Cake pop', lvl: 4, price: 13, aName: 'Batter', bName: 'Coating', bake: 4.5 },
-  waffle: { name: 'Waffles', one: 'Waffle', lvl: 9, price: 16, aName: 'Batter', bName: 'Sauce', bake: 5.5, iron: true },
+  cupcake: { name: 'Cupcakes', one: 'Cupcake', lvl: 1, price: 12, bName: 'Frosting', bake: 6 },
+  cookie: { name: 'Cookies', one: 'Cookie', lvl: 1, price: 9, bake: 5 },
+  drink: { name: 'Drinks', one: 'Drink', lvl: 2, price: 8, bake: 0 },
+  donut: { name: 'Donuts', one: 'Donut', lvl: 3, price: 12, bName: 'Glaze', bake: 4.5, fry: true },
+  pie: { name: 'Pies', one: 'Pie', lvl: 7, price: 17, bake: 8 },
+  sundae: { name: 'Sundaes', one: 'Sundae', lvl: 8, price: 15, bName: 'Sauce', bake: 0 },
+  pastry: { name: 'Pastries', one: 'Pastry', lvl: 10, price: 16, bName: 'Drizzle', bake: 6.5 },
+  bread: { name: 'Breads', one: 'Bread', lvl: 12, price: 15, bake: 8.5 },
+  macaron: { name: 'Macarons', one: 'Macaron', lvl: 15, price: 20, bName: 'Filling', bake: 5 },
+  layer: { name: 'Layer cakes', one: 'Layer cake', lvl: 5, price: 26, bName: 'Frosting', bake: 8 },
+  cakepop: { name: 'Cake pops', one: 'Cake pop', lvl: 4, price: 13, bName: 'Coating', bake: 4.5 },
+  waffle: { name: 'Waffles', one: 'Waffle', lvl: 9, price: 16, bName: 'Sauce', bake: 5.5, iron: true },
+  pretzel: { name: 'Pretzels', one: 'Pretzel', lvl: 6, price: 14, bName: 'Dip', bake: 5.5 },
 };
 
 // [name, a, b, t, shape]
@@ -206,11 +208,21 @@ const ROWS = {
     ['Peanut Butter Jelly Waffle', 'pb', 'grape', 'nut'], ['Island Breeze Waffle', 'coco', 'mango', 'kiwi'],
     ['Midnight Snack Waffle', 'cdough', 'fudge', 'cookie'], ['Autumn Leaves Waffle', 'pump', 'bscotch', 'pecan'],
     ['Purple Dream Waffle', 'ube', 'white', 'flower'], ['Queen of Brunch Waffle', 'lemon', 'rasp', 'cream']],
+  pretzel: [
+    ['Old Town Salted Pretzel', 'plain', '', 'csalt'], ['Cinnamon Sugar Pretzel', 'snick', '', 'cinn'],
+    ['Chocolate Dipped Pretzel', 'plain', 'choc', 'rain'], ['Game Night Cheese Pretzel', 'plain', 'cheddar', 'csalt'],
+    ['Strawberry Stroll Pretzel', 'sugar', 'straw', 'wdriz'], ['Honey Mustard Pretzel', 'wheat', 'mustard', 'csalt'],
+    ['Caramel Pecan Pretzel', 'plain', 'caramel', 'pecan'], ['Garlic Knot Pretzel', 'garlic', '', 'parm'],
+    ['Cookies and Cream Pretzel', 'choc', 'white', 'cookie'], ['Everything Pretzel', 'sour', '', 'seed'],
+    ['Peanut Butter Cup Pretzel', 'choc', 'pb', 'pbcup'], ['Maple Harvest Pretzel', 'pump', 'maple', 'cran'],
+    ['Blueberry Fair Pretzel', 'sugar', 'blue', 'spearl'], ['Smoky Bacon Pretzel', 'rye', 'cheddar', 'bacon'],
+    ['Midnight Mint Pretzel', 'choc', 'mint', 'csprink'], ['The Golden Twist', 'sugar', 'caramel', 'gold']],
 };
-// Cake pops and waffles joined later. Their levels are written down here, one by one, so that nothing older ever moved
+// Cake pops and waffles joined later, and pretzels after them. Their levels are written down here, one by one, so that nothing older ever moved
 const LATER = {
   cakepop: [4, 4, 6, 10, 14, 19, 25, 32, 39, 46, 54, 58, 62, 66, 70, 74, 78, 82, 86, 90],
   waffle: [9, 9, 12, 21, 35, 56, 60, 64, 68, 72, 76, 80, 84, 88],
+  pretzel: [6, 6, 8, 11, 16, 22, 28, 36, 44, 51, 57, 63, 69, 75, 81, 87],
 };
 
 export const CAT_IDS = Object.keys(CATS);
@@ -253,7 +265,6 @@ const LOCAL = {
     ['macaron', 'Martian Macaron', 'mars', 'glow', 'gbear'], ['pastry', 'Crescent Moon Croissant', 'moon', 'comet', 'popc', 'croissant'], ['cupcake', 'Nebula Cupcake', 'galaxy', 'sdust', 'crys'], ['layer', 'Rocket Tower Cake', 'galaxy', 'comet', 'rocket']],
 };
 export const LOCALS = [...Object.entries(LOCAL), ...NEW.map(b => [b.town.id, b.local])].flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
-export const LAST_UNLOCK = Math.max(...RECIPES.map(r => r.lvl));
 
 export const pool = (cat, key) => [...new Set(ROWS[cat].map(r => r[{ a: 1, b: 2, t: 3 }[key]]).filter(Boolean))];
 export const SHAPES = { drink: ['glass', 'mug'], pastry: ['croissant', 'danish', 'roll', 'eclair', 'turnover'], bread: ['loaf', 'baguette', 'round'] };

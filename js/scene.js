@@ -1,5 +1,5 @@
 // The bakery itself: the shopfront on the home screen and the inside during a shift.
-import { TAU, clamp, mix, dark, light, ell, rr, poly, line, curve, text, star, heart, rnd, sprite, DISPLAY, INK } from './draw.js';
+import { TAU, mix, ell, rr, poly, line, curve, text, star, heart, rnd, sprite, DISPLAY, INK } from './draw.js';
 import { eq, S } from './store.js';
 import { food, DONE, topping } from './art-food.js';
 import { RECIPES } from './recipes.js';
@@ -183,14 +183,14 @@ export function facade(W, H, st, sb, scale, look, sign) {
     // window
     const wy = ay + ah + 18, wh = base - wy - 40, wx = bx + 20, ww = 176; rr(c, wx - 7, wy - 5, ww + 14, wh + 12, 10, T.frame); rr(c, wx, wy, ww, wh, 6, sky() === 'night' ? '#ffdf9a' : '#ffe9bf');
     const shelf = (y, ids, z) => { ids.forEach((r, i) => food(c, by(...r), DONE, wx + 31 + i * 57, y - 48 * z, z)); rr(c, wx, y, ww, 6, 2, '#c97250'); };
-    if (wh > 128) shelf(wy + wh * 0.46, [['cupcake', 0], ['donut', 1], ['cakepop', 3]], 0.5); shelf(wy + wh - 6, [['layer', 0], ['pie', 0], ['layer', 12]], 0.55);
+    if (wh > 128) shelf(wy + wh * 0.46, [['cupcake', 0], ['pretzel', 0], ['cakepop', 3]], 0.5); shelf(wy + wh - 6, [['layer', 0], ['pie', 0], ['layer', 12]], 0.55);
     c.globalAlpha = 0.25; poly(c, [[wx + 20, wy], [wx + 62, wy], [wx + 18, wy + wh], [wx, wy + wh], [wx, wy + 30]], '#fff'); c.globalAlpha = 1; rr(c, wx - 12, wy + wh + 4, ww + 24, 12, 4, '#fff7f5');
     for (let i = 0; i < 9; i++) { ell(c, wx + i * 22, wy + wh + 4, 11, 8, '#6ba85a'); ell(c, wx + i * 22 + 3, wy + wh - 2, 4.5, 4.5, T.flower[i % 2]); }
     // doorway, the baker stands here
     const dx = bx + bw - 104, dw = 82; rr(c, dx - 7, wy - 5, dw + 14, base - wy + 5, 10, T.frame); rr(c, dx, wy + 2, dw, base - wy - 2, 5, '#7c3a30'); const dg = c.createLinearGradient(0, wy, 0, base); dg.addColorStop(0, '#ffd98f'); dg.addColorStop(1, '#ffb98a'); rr(c, dx + 3, wy + 5, dw - 6, base - wy - 5, 4, dg);
     // street
     c.fillStyle = look === 'snow' ? '#eef4fb' : T.street[0]; c.fillRect(0, base - 2, W, H - base + 2); c.fillStyle = look === 'snow' ? '#d7e4f2' : T.street[1]; c.fillRect(0, base - 2, W, 5); for (let i = 0; i < 7; i++) c.fillRect(i * 62 + 12, base + 3, 2, 34);
-  }), { base, doorX: W - 91, scaleD: 1 });
+  }), { base, doorX: W - 91 });
 }
 
 // the lower half of the door, drawn in front of the baker

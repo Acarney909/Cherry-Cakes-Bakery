@@ -9,9 +9,10 @@ const KEY = 'cherry-cakes-v1';
 // what is added to the list price of goodies, pets, outfits, decorations and mistakes. Kitchen upgrades have their final prices in the list below
 export const MARKUP = 1.2;
 export const fresh = () => ({ was: 0,
-  v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [], lastGuests: [],
+  v: 1, coins: 40, xp: 0, lvl: 1, day: 1, up: {}, own: {}, deco: {}, rec: {}, met: {}, rep: 4, learn: 0, contest: {}, custom: [],
   read: [], pending: null, xpBy: {}, lastXp: 0, gift: { last: '', streak: 0 }, best: 0, seen: {}, total: { served: 0, perfect: 0, combo: 0, coins: 0 },
   set: { music: true, sfx: true, pace: 'lively', calm: false, song: '' },
+  again: null, // a day that is being played once more: { id, i, day, back }, see startAgain()
   me: { skin: 1, hair: 'pony', hairC: 'b', apron: 'c', sex: 'f', hat: 'chef', beard: '' },
   personal: null, giftHash: '', dates: {},
   town: 'home', trips: {}, tally: {}, stick: {}, pages: {}, tale: {}, taleDay: 0, taleN: 0, famDay: 0, done: 0, done2: 0,
@@ -27,13 +28,19 @@ export function load() {
   return base;
 }
 // early saves counted love notes; now each delivered note is remembered by its own mark
-function migrate(s, d) { if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco', 'bag']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !((['sea', 'china', 'snow', 'space'].includes(s.town) || shopOf(s.town)) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); tidyLog(q); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; delete s.till; s.ver = str(s.ver, 12); for (const k in s.bag) s.bag[k] = Math.max(0, s.bag[k] | 0); s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; if (p.kind === 'crab' && p.fur === '#f4805c') p.fur = RARE.crab[2]; if (p.kept.crab?.fur === '#f4805c') p.kept.crab.fur = RARE.crab[2]; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
+function migrate(s, d) { if (s.again) { if (typeof s.again.back === 'string') s.town = s.again.back; s.again = null; } if (!('was' in d)) s.was = d.lvl | 0; s.custom = (Array.isArray(s.custom) ? s.custom : []).filter(okRecipe); s.rep = Math.max(1, Math.min(5, Number(s.rep) || 4)); s.learn = Math.max(0, s.learn | 0); for (const k of ['trips', 'tally', 'stick', 'pages', 'tale', 'secret', 'own', 'deco', 'bag']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (s.town !== 'home' && !((['sea', 'china', 'snow', 'space'].includes(s.town) || shopOf(s.town)) && s.trips[s.town])) s.town = 'home'; for (const k in s.trips) { const q = s.trips[k]; if (!q || typeof q !== 'object') delete s.trips[k]; else { q.days = Math.max(0, q.days | 0); q.stars = Math.max(0, q.stars | 0); tidyLog(q); } } for (const k in s.tale) if (!s.tale[k] || typeof s.tale[k] !== 'object') delete s.tale[k]; if (!s.trips[s.town] && s.town !== 'home') s.town = 'home'; delete s.till; s.ver = str(s.ver, 12); for (const k in s.bag) s.bag[k] = Math.max(0, s.bag[k] | 0); s.tally.combo = Math.max(s.tally.combo || 0, s.total?.combo || 0); { const q = fresh(), w = s.week, p = s.pet; if (!w || typeof w !== 'object') s.week = q.week; else for (const k of ['no', 'won', 'best']) w[k] = w[k] | 0; if (!p || typeof p !== 'object' || (p.kind && !ANIMALS.includes(p.kind) && !Object.hasOwn(RARE, p.kind))) s.pet = q.pet; else { if (!/^#[0-9a-f]{6}$/i.test(p.fur)) p.fur = '#e8a04c'; p.name = str(p.name, 16); if (!p.own || typeof p.own !== 'object') p.own = {}; if (p.wear && !p.own[p.wear]) p.wear = ''; for (const k of ['got', 'kept']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (Object.hasOwn(RARE, p.kind)) p.got[p.kind] = 1; if (p.kind === 'crab' && p.fur === '#f4805c') p.fur = RARE.crab[2]; if (p.kept.crab?.fur === '#f4805c') p.kept.crab.fur = RARE.crab[2]; for (const k in p.kept) { const v = p.kept[k]; if (!v || typeof v !== 'object' || !/^#[0-9a-f]{6}$/i.test(v.fur) || !str(v.name, 16)) delete p.kept[k]; else v.name = str(v.name, 16); } } } s.album = (Array.isArray(s.album) ? s.album : []).filter(okPhoto).slice(0, 40); if (d.notes && !d.read) s.read = (s.personal?.notes || []).slice(0, d.notes).map(mark); return s; }
 // the day log of a shop, one entry per finished day, first day first. null = played before the log was kept, so nobody knows.
 // log: stars. facts: [date as 20261227, coins, and what was told that evening as 'story:chapter']
 function tidyLog(q) {
   if (Array.isArray(q.log)) q.log = q.log.slice(0, q.days).map(v => (Number.isInteger(v) && v >= 0 && v <= 3 ? v : null)); else delete q.log;
   if (Array.isArray(q.facts)) q.facts = q.facts.slice(0, q.days).map(f => (Array.isArray(f) ? [f[0] | 0, f[1] | 0, ...f.slice(2, 6).filter(v => typeof v === 'string').map(v => v.slice(0, 40))] : null)); else delete q.facts;
+  if (Array.isArray(q.nos)) q.nos = q.nos.slice(0, q.days).map(v => (Number.isInteger(v) && v > 0 ? v : 0)); else delete q.nos;
+  if (Array.isArray(q.menus)) q.menus = q.menus.slice(0, q.days).map(v => (typeof v === 'string' ? v : '')); else delete q.menus;
+  // best: the best run of each day at each pace, { 0: { cozy: [points, stars, coins, date] }, ... }
+  const B = q.best; if (!B || typeof B !== 'object') { delete q.best; return; }
+  for (const i in B) { const o = {}; for (const k of MODES()) { const v = B[i]?.[k]; if (Array.isArray(v) && v.length === 4 && v.every(Number.isFinite)) o[k] = [Math.max(0, v[0] | 0), Math.max(0, Math.min(3, v[1] | 0)), v[2] | 0, v[3] | 0]; } if (Object.keys(o).length && +i < q.days) B[i] = o; else delete B[i]; }
 }
+function MODES() { return ['cozy', 'lively', 'frenzy']; }
 // a picture is kept as what was baked, not as an image, so an album takes hardly any room
 // (these are functions, not constants, because the save is read while this file is still loading)
 function paint(k) { return !k || Object.hasOwn(FLAVORS, k) || /^#[0-9a-f]{6}$/i.test(k); }
@@ -54,7 +61,7 @@ export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); ret
 // hats that have to be earned: done = everything up to the moon, done2 = every shop there is, or the shop that has to be finished
 export const HAT_FOR = { party: 'roof', pearls: 'reef', wreath: 'fairy', toadstool: 'shroom', gold: 'done', rainbow: 'done2' };
 export const hatOpen = (h, to = HAT_FOR[h]) => !to || !!(/^done/.test(to) ? S[to] : S.seen['done_' + to]);
-export function wipe(keepPersonal = true) { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (HAT_FOR[me.hat]) me.hat = 'chef'; if (keepPersonal) { S.personal = p; S.giftHash = h; } save(); }
+export function wipe() { const p = S.personal, h = S.giftHash, set = S.set, me = S.me; S = fresh(); S.set = set; S.me = me; if (HAT_FOR[me.hat]) me.hat = 'chef'; S.personal = p; S.giftHash = h; save(); }
 
 // ---- codes: text people can copy, for backups and for the personal touches
 // in small pieces: Safari gives up when a whole album is spread into one call
@@ -88,10 +95,34 @@ export function cleanPersonal(d) {
 export const RANKS = [4, 10, 18, 28];
 // days and stars earned in one shop. Everything played before there were other shops counts for the first one
 export const trip = (id = S.town) => (S.trips[id] ||= { stars: 0, days: id === 'home' ? Math.max(0, S.day - 1) : 0 });
-export const dayNow = () => trip().days + 1;
+export const dayNow = () => (S.again ? S.again.i : trip().days) + 1;
+// ---- playing a finished day once more. She stands in that shop until she leaves it, and then she is back where she was. Her journey does not move
+// the number a day had. One from before the numbers were kept is counted back from today in the shop she is in, or guessed
+export const noOf = (id, i, guess) => { const T = S.trips[id], back = (S.again?.back || S.town) === id ? S.day - T.days + i : 0; return T.nos?.[i] || (back > 0 && id !== 'home' ? back : guess); };
+// the kinds of treats that day had, when they were kept
+export const menuOf = (id, i) => (S.trips[id]?.menus?.[i] || '').split(',').filter(c => Object.hasOwn(CATS, c));
+export function startAgain(id, i, day) { if (!S.trips[id] || i >= S.trips[id].days) return false; S.again = { id, i, day, back: S.again?.back || S.town }; S.town = id; return true; }
+export function endAgain() { const q = S.again; if (!q) return null; S.town = q.back; S.again = null; return q; }
+// the best points of a day at each pace. Answers what stood there before, so the closing page can cheer
+export function logBest(id, i, pace, points, stars, coins) {
+  const B = ((S.trips[id].best ||= {})[i] ||= {}), all = Object.values(B).reduce((a, v) => Math.max(a, v[0]), 0), was = B[pace] || null, record = !was || points > was[0]; if (record) B[pace] = [points, stars, Math.round(coins) || 0, +today().replace(/-/g, '')];
+  return { was: was ? was[0] : null, record, top: !!all && points > all };
+}
+export const bestsOn = (id, i) => MODES().filter(k => S.trips[id]?.best?.[i]?.[k]).map(k => [k, ...S.trips[id].best[i][k]]);
+export const topOn = (id, i) => bestsOn(id, i).sort((a, b) => b[1] - a[1])[0] || null;
+// the stars of a day played again: only ever more. A day from before the log may have had stars already, and those are in the total,
+// so it counts what the day adds on top of its fair share of them
+export function starAgain(id, i, stars) {
+  const T = S.trips[id], L = (T.log ||= []); while (L.length < T.days) L.push(null); const was = L[i]; let more = 0;
+  if (was === null) { const pool = starsBefore(id), left = L.filter(v => v === null).length, had = Math.min(3, Math.ceil(pool / left)); more = Math.max(0, stars - had); L[i] = Math.max(stars, Math.min(3, Math.max(0, pool - 3 * (left - 1)))); }
+  else { more = Math.max(0, stars - was); L[i] = Math.max(was, stars); }
+  T.stars = Math.max(T.stars + more, L.reduce((a, v) => a + (v || 0), 0)); return more;
+}
 // call this when a day is really finished, before the day is counted. A day that failed or was left early is simply played again, so it is not written down
-export function logDay(stars, coins) {
+export function logDay(stars, coins, kinds = []) {
   const T = trip(), n = T.days, L = (T.log ||= []), F = (T.facts ||= []); while (L.length < n) L.push(null); while (F.length < n) F.push(null);
+  const N = (T.nos ||= []); while (N.length < n) N.push(0); N[n] = S.day; // its number in the whole journey: what kind of day it was hangs on that
+  const M = (T.menus ||= []); while (M.length < n) M.push(''); M[n] = kinds.join(); // the kinds of treats it had
   L[n] = stars; F[n] = [+today().replace(/-/g, ''), Math.round(coins) || 0];
 }
 // a chapter that was told after closing time belongs to the day that just ended
@@ -103,7 +134,6 @@ export const starsBefore = id => Math.max(0, (S.trips[id]?.stars || 0) - (S.trip
 export const townRank = (id = S.town) => RANKS.filter(n => (S.trips[id]?.stars || 0) >= n).length;
 export const localsNow = (id = S.town) => LOCALS.filter(r => r.town === id && r.rank <= townRank(id));
 export const recipesNow = () => [...(S.town === 'home' ? [] : localsNow()), ...RECIPES.filter(r => r.lvl <= S.lvl)];
-export const recipeById = id => RECIPES.find(r => r.id === id) || LOCALS.find(r => r.id === id) || SECRETS.find(r => r.id === id) || S.custom.find(r => r.id === id);
 export const secretsNow = () => SECRETS.filter(r => S.secret[r.id] && CATS[r.cat].lvl <= S.lvl);
 export const stars = id => { const p = S.rec[id]?.p || 0; return p >= 25 ? 5 : p >= 14 ? 4 : p >= 7 ? 3 : p >= 3 ? 2 : p >= 1 ? 1 : 0; };
 export const NEXT_STAR = [1, 3, 7, 14, 25];

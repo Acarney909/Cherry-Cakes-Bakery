@@ -32,3 +32,5 @@ export const canOpen = t => { const b = before(t.id); return !opened(t.id) && !!
 // stars still needed for the next pair of recipes, or 0 when the town has no more secrets
 export const toNext = id => { const r = townRank(id); return r >= RANKS.length ? 0 : RANKS[r] - (S.trips[id]?.stars || 0); };
 export function open(id) { if (!canOpen(townOf(id))) return false; S.trips[id] = { stars: 0, days: 0 }; S.town = id; return true; }
+// the number a day had in the whole journey, which decides what kind of day it is (a party, a heatwave, a quiet one)
+export const dayOf = (id, i) => TOWNS.slice(0, TOWNS.findIndex(t => t.id === id)).reduce((n, t) => n + t.days, 0) + i + 1;

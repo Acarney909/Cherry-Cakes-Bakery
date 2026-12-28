@@ -2,7 +2,7 @@
 import * as st from './store.js';
 import { S, save, hearts, HAT_FOR } from './store.js';
 import { esc, el, put, on, card, page, coins, toast, me, levels, HATS } from './ui.js';
-import { LOCALS, CATS } from './recipes.js';
+import { LOCALS } from './recipes.js';
 import { TOWNIES } from './people.js';
 import { PAGES, STICKERS, PAGE_BONUS, stickerPic, fresh, peel, worth, whole, voyage } from './stickers.js';
 import { STORIES, actor, at, finished, active, waitingFor, played, tonight, familyParts } from './stories.js';
@@ -10,9 +10,9 @@ import { TOWNS, FIRST5, townOf, inText, inCaps, opened, canOpen, open, toNext, p
 import { view, shopBack, counterFront, valance, lights } from './scene.js';
 import { food, DONE } from './art-food.js';
 import { person, portrait, airOf } from './art-people.js';
-import { pipPic } from './coach.js';
+import './coach.js';
 import { sprite, ell, rr, rnd, line, star, heart, curve } from './draw.js';
-import { describe, specOf } from './kitchen.js';
+import { describe } from './kitchen.js';
 import { sfx } from './audio.js';
 import { contestsOf, record } from './contest.js';
 
@@ -125,7 +125,7 @@ export function ending(next) {
 export function finale(next) {
   S.done2 = 1; S.me.hat = 'rainbow'; for (const t of TOWNS) S.seen['done_' + t.id] = 1; save(); sfx('cheer'); setTimeout(() => sfx('level'), 500); setTimeout(() => sfx('cheer'), 1500);
   const W = 354, H = 236, her = S.personal?.her, v = card(`<h2>What a journey!</h2><i></i><p>${TOWNS.length} shops. ${STORIES.length} stories. One small bakery on a corner, and it fed the whole wide world, the moon, and quite a few places that are on no map.</p><p><b>${her ? esc(her) + ', they' : 'They'} all came to say thank you.</b> The rainbow chef's hat is yours to keep. The shops stay open for as long as you like.</p><button class="btn sun" data-n>Dance until morning</button>`), cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; css(put(v, 'i', cv), 'width:100%;height:auto;border-radius:18px;margin-top:12px;display:block');
-  const c = cv.getContext('2d'), crowd = TOWNS.map((t, i) => (t.id === 'home' ? actor('p0') : TOWNIES.filter(g => g.town === t.id)[(i * 3) % 12])), X = i => 20 + (i % 5) * 78.5 + (i > 4 ? 0 : 0), K = ['#ffd23e', '#ff6f91', '#8fdbe0', '#a6d68c', '#c9b2f2']; let t = 0, was = performance.now();
+  const c = cv.getContext('2d'), crowd = TOWNS.map((t, i) => (t.id === 'home' ? actor('p0') : TOWNIES.filter(g => g.town === t.id)[(i * 3) % 12])), X = i => 20 + (i % 5) * 78.5, K = ['#ffd23e', '#ff6f91', '#8fdbe0', '#a6d68c', '#c9b2f2']; let t = 0, was = performance.now();
   (function draw(now) {
     if (!cv.isConnected) return; requestAnimationFrame(draw); if (!S.set.calm || !t) t += Math.min(0.05, (now - was) / 1000 || 0.001); was = now; c.setTransform(2, 0, 0, 2, 0, 0); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a2560'); g.addColorStop(1, '#a45a9a'); c.fillStyle = g; c.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) ell(c, rnd(i) * W, rnd(i * 3) * H * 0.5, 1.2, 1.2, '#fff');
     for (let i = 0; i < 4; i++) { const u = (t * 0.45 + i * 0.27) % 1, n = Math.floor(t * 0.45 + i * 0.27), x = 40 + rnd(n * 5 + i) * (W - 80), y = 26 + rnd(n * 3 + i * 7) * 50, r = 6 + 34 * Math.sqrt(u); c.globalAlpha = 1 - u; for (let j = 0; j < 14; j++) { const a = j * 0.4488; ell(c, x + Math.cos(a) * r, y + Math.sin(a) * r + u * u * 12, 2.6, 2.6, K[(n + i + j % 2) % 5]); } c.globalAlpha = 1; }
@@ -148,4 +148,3 @@ export const sidePics = {
   map: c => { for (const [i, k] of [[0, '#fff6df'], [1, '#f6e3b8'], [2, '#fff6df']]) { const x = 4 + i * 10.7, d = i % 2 ? 3 : 0; c.beginPath(); c.moveTo(x, 8 - d + 3); c.lineTo(x + 10.7, 8 + d); c.lineTo(x + 10.7, 32 + d); c.lineTo(x, 32 - d + 3); c.closePath(); c.fillStyle = k; c.fill(); } c.setLineDash([3, 3.6]); curve(c, 9, 29, 13, 17, 20, 23, '#c97250', 2.6); curve(c, 20, 23, 26, 27, 28, 19, '#c97250', 2.6); c.setLineDash([]); ell(c, 28, 12, 6.4, 6.4, '#e0405b'); c.beginPath(); c.moveTo(22.4, 14.6); c.lineTo(28, 23); c.lineTo(33.6, 14.6); c.closePath(); c.fillStyle = '#e0405b'; c.fill(); ell(c, 28, 12, 2.6, 2.6, '#fff'); },
   travel: c => { rr(c, 13, 5, 14, 9, 4, '#8d4f2c'); rr(c, 16, 8, 8, 7, 2, '#fff'); rr(c, 4, 11, 32, 24, 5, '#c97250'); rr(c, 4, 11, 32, 22, 5, '#e39a56'); for (const x of [10, 27]) { c.fillStyle = '#8d4f2c'; c.fillRect(x, 11, 3.4, 22); } heart(c, 20, 22, 4.6, '#fff'); },
 };
-export const pipSays = t => `<div class="talk"><i></i><p>${t}</p></div>`;

@@ -1,6 +1,6 @@
 // What the special days look like: a small mark for each, the tag at the top of the screen, and decorations behind the guests. EVENTS in shift.js has the rules.
 // Also the small things that belong to kitchen upgrades and stand on the counter.
-import { TAU, INK, ell, rr, poly, line, curve, text, heart, star, dark, light } from './draw.js';
+import { TAU, INK, ell, rr, poly, line, curve, text, dark, light } from './draw.js';
 import { RECIPES, CATS } from './recipes.js';
 import { icon } from './art-food.js';
 import { skullOf } from './art-people.js';

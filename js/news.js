@@ -1,6 +1,21 @@
 // What changed, newest first. EVERY push to players needs a new entry on top: the version, the date and what is new, in words a player understands.
 // Whoever played before sees it once, the next time the game opens. All of it stays in Settings, under Update history. tests/stamp.js refuses a new version of the game without one.
 export const NEWS = [
+  { v: '3.1', date: '2026-12-28', name: 'One more time, with a twist', notes: [
+    ['New', 'Pretzels! Roll the dough, follow the dots with your finger to twist it, then bake and dip. Sixteen recipes, from level 6 on'],
+    ['New', 'Every day has its own menu: a few kinds of treats instead of everything at once, and other ones tomorrow'],
+    ['New', 'Every day on the map has its own difficulty, shown before you open. It rises little by little, with a breather in each new shop.'],
+    ['New', 'Play any finished day again: tap it on the map. Better stars go straight onto the map, and your journey stays where it is'],
+    ['New', 'High scores! Every day has a best score for Cozy, Lively and Frenzy, and the highest one hangs on the map'],
+    ['New', 'Twenty more secret recipes to work out in the test kitchen, most of them cake pops, waffles and pretzels, and six new stickers'],
+    ['New', 'A new pet: a fish in a bowl. He finds his coins in his own treasure chest, and jumps when you tap him'],
+    ['New', 'Goodies work in Endless Rush now. The bag is beside your plates, just like on a normal day'],
+    ['New', 'The cat, the dog and the bunny are in the pet shop too. They cost nothing and are yours already'],
+    ['Better', 'Every pet now has its own colors, the ones it really comes in: ginger cats, golden dogs, green turtles, blue parrots'],
+    ['Fixed', 'Hats no longer cover the eyes of the crab, the fly and the squirrel. When the crab peeks out of its shell, its hat rides along'],
+    ['Fixed', 'A big hunt for little bugs: sliding a finger no longer spoils a contest, the closing page counts a day even if the phone goes to sleep, party days bring bigger orders again, and about twenty more'],
+    ['Better', 'The man behind the counter has a new look: a strong jaw, short hair with sideburns, and a proper work apron'],
+  ] },
   { v: '3.0', date: '2026-12-27', name: 'The big voyage', notes: [
     ['New', 'Five new shops after Space: a rooftop party, a coral reef, a fairy tale kingdom, a mushroom wood and a cruise ship'],
     ['New', 'Each one has its own recipes, customers, stories, music, mischief and ten contests'],

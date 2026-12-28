@@ -5,14 +5,14 @@
 // A dish: { cat, r: { cat, a, b, shape }, p: progress for art-food.js, parts: { flavour: amount poured }, bs: [every frosting used], skill: [scores] }
 //   Nothing stops the cook: any jar, any amount, any order. The judge finds out later.
 import { CATS, FLAVORS, TOPPINGS, SHAPES, pool } from './recipes.js';
-import { SPOTS, topY } from './art-food.js';
+import { SPOTS } from './art-food.js';
 import { clamp, mix } from './draw.js';
 
 export const TOWER = ['layer', 'sundae', 'macaron'], STD = { layer: 3, sundae: 3, macaron: 2, cookie: 4 };
 export const BAKES = c => CATS[c].bake > 0;
 const low = k => (FLAVORS[k] || TOPPINGS[k])[0].toLowerCase(), flav = k => FLAVORS[k][0].toLowerCase(), topn = k => TOPPINGS[k][0].toLowerCase();
 const WORD = { layer: ['layer', 'layers'], sundae: ['scoop', 'scoops'], macaron: ['shell', 'shells'], cookie: ['dough ball', 'dough balls'] };
-export const icing = c => ({ donut: 'glaze', sundae: 'sauce', pastry: 'drizzle', macaron: 'filling', drink: 'cream', cakepop: 'coating', waffle: 'sauce' }[c] || 'frosting');
+export const icing = c => ({ donut: 'glaze', sundae: 'sauce', pastry: 'drizzle', macaron: 'filling', drink: 'cream', cakepop: 'coating', waffle: 'sauce', pretzel: 'dip' }[c] || 'frosting');
 
 export function specOf(r) {
   if (r.spec) return { ...structuredClone(r.spec), name: r.name, id: r.id, price: r.price, no: [], chips: [] };
@@ -24,7 +24,7 @@ export function fussy(o, shelf, lvl, rand = Math.random) {
   const pick = L => L[Math.floor(rand() * L.length)], t = o.ts[0]?.[0], others = shelf.t.filter(k => !o.ts.some(q => q[0] === k)), ways = [];
   if (t) { ways.push(() => { o.ts = []; o.no = [t]; o.chips.push('NO ' + topn(t)); }); ways.push(() => { o.ts[0][1] *= 2; o.chips.push('DOUBLE ' + topn(t)); }); }
   if (t && others.length) { ways.push(() => { const k = pick(others); o.ts = [[k, o.ts[0][1]]]; o.no = [t]; o.chips.push(`${topn(k)}, NOT ${topn(t)}`); }); ways.push(() => { const k = pick(others); o.ts.push([k, 3]); o.chips.push('PLUS ' + topn(k)); }); }
-  if (o.b && ['cupcake', 'donut', 'sundae', 'drink', 'layer', 'pastry', 'cakepop', 'waffle'].includes(o.cat)) ways.push(() => { o.no = [...o.no, 'b']; o.b = ''; o.chips.push('NO ' + icing(o.cat)); });
+  if (o.b && ['cupcake', 'donut', 'sundae', 'drink', 'layer', 'pastry', 'cakepop', 'waffle', 'pretzel'].includes(o.cat)) ways.push(() => { o.no = [...o.no, 'b']; o.b = ''; o.chips.push('NO ' + icing(o.cat)); });
   if (o.cat === 'layer' && !o.lay) ways.push(() => { o.n = pick(lvl > 22 ? [2, 4, 5, 6] : [2, 4]); o.chips.push(o.n + ' LAYERS'); }, () => { o.n = pick([4, 5]); o.chips.push(o.n + ' LAYERS'); });
   if (o.cat === 'sundae' && !o.lay) ways.push(() => { o.n = pick(lvl > 14 ? [1, 2, 4, 5] : [2, 4]); o.chips.push(o.n + (o.n > 1 ? ' SCOOPS' : ' SCOOP')); });
   if (o.cat === 'macaron' && !o.lay) ways.push(() => { o.n = pick([3, 4]); o.chips.push(o.n + ' SHELLS HIGH'); });
@@ -61,6 +61,7 @@ export function shelves(d, pantry, free) {
     case 'bread': return raw ? [A('Dough', 'fill'), one('knead', 'Knead', 'knead'), { id: 'shape', name: 'Shape', kind: 'shape', list: SHAPES.bread }, one('score', 'Slash', 'swipe'), T] : [T];
     case 'cakepop': return raw ? [A('Batter', 'pour')] : [...(p.stick ? [] : [one('poke', 'Stick', 'poke')]), B('Coating', 'dunk'), T];
     case 'waffle': return raw ? [A('Batter', 'pour')] : [B('Sauce', 'paint'), T];
+    case 'pretzel': return raw ? [A('Dough', 'fill'), one('rope', 'Roll', 'rope'), one('twist', 'Twist', 'twist')] : [B('Dip', 'dunk'), T];
     case 'macaron': return raw ? [A('Shells', 'scoop')] : [B('Filling', 'fill'), free || pantry.mix ? { id: 'shell', name: 'Add a shell', kind: 'drop', list: pantry.a } : one('shell', 'Add a shell', 'drop'), T];
     default: return raw ? [A('Batter', 'pour')] : [{ id: 'lay', name: 'Layers', kind: 'drop', list: pantry.a }, ...(free ? [{ id: 'fill', name: 'Filling', kind: 'fill', list: pantry.b }] : []), B('Frosting', 'spread'), T];
   }
@@ -78,10 +79,11 @@ export function plan(o, d, mix) {
     if (o.cat === 'donut' && !p.stamped) return need('cut');
     if (o.cat === 'pastry') { if (!(p.rolled >= 1)) return need('roll'); if (!p.filled) return need('a', o.a); if (!((p.cuts || 0) >= 2)) return need('shape', o.shape); }
     if (o.cat === 'bread') { if (!d.main) return need('a', o.a); if (!(p.rolled >= 1)) return need('knead'); if (d.r.shape !== o.shape) return need('shape', o.shape); if ((p.cuts || 0) < 3) return need('score'); }
+    if (o.cat === 'pretzel') { if (!d.main) return need('a', o.a); if (!(p.rolled >= 1)) return need('rope'); if (!(p.twist >= 1)) return need('twist'); }
     return { act: 'oven' };
   }
   if (o.cat === 'cakepop' && !p.stick) return need('poke'); if (o.cat === 'drink' && !((d.fill || 0) > 0.7)) return need('a', o.a); if (o.cat === 'sundae' && len < o.n) return need('a', layK(len)); if (o.cat === 'layer' && len < o.n) return need('lay', layK(len));
-  if (o.cat === 'macaron') { if (len < o.n) return o.b && !p.lay[len - 1].f ? need('b', o.b) : need('shell', mix ? layK(len) : 'shell'); } else if (o.b && !((p.frost || 0) >= 1 || (['donut', 'cakepop'].includes(o.cat) && p.frost > 0.6))) return need('b', o.b);
+  if (o.cat === 'macaron') { if (len < o.n) return o.b && !p.lay[len - 1].f ? need('b', o.b) : need('shell', mix ? layK(len) : 'shell'); } else if (o.b && !((p.frost || 0) >= 1 || (['donut', 'cakepop', 'pretzel'].includes(o.cat) && p.frost > 0.6))) return need('b', o.b);
   for (const [k, n] of o.ts) if (count(d, k) < n) return need('t', k); return { act: 'serve' };
 }
 
@@ -104,14 +106,14 @@ export function judge(o, d, tol = 1) {
   if (BAKES(o.cat)) { const b = p.baked || 0; if (!b) hit(0.8, 'This is raw dough!'); else if (b < 0.8) hit(0.45, 'Still raw inside'); else if (b > 1.25) hit(0.5, 'It is burnt!'); else if (b > 1) hit(0.14, 'A little too dark'); }
   if (['cupcake', 'drink', 'pie', 'cakepop', 'waffle'].includes(o.cat) && d.main) { const s = pourScore(d.fill || 0, tol); if ((d.fill || 0) < 0.5) hit(0.3, 'It is half empty'); else if (s < 1) hit((1 - s) * 0.2, d.fill > 0.86 ? 'It is spilling over' : 'Could be fuller'); }
   if (['pastry', 'bread'].includes(o.cat) && !(p.rolled >= 1)) hit(0.3, 'The dough is lumpy'); if (o.cat === 'pastry' && !p.filled) hit(0.4, 'There is nothing inside'); if (o.cat === 'bread' && (p.cuts || 0) < 3) hit(0.1, 'No slashes on top');
-  if (o.cat === 'pie') { const n = p.cuts || 0; if (o.lat && n < 3) hit(0.25, 'Where are the strips?'); if (!o.lat && n) hit(0.3, 'I said open top!'); }
+  if (o.cat === 'pie') { const n = p.cuts || 0; if (n < Math.min(3, o.lat || 0)) hit(0.25, 'Where are the strips?'); if (!o.lat && n) hit(0.3, 'I said open top!'); }
   if (o.cat === 'donut' && p.hole) { const h = Math.hypot(...p.hole); if (h >= 21) hit(0.3, 'Half of my donut is missing!'); else if (h >= 12) hit(0.16, 'The hole is not in the middle'); }
   if (o.cat === 'cakepop') { if (!p.stick) hit(0.3, 'How do I hold it? No stick!'); else if (Math.abs(p.tilt || 0) >= 14) hit(0.12, 'The stick is crooked'); }
   // frosting, glaze, sauce
   const word = icing(o.cat), f = o.cat === 'macaron' ? (d.bs.length ? 1 : 0) : p.frost || 0;
   if (o.b) { if (f < 0.15) { if (o.cat !== 'macaron') hit(0.35, `Where is the ${word}?`); } else if (!d.bs.includes(o.b)) hit(0.4, `I said ${flav(o.b)} ${o.b === 'cream' ? '' : word}`.trim() + '!'); else { if (d.bs.length > 1) hit(0.25, `Too many kinds of ${word}`); if (f < 0.8) hit(0.12, `Not enough ${word}`); } } else if (f > 0.05) hit(o.no.includes('b') ? 0.45 : 0.3, `I did not want ${word}`);
   // toppings: what was asked for, how many, and nothing else
-  for (const [k, n] of o.ts) { const c = count(d, k); if (!c) hit(0.32, `Where are the ${topn(k)}?`); else if (c < n * 0.6) hit(0.14, `More ${topn(k)}, please`); else if (c > n * 1.8 + 2) hit(0.12, `That is a lot of ${topn(k)}`); }
+  for (const [k, n] of o.ts) { const c = count(d, k); if (!c) hit(0.32, `You forgot the ${topn(k)}!`); else if (c < n * 0.6) hit(0.14, `More ${topn(k)}, please`); else if (c > n * 1.8 + 2) hit(0.12, `That is a lot of ${topn(k)}`); }
   for (const k of new Set(p.put.map(q => q.k))) if (!o.ts.some(q => q[0] === k)) hit(o.no.includes(k) ? 0.5 : 0.3, o.no.includes(k) ? `I said NO ${topn(k)}!` : `I did not ask for ${topn(k)}`);
   const skill = d.skill.length ? d.skill.reduce((a, b) => a + b, 0) / d.skill.length : 1; if (skill < 0.97) hit((1 - skill) * 0.16, 'A bit wobbly');
   bad.sort((a, b) => b[0] - a[0]); const q = clamp(1 - bad.reduce((s, b) => s + b[0], 0)); return { q, refuse: q < 0.3, notes: bad.map(b => b[1]) };
@@ -127,7 +129,7 @@ export const verdict = q => (q >= 0.93 ? 'perfect' : q >= 0.8 ? 'good' : q >= 0.
 
 // turn something made by hand into a recipe customers can order. Orders stay a size one person can carry.
 export function toSpec(d) {
-  const p = d.p, tally = {}; for (const q of p.put) tally[q.k] = (tally[q.k] || 0) + 1;
+  const p = d.p, tally = {}; for (const q of p.put) if (TOPPINGS[q.k]?.[3] !== 1) /* no socks on the menu */ tally[q.k] = (tally[q.k] || 0) + 1;
   const ts = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => [k, Math.min(8, n)]), lay = p.lay ? p.lay.slice(0, 6).map(q => (FLAVORS[q.k] ? q.k : d.main)) : null, mixed = lay && lay.some(k => k !== lay[0]);
   return { cat: d.cat, a: lay ? lay[0] || '' : FLAVORS[d.main] ? d.main : '', b: d.cat === 'macaron' ? d.bs[0] || '' : p.frost > 0.15 ? d.top : '', shape: d.r.shape || '', n: lay ? lay.length : d.cat === 'cookie' ? p.scoops : 0, lay: mixed ? lay : null, ts, lat: d.cat === 'pie' ? p.cuts || 0 : 0 };
 }

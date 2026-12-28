@@ -28,10 +28,31 @@ const ROWS = [
   ['bloom', 'macaron', 'Flower Shop Macaron', 'lav', 'honey', ['daisy'], '', 'Purple shells from the sunny hills. What the bees brought home goes between, and a white flower on top.', 'No vase needed.'],
   ['wed', 'layer', 'The Big Day', 'van', 'white', ['flower', 'gold'], '', 'Something plain in every layer, something white all over, something in bloom and something golden. Somebody is crying in the front row.', 'You may now eat the cake.'],
   ['sign', 'layer', 'The Cherry Cakes Cake', 'velvet', 'cream', ['cherry', 'gold'], '', 'Look up at the sign. Red layers, white clouds, the thing we are named after, and a little gold, because you earned it.', 'It was on the sign the whole time.'],
+  // added in 3.1
+  ['snowman', 'cakepop', 'Snowman on a Stick', 'coco', 'white', ['carrot', 'chip'], '', 'Tropical inside, and white as a winter morning outside. Give him a nose and two dark eyes. Hurry, he is melting.', 'He says it is a bit warm in here.'],
+  ['bomb', 'cakepop', 'Cherry Bomb Pop', 'velvet', 'cherry', ['cherry', 'cinn'], '', 'Red inside, red outside, red on top. Light the fuse with a pinch of something warm and brown.', 'Three, two, one. Yum!'],
+  ['disco', 'cakepop', 'Disco Ball Pop', 'ube', 'lav', ['spearl', 'star'], '', 'Purple within purple. It hangs over the dance floor, covered in little shiny pearls, and it makes you see stars.', 'Everybody on the floor!'],
+  ['picnic', 'cakepop', "Teddy Bears' Picnic Pop", 'ginger', 'caramel', ['gbear', 'hcomb'], '', 'If you go down to the woods today: a spicy middle, a chewy golden coat, some small wobbly friends, and what they stole from the bees.', 'It is a big surprise.'],
+  ['party', 'cakepop', 'Last Dance Pop', 'bday', 'cotton', ['heart', 'spearl'], '', 'The cake with the candles, wrapped in what they spin at the fair. The band plays one more slow song: hearts and pearls, please.', 'May I have this dance?'],
+  ['lovers', 'waffle', 'Honeymoon Waffle', 'velvet', 'rasp', ['heart', 'straw'], '', 'Breakfast in bed for two. Red squares, red sauce with tiny seeds in it, a few hearts, and the berries people dip in chocolate.', 'Do not disturb.'],
+  ['cabin', 'waffle', 'Snowed-In Waffle', 'choc', 'cream', ['mallow', 'cinn'], '', 'The road is closed and nobody minds. Make it dark, like the mug in your hands, with snow piled on top, white pillows, and a dusting of something warm.', 'One more log on the fire.'],
+  ['roomies', 'waffle', 'Roommate Truce', 'pb', 'caramel', ['bana', 'bacon'], '', 'One wants sweet, one wants salty. Start with the nutty spread, pour the golden stuff, then slice a yellow one and fry something crispy.', 'And they never argued again.'],
+  ['toucan', 'waffle', 'Toucan Waffle', 'coco', 'mango', ['orange', 'cherry'], '', 'It grew under a palm tree and was dipped in sunshine. Now give it a big bright beak: something orange and something red.', 'Squawk! That means seconds.'],
+  ['moonlit', 'waffle', 'Moonlit Waffle', 'ube', 'blue', ['bstar', 'gold'], '', 'Purple hills, a dark blue lake. Hang blue stars over it, and let one bit of gold rise in the sky.', 'Make a wish.'],
+  ['deer', 'pretzel', 'Reindeer Pretzel', 'choc', 'choc', ['cherry', 'mallow'], '', 'Twisted antlers, brown as can be, and then brown once more. Two soft white eyes and one very shiny red nose.', 'Santa will want one too.'],
+  ['pirate', 'pretzel', "Pirate's Knot", 'rye', 'caramel', ['csalt', 'gold'], '', 'A dark rope, tied by a sailor and dipped in amber. It tastes of the sea, and there is treasure on it.', 'X marks the snack.'],
+  ['tangle', 'pretzel', 'Tangled Hearts', 'sugar', 'straw', ['heart', 'flower'], '', 'Two sweet ends that met in the middle. Pink all over, with little hearts, and flowers because somebody remembered.', 'It was never a knot, it was a hug.'],
+  ['cinema', 'pretzel', 'Double Feature Pretzel', 'plain', 'caramel', ['pop', 'csalt'], '', 'Two films, one snack. Nothing fancy in the dough, golden and sticky on top, then the crunchy stuff from the big bucket and the white crystals on your fingers.', 'Shh, it is starting.'],
+  ['lane', 'pretzel', 'Candy Cane Lane', 'plain', 'mint', ['cane', 'wdriz'], '', 'Every house on this street has lights on. Plain dough, a cool green coat, striped hooks, and white squiggles like icing on a roof.', 'Drive slowly, it is pretty here.'],
+  ['bear', 'cupcake', 'Honey, I Am Home', 'honey', 'lemon', ['hcomb', 'flower'], '', 'What the bees make, under a sour yellow cloud. They left a piece of their house on it, and one last bloom.', 'Wipe your feet, please.'],
+  ['case', 'cookie', 'Case Closed Cookie', 'coffee', '', ['flk', 'toff'], '', 'The detective has not slept. The dough keeps you awake, the clues are dark flakes, and the last bit of evidence sticks to your teeth.', 'It was the butler.'],
+  ['mermaid', 'drink', 'Mermaid Fizz', 'blue', 'cream', ['spearl', 'star'], 'glass', 'A tall glass from under the sea. Small dark blue berries, foam on the waves, pearls from the bottom, and stars that fell in.', 'She waved with her tail.'],
+  ['clover', 'donut', 'Four-Leaf Donut', '', 'lime', ['mint', 'gold'], '', 'A sour green ring, green leaves on it, and at the end of the rainbow, a little something shiny.', 'Today is your lucky day.'],
+  ['rhyme', 'pie', 'Blackbird Pie', 'black', '', ['seed', 'cream'], '', 'Four and twenty of them, the old song says. Fill it with the darkest berries, scatter what birds like to eat, and add a few puffs, white as the queen’s bread.', 'When it was opened, they began to sing.'],
 ];
 export const SECRETS = ROWS.map(([id, cat, name, a, b, ts, shape, clue, says, lay]) => {
   const spec = { cat, a: lay ? lay[0] : a, b, shape: shape || { drink: 'glass', pastry: 'croissant', bread: 'loaf' }[cat] || '', n: lay ? lay.length : STD[cat] || 0, lay: lay || null, ts: ts.map(k => [k, 3]), lat: cat === 'pie' ? 4 : 0 };
-  return { id: 'sec_' + id, cat, name, a: spec.a, b, t: '', shape: spec.shape, any: !shape, spec, clue, says, secret: true, mine: true, lvl: 1, price: Math.round(priceOf(spec) * 1.25) };
+  return { id: 'sec_' + id, cat, name, a: spec.a, b, t: '', shape: spec.shape, any: !shape, spec, clue, says, mine: true, lvl: 1, price: Math.round(priceOf(spec) * 1.25) };
 }).sort((x, y) => CATS[x.cat].lvl - CATS[y.cat].lvl);
 for (const r of SECRETS) if ([...RECIPES, ...LOCALS].some(q => q.name === r.name)) throw new Error('name taken: ' + r.name);
 for (const r of SECRETS) for (const k of [r.a, r.b, ...(r.spec.lay || [])]) if (k && !FLAVORS[k]) throw new Error('no such flavor: ' + k);
