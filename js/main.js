@@ -128,7 +128,7 @@ function celebrate() {
   const now = new Date(), y = now.getFullYear() + (occ?.id === 'ny' && now.getMonth() === 11 ? 1 : 0); if (occ && S.dates[occ.id] !== y) { const n = occ.own ? 250 + S.lvl * 20 : 80 + S.lvl * 8; S.dates[occ.id] = y; S.coins += n; save(); ui.occasionCard(occ, n, () => go('home')); }
 }
 function arrive() {
-  occ = st.occasion(); go('home', 'quiet'); const known = S.seen.hello, news = known && S.ver !== VERSION ? since(S.ver) : []; S.ver = VERSION; if (!known) { S.seen.hello = 1; S.seen.foods = 2; save(); return ui.welcome(() => go('home')); }
+  occ = st.occasion(); go('home', 'quiet'); const known = S.seen.hello, news = known && S.ver !== VERSION ? since(S.ver) : []; S.ver = VERSION; if (!known) { S.seen.hello = 1; S.seen.foods = 3; save(); return ui.welcome(() => go('home')); }
   // somebody who played before sees what is new, once. Newcomers have nothing to compare it with
   save(); const on = () => (missed.length ? ui.levels(missed.splice(0), () => go('home')) : go('home')); news.length ? ui.whatsNew(news, on) : on();
 }

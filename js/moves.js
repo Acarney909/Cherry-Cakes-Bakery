@@ -6,8 +6,8 @@ import { lim, soft, hash, seedOf, sway, spring, ring, hold, track, slot, aim, bl
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
 // x, y: the whole pet to the side and up. lean: the top goes to the side, the feet stay. rot: tips over. sq: stretched (above 1) or squashed. br: breath, -1 to 1
 // hx, hy, hr: the head. lx, ly: where the eyes look, -1 to 1. e1, e2: each ear outwards, er: both the same way. tail, tip: the tail and its end. p1, p2: a front paw off the ground
-// open: the mouth, -> 1. shut: eyes closed. nose: a sniff. The rest is for one kind: tuck (into the shell), curl and roll (worm), bunch (worm, 0 to 1), wing (parrot), nib (squirrel's paws), k1, k2 (crab's claws, 0 shut to 1 wide), s1, s2 (crab's eyes), fx, fy (fly in the air), fly (parrot's wings spread). lag, drop: how far behind loose things are, to the side and down
-const zero = () => ({ x: 0, y: 0, lean: 0, rot: 0, sq: 1, br: 0, hx: 0, hy: 0, hr: 0, lx: 0, ly: 0, e1: 0, e2: 0, er: 0, tail: 0, tip: 0, p1: 0, p2: 0, open: 0, shut: 0, nose: 0, tuck: 0, curl: 0, roll: 0, bunch: 0, wing: 0, nib: 0, k1: 0, k2: 0, s1: 0, s2: 0, fx: 0, fy: 0, fly: 0, lag: 0, drop: 0 });
+// open: the mouth, -> 1. shut: eyes closed. nose: a sniff. The rest is for one kind: tuck (into the shell), curl and roll (worm), bunch (worm, 0 to 1), wing (parrot), nib (squirrel's paws), k1, k2 (crab's claws, 0 shut to 1 wide), s1, s2 (crab's eyes), fx, fy (fly in the air), fly (parrot's wings spread, a frog's legs stretched). spin (turns around, 0 to 1), near (the fish: 1 close to the glass, -1 at the back), puff (a frog's throat), w1, w2 (one eye shut), tug, bug (its tongue out, and how far the fly has come). hide (the raccoon's tail in front of him: 1 up to the nose, 2 over the eyes), cook (a cookie in his hands), dip (one hand in the bag), sink (the axolotl under water), face (the little dinosaur turning round, in half turns), egg (his eggshell, 0 on the counter to 1 on his head), gust (a sneeze on its way, 0 to 1), daze (stars around the head), wide (big round eyes). lag, drop: how far behind loose things are, to the side and down
+const zero = () => ({ x: 0, y: 0, lean: 0, rot: 0, sq: 1, br: 0, hx: 0, hy: 0, hr: 0, lx: 0, ly: 0, e1: 0, e2: 0, er: 0, tail: 0, tip: 0, p1: 0, p2: 0, open: 0, shut: 0, nose: 0, tuck: 0, curl: 0, roll: 0, bunch: 0, wing: 0, nib: 0, k1: 0, k2: 0, s1: 0, s2: 0, fx: 0, fy: 0, fly: 0, spin: 0, near: 0, puff: 0, w1: 0, w2: 0, tug: 0, bug: 0, hide: 0, cook: 0, dip: 0, sink: 0, face: 0, egg: 0, gust: 0, daze: 0, wide: 0, lag: 0, drop: 0 });
 const KEYS = Object.keys(zero()), clear = P => { for (let i = 0; i < KEYS.length; i++) P[KEYS[i]] = 0; P.sq = 1; }, calm = (P, w) => { for (let i = 0; i < KEYS.length; i++) P[KEYS[i]] *= w; P.sq += 1 - w; };
 
 // ---- little things to do while nothing happens: [seconds, what]. r is a lucky number, so left and right take turns
@@ -41,7 +41,35 @@ const DO = {
   snap: [1.6, (P, a, r) => { const u = snip(a - 0.1), v = snip(a - (r < 0.6 ? 0.42 : 0.3)); P.k1 += r < 0.5 ? u : v; P.k2 += r < 0.5 ? v : u; }],
   snap1: [1.1, (P, a, r) => { const u = snip(a - 0.1); if (r < 0.5) P.k1 += u; else P.k2 += u; }],
   tap: [1.2, (P, a) => { P.p1 += hold(a, 0.07, 0.02, 0.08) + hold(a - 0.24, 0.07, 0.02, 0.08) + hold(a - 0.62, 0.07, 0.02, 0.1); }],
+  // the mushroom: hums a little song, bows to say hello, listens to its clover. It has no arms and no hands, and its cap never leaves its head
+  hum: [3.2, (P, a, r) => { const s = r < 0.5 ? -1 : 1, e = track(a, [0, 0, 0.3, 1, 0.62, 0.9, 1, -0.9, 1.3, -0.8, 1.72, 0.75, 2, 0.6, 2.35, -0.4, 3.1, 0]) * s; P.hr += e * 0.13; P.sq -= 0.025 * (hold(a - 0.12, 0.12, 0, 0.26) + hold(a - 0.8, 0.12, 0, 0.26) + hold(a - 1.5, 0.12, 0, 0.26)); P.shut += a > 0.35 && a < 2.1 ? 1 : 0; }],
+  hello: [2.2, (P, a, r) => { const s = r < 0.5 ? -1 : 1, e = hold(a, 0.24, 0.14, 0.26) + 0.7 * hold(a - 0.76, 0.18, 0.12, 0.34); P.hr += s * 0.13 * e; P.sq -= 0.045 * e; P.lx += s * 0.4 * e; P.shut += e > 0.6 ? 1 : 0; P.sq += 0.03 * hold(a - 1.45, 0.08, 0, 0.3); }],
+  // the axolotl waves with one tiny hand
+  wave: [2.1, (P, a, r) => { const e = hold(a, 0.2, 1.2, 0.35), b = e * (0.85 + 0.22 * sin(a * 17 + sin(a * 5))); if (r < 0.5) P.p1 += b; else P.p2 += b; P.hr += (r < 0.5 ? 0.07 : -0.07) * e; }],
+  low: [2, (P, a, r) => { const e = spring(a, 1.2, 5) - soft((a - 1.3) / 0.6); P.hr += 0.15 * e; P.lx += 0.8 * e; P.ly += 0.7 * e; }],
+  // the frog: one eye after the other, a croak to itself, and a fly that comes by at the wrong moment
+  winks: [1.3, (P, a, r) => { const u = hold(a - 0.1, 0.05, 0.1, 0.07), v = hold(a - 0.42, 0.05, 0.13, 0.08); P.w1 += r < 0.5 ? u : v; P.w2 += r < 0.5 ? v : u; }],
+  croak: [1.9, (P, a) => { const e = hold(a, 0.25, 0.08, 0.2) + 1.15 * hold(a - 0.72, 0.2, 0.16, 0.35); P.puff += e * 0.75; P.hy -= 2.5 * e; P.sq += 0.02 * e; }],
+  snack: [2.9, (P, a) => { P.bug += lim(a / 2.9); const w = soft((a - 0.25) / 0.3) * (1 - soft((a - 1.5) / 0.25)); P.lx += (-0.9 + 0.3 * sin(a * 7)) * w; P.ly += (-0.7 + 0.3 * sin(a * 5)) * w; P.hr += -0.07 * w; P.sq -= 0.06 * hold(a - 1, 0.3, 0.08, 0.06); P.tug += track(a, [1.4, 0, 1.47, 1, 1.52, 1, 1.68, 0]); P.hx -= 4 * hold(a - 1.38, 0.08, 0.05, 0.2); P.hy += 5 * hold(a - 1.72, 0.08, 0.05, 0.25); P.puff += 0.5 * hold(a - 1.8, 0.1, 0.05, 0.3); P.shut += a > 1.72 && a < 2.2 ? 1 : 0; }],
+  // the raccoon from the shop: washes a cookie and has a proud look at it, washes his hands, peeks over his own tail, has a look in the bag
+  wash: [3.3, (P, a) => { const e = hold(a, 0.22, 2.7, 0.3), b = rush(a, 0.35, 1.05) + rush(a, 1.2, 1.55) + rush(a, 1.7, 2.15); P.cook += e; P.nib += b * sin(a * 31 + sin(a * 5)) * 3; P.hy += (4 + b * sin(a * 31 + 1) * 0.8) * e * (1 - soft((a - 2.2) / 0.2)); P.ly += 0.9 * e; P.hr += 0.13 * hold(a - 2.25, 0.18, 0.45, 0.3); P.hy -= 3 * hold(a - 2.25, 0.18, 0.45, 0.3); }],
+  soap: [2, (P, a) => { const b = rush(a, 0.12, 0.7) + rush(a, 0.9, 1.6), e = hold(a, 0.2, 1.4, 0.35); P.nib += b * sin(a * 37 + sin(a * 6)) * 3.4; P.hy += 3 * e; P.ly += 0.8 * e; P.lean += b * sin(a * 18) * 0.008; }],
+  sneak: [2.8, (P, a, r) => { const s = r < 0.5 ? -1 : 1; P.hide += track(a, [0, 0, 0.18, -0.12, 0.5, 1.1, 0.6, 1, 2.05, 1, 2.45, 0]); const e = hold(a - 0.75, 0.14, 1, 0.2); P.lx += s * track(a, [0.75, 0, 0.88, 1, 1.3, 1, 1.4, -1, 1.85, -1, 2.05, 0]); P.hy -= 3 * e; P.hr += s * 0.05 * e; P.tail += ring(a - 0.55, 3, 2.6) * 6; }],
+  rummage: [2.3, (P, a) => { const e = track(a, [0, 0, 0.35, 1, 1.5, 1, 1.9, 0]), b = rush(a, 0.45, 0.85) + rush(a, 1, 1.4); P.dip += e; P.hx -= 7 * e; P.hr -= 0.12 * e; P.hy += (4 + b * sin(a * 40) * 0.8) * e; P.lx -= e; P.ly += 0.6 * e; P.nib += b * sin(a * 40) * 2; }],
+  // the axolotl: sinks until only the eyes are left and blubbers, comes up for a gulp of air, stretches a hand out of the cup
+  lurk: [3.2, (P, a) => { const e = track(a, [0, 0, 0.7, 0.4, 0.9, 0.36, 2.3, 0.38, 2.62, -0.1, 2.85, 0.03, 3.2, 0]); P.sink += e; P.puff += hold(a - 0.8, 0.2, 1.1, 0.3); P.lx += track(a, [0.9, 0, 1.05, -0.8, 1.5, -0.8, 1.62, 0.8, 2.1, 0.8, 2.3, 0]); }],
+  gulp: [1.7, (P, a) => { P.sink -= 0.14 * hold(a, 0.3, 0.12, 0.35); P.ly -= 0.8 * hold(a, 0.25, 0.35, 0.3); P.open += hold(a - 0.35, 0.09, 0.12, 0.1); P.shut += a > 0.62 && a < 0.95 ? 1 : 0; P.hr += 0.06 * hold(a, 0.3, 0.2, 0.3); }],
+  // the little dinosaur. He is worth his money: after his own tail, with stars around the head to show for it
+  chase: [4.1, (P, a) => { const q = track(a, [0.62, 0, 0.7, -0.05, 1.15, 1, 1.5, 2, 1.8, 3, 2.1, 4, 2.42, 5, 2.92, 6]); P.face += a < 2.96 ? q : 0; const on = a > 0.68 && a < 2.92 ? 1 : 0, e = hold(a, 0.2, 0.3, 0.15); P.lx += e; P.hx += 7 * e; P.hr += 0.1 * e; P.tail += sin(a * 24) * 8 * (e + on); P.y += on * 6 * sin(q * Math.PI) ** 2; P.x += on * 11 * sin(q * Math.PI); P.p1 += on * 0.7 * Math.max(0, sin(a * 23)); P.p2 += on * 0.7 * Math.max(0, sin(a * 23 + 3)); P.hy += 4 * on; const d = hold(a - 2.85, 0.12, 0.6, 0.4); P.daze += d; P.hx += 5 * d * cos(a * 10); P.hr += 0.13 * d * sin(a * 10); P.lean += 0.07 * d * sin(a * 7.5); P.hy += 2 * d; }],
+  // ah, ah, CHOO: and he is somewhere else
+  choo: [3.1, (P, a) => { const up = track(a, [0, 0, 0.28, 0.4, 0.44, 0.2, 0.72, 0.75, 0.86, 0.55, 1.18, 1.15, 1.26, -1, 1.45, -0.7, 1.75, 0]); P.hy -= 8 * up; P.hr += 0.13 * up; P.lean += 0.05 * up; P.shut += (a > 0.6 && a < 1.42) ? 1 : 0; P.nose += a < 1.15 ? sin(a * 44) * hold(a, 0.2, 0.7, 0.2) : 0; P.open += 0.55 * hold(a - 0.7, 0.3, 0.14, 0.06) + hold(a - 1.2, 0.05, 0.1, 0.12); P.x += track(a, [1.2, 0, 1.42, 25, 2.05, 24, 2.25, 15, 2.42, 14, 2.62, 5, 2.76, 4, 2.96, 0]); P.y += 9 * hold(a - 1.2, 0.09, 0, 0.12); P.sq -= 0.09 * hold(a - 1.4, 0.07, 0, 0.25); P.gust += a > 1.2 && a < 1.9 ? (a - 1.2) / 0.7 : 0; P.wide += hold(a - 1.46, 0.08, 0.42, 0.15); const w = hold(a - 2.02, 0.1, 0.8, 0.12); P.rot += 0.06 * sin((a - 2.02) * 17) * w; P.p1 += 0.6 * w * Math.max(0, sin((a - 2.02) * 17)); P.p2 += 0.6 * w * Math.max(0, -sin((a - 2.02) * 17)); P.tail += ring(a - 1.42, 3.4, 3) * 11; }],
+  stamp: [2.8, (P, a, r) => { const e = hold(a, 0.2, 2, 0.4), q = a * 10.5 + 0.5 * sin(a * 4) + r * 3, s = sin(q); P.rot += 0.075 * s * e; P.y += 5 * Math.abs(s) ** 1.5 * e; P.hr -= 0.1 * sin(q - 0.6) * e; P.hx -= 3 * s * e; P.p1 += Math.max(0, s) * 0.9 * e; P.p2 += Math.max(0, -s) * 0.9 * e; P.tail += 10 * sin(q - 1.1) * e; P.shut += a > 0.9 && a < 1.7 ? 1 : 0; }],
+  // flicks his eggshell up with his tail and wears it for a while
+  egghat: [4.3, (P, a) => { P.tail += track(a, [0, 0, 0.35, 13, 0.52, -24, 0.8, 5, 1.1, 0]) + 16 * hold(a - 3.05, 0.12, 0, 0.3); P.lean += 0.05 * hold(a, 0.3, 0.1, 0.25); P.egg += track(a, [0.45, 0, 1.02, 1, 2.98, 1, 3.5, 0]); P.lx += 0.7 * hold(a - 0.5, 0.1, 0.1, 0.25); P.ly -= hold(a - 0.55, 0.12, 0.25, 0.1) + 0.9 * hold(a - 1.35, 0.15, 0.6, 0.2); P.sq -= 0.07 * hold(a - 1, 0.06, 0, 0.3) + 0.06 * hold(a - 2.75, 0.2, 0, 0.1); P.hy += 5 * hold(a - 1, 0.06, 0, 0.35); P.hr += ring(a - 1.05, 2.1, 1.9) * 0.15 + 0.13 * hold(a - 2.95, 0.1, 0.05, 0.3); P.wide += hold(a - 1.05, 0.06, 0.3, 0.15); }],
   // asleep
+  snore: [2.9, (P, a) => { P.gust -= track(a, [0, 0, 0.5, 0.45, 0.8, 0.36, 1.7, 1, 1.95, 0.82, 2.25, 1.02, 2.3, 0]); P.hy -= 2.4 * hold(a, 0.6, 1.3, 0.3); P.shut += 1; }],
+  paddle: [2, (P, a) => { const b = rush(a, 0.15, 0.75) + rush(a, 1, 1.6); P.p1 += b * Math.max(0, sin(a * 21)) * 0.6; P.p2 += b * Math.max(0, sin(a * 21 + 2.6)) * 0.6; P.tail += b * sin(a * 21) * 3; P.hr += b * sin(a * 21) * 0.012; }],
+  drowse: [3, (P, a, r) => { const e = track(a, [0, 0, 1.2, 1, 1.32, 1.1, 1.5, -0.3, 1.9, 0.12, 2.6, 0]) * (r < 0.5 ? -1 : 1); P.hr += 0.1 * e; }],
   twitch: [1.8, (P, a) => { const b = rush(a, 0.1, 0.5) + rush(a, 0.7, 1.3); P.p1 += b * Math.max(0, sin(a * 24)) * 0.35; P.p2 += b * Math.max(0, sin(a * 24 + 2)) * 0.3; P.hx += b * sin(a * 31) * 0.5; P.tail += ring(a - 0.1, 4, 3) * 5; P.nib += b * sin(a * 24); }],
   sigh: [2.6, (P, a) => { P.br += track(a, [0, 0, 0.8, 1.7, 1, 1.7, 1.45, -0.7, 2.4, 0]); P.hy += track(a, [0, 0, 0.8, -2.5, 1.4, 1.8, 2.4, 0]); }],
   snuggle: [2.2, (P, a, r) => { const s = r < 0.5 ? -1 : 1, e = spring(a, 1.2, 5) - soft((a - 1.3) / 0.8); P.hr += s * 0.07 * e; P.hx += s * 2.5 * e; P.lean += s * 0.03 * e; }],
@@ -82,11 +110,18 @@ const KIND = {
   fly: T(1.3, 1, 1, 9, 0.1, 1.9, [0.8, 3], 'rub tilt rub shake peer', 'twitch snuggle', 'air'),
   fish: T(2.6, 2.4, 1, 6, 0.13, 3, [0.8, 6], 'tilt peer bob tilt far', 'sigh snuggle sigh', 'air'),
   crab: T(2.5, 2.4, 1, 3.9, 0.12, 2, [0, 0], 'snap tap snap1 still snap shift', 'snap1 sigh', 'scuttle'),
+  mushroom: T(3.1, 2.9, 0.9, 4.1, 0.15, 2.7, [0, 0], 'hum hello low hop hum tilt hello peer', 'drowse sigh drowse snuggle', 'hop'),
+  bandit: T(2.3, 1.7, 1.3, 3.3, 0.12, 2.9, [0.5, 8], 'wash flick sneak soap swish rummage tilt yawn winks', 'twitch tailtip snuggle sigh', 'prowl'), // the raccoon from the pet shop, for the same reason as the frog below
+  axolotl: T(3.4, 3.2, 0.9, 5.6, 0.2, 3.1, [0.6, 6], 'lurk gulp wave tilt swish lurk peer', 'sigh snuggle gulp', 'air'),
+  dino: T(2.7, 2.3, 1.1, 3.8, 0.15, 3.4, [0.6, 7], 'chase tilt choo stamp egghat wag sniff choo egghat', 'snore paddle snuggle snore sigh', 'waddle'),
+  pond: T(2, 2.7, 0.8, 4.7, 0.14, 2.6, [0, 0], 'snack winks croak hop winks tilt snack still', 'sigh twitch croak', 'leap'), // the frog from the pet shop. 'frog' is one from the family, and moves as it always did
 };
 const some = k => KIND[k] || KIND.cat, seeds = {}, seed = k => (seeds[k] ??= seedOf(k));
 
 // ---- tricks: what it does when it is petted, and for how many seconds. The sounds in audio.js are timed to these
-export const ACTS = { cat: 2.6, dog: 2.2, bunny: 2, bear: 2.6, fox: 2.1, hamster: 1.9, duck: 1.8, owl: 2.5, frog: 1.9, pig: 1.9, raccoon: 2.2, panda: 2.7, penguin: 2, koala: 2.8, turtle: 3.1, mouse: 1.9, squirrel: 2.8, parrot: 2.8, worm: 3, fly: 3.7, crab: 3.8, fish: 2.3 };
+// how many laps the fish has swum in his bowl, a seconds after he was tapped: off he goes, two and a bit faster, and he glides out
+export const LAPS = a => { const u = Math.max(0, Math.min(1, (a - 0.08) / 2.9)); return 3 * (u * 0.35 + 0.65 * u * u * (3 - 2 * u)); };
+export const ACTS = { cat: 2.6, dog: 2.2, bunny: 2, bear: 2.6, fox: 2.1, hamster: 1.9, duck: 1.8, owl: 2.5, frog: 1.9, pig: 1.9, raccoon: 2.2, panda: 2.7, penguin: 2, koala: 2.8, turtle: 3.1, mouse: 1.9, squirrel: 2.8, parrot: 2.8, worm: 3, fly: 3.7, crab: 3.8, fish: 3.1, mushroom: 2.8, pond: 2.6, bandit: 3.2, axolotl: 3.8, dino: 4.2 };
 const WOOF = [0.05, 0.45, 1.05];
 const bark = a => { let v = 0; for (let i = 0; i < 3; i++) v = Math.max(v, hold(a - WOOF[i], 0.06, 0.05, i === 2 ? 0.22 : 0.15) * (i === 1 ? 0.8 : 1)); return v; };
 // one beat of a wing: down fast, up slower. b counts beats
@@ -139,15 +174,60 @@ const TRICK = {
   },
   // rolls up in a hurry, rolls about a bit, lets go
   worm: (P, a) => { P.curl += track(a, [0, 0, 0.12, -0.08, 0.5, 1, 1.92, 1, 2.42, -0.1, 2.75, 0]); P.roll += track(a, [0.45, 0, 0.85, 0.95, 1.05, 0.85, 1.5, -0.62, 1.75, -0.2, 1.95, 0]); P.bunch += 0.45 * hold(a - 2.4, 0.12, 0, 0.35); },
-  // down to the bottom, up and out of the water, once around, and back in with a splash
-  fish: (P, a) => { P.fy += track(a, [0, 0, 0.32, 12, 0.5, -26, 0.8, -78, 0.88, -78, 1.12, -20, 1.32, 13, 1.75, -4, 2.2, 0]); P.fx *= 1 - hold(a, 0.25, 1.1, 0.6); P.roll += track(a, [0.5, 0, 1.2, 1]) * (a < 1.25 ? 1 : 0); P.hr = track(a, [0, 0, 0.3, 0.12, 0.5, 0, 1.3, 0, 1.6, -0.1, 2.1, 0]); P.open += hold(a - 0.55, 0.08, 0.3, 0.2); },
+  // three laps around his bowl: past the glass, around the back, and once more
+  fish: (P, a) => { const e = track(a, [0, 0, 0.6, 1, 2.35, 1, 3, 0]), y = (LAPS(a) + P.spin) * TAU; P.fx = P.fx * (1 - e) + (2 - Math.cos(y) * 31) * e; P.fy = P.fy * (1 - e) + Math.sin(y) * 9 * e; P.near += Math.sin(y) * e; P.spin += a < 3.05 ? LAPS(a) : 0; P.hr = Math.sin(a * 9) * 0.05 * e; },
   // shut in a blink. Then one eye, then the other, a long look round, up it pops, and the claws have the last word
   crab: (P, a) => {
     P.tuck += track(a, [0, 0, 0.17, 1.03, 1.9, 1, 2.06, -0.17, 2.24, 0.05, 2.42, 0]); P.s1 += track(a, [0, 0, 0.17, 1, 0.78, 1, 0.92, 0.42, 1.06, 0.45, 1.3, -0.04, 1.92, 0, 2.05, 0]); P.s2 += track(a, [0, 0, 0.2, 1, 1.1, 1, 1.26, -0.12, 1.4, 0, 2.05, 0]);
     P.lx += track(a, [1.3, 0, 1.4, -1, 1.6, -1, 1.68, 1, 1.86, 0.9, 1.95, 0]); P.rot += ring(a - 0.15, 3.1, 4.5) * 0.05; P.hr += ring(a - 0.6, 9, 5) * 0.03; P.y += 9 * hold(a - 1.96, 0.1, 0, 0.14); P.sq += 0.08 * hold(a - 1.94, 0.09, 0, 0.12) - 0.09 * hold(a - 2.16, 0.07, 0, 0.22);
     P.k1 += 0.35 * hold(a - 2.05, 0.2, 1, 0.5) + 1.3 * (snip(a - 2.42) + snip(a - 3.12)); P.k2 += 0.35 * hold(a - 2.05, 0.2, 1, 0.5) + 1.3 * (snip(a - 2.74) + snip(a - 3.22)); P.lean += 0.045 * hold(a - 2.4, 0.08, 0.1, 0.2) - 0.045 * hold(a - 2.72, 0.08, 0.12, 0.25);
   },
+  // one, two, one two three to the music, down, up with the pot and all the way around, and ta-da!
+  mushroom: (P, a) => {
+    P.hr += track(a, [0, 0, 0.09, 0.05, 0.26, -0.25, 0.36, -0.22, 0.62, 0.25, 0.72, 0.22, 0.88, -0.17, 1.03, 0.17, 1.18, 0, 2.05, 0, 2.2, 0.06, 2.6, 0]); P.lean += track(a, [0, 0, 0.26, 0.05, 0.36, 0.05, 0.62, -0.05, 0.72, -0.05, 0.88, 0.035, 1.03, -0.035, 1.18, 0]);
+    for (const b of [0.02, 0.38, 0.74, 0.92]) P.sq -= 0.085 * hold(a - b, 0.08, 0, 0.17) - 0.045 * hold(a - b - 0.12, 0.09, 0, 0.13);
+    leap(P, a - 1.12, 0.2, 0.5, 36); P.spin += track(a, [1.3, 0, 1.42, 0.12, 1.74, 0.93, 1.84, 1]) * (a < 1.9 ? 1 : 0); P.sq += 0.075 * hold(a - 2, 0.14, 0.14, 0.4); P.hr += ring(a - 1.86, 3.4, 5) * 0.05;
+  },
+  // rib, bit! Then down, a wiggle behind, a really long jump for somebody so small, and a soft splat
+  pond: (P, a) => {
+    P.puff += hold(a, 0.12, 0.04, 0.1) * 0.8 + hold(a - 0.3, 0.12, 0.12, 0.2) * 1.25 + 0.7 * hold(a - 2.05, 0.12, 0.05, 0.3); P.hy -= 4 * (hold(a, 0.12, 0.04, 0.1) + 1.3 * hold(a - 0.3, 0.12, 0.12, 0.2)); P.sq += 0.04 * hold(a - 0.3, 0.12, 0.1, 0.16);
+    const c = track(a, [0.66, 0, 0.92, 1, 1.05, 1.12, 1.12, 0]); P.sq -= 0.22 * c; P.hy += 5 * c; P.lean += a > 0.82 && a < 1.08 ? sin((a - 0.82) * 48) * 0.02 : 0; P.ly -= 0.8 * hold(a - 0.75, 0.15, 0.25, 0.15); const u = (a - 1.1) / 0.68; if (u > 0 && u < 1) { P.y += 84 * 4 * u * (1 - u); P.sq += 0.17 * sin(lim(u * 1.5) * Math.PI) * (1 - u * 0.4); P.rot += 0.09 * sin(u * TAU); }
+    P.fly += track(a, [1.09, 0, 1.2, 1, 1.42, 0.85, 1.64, 0.35, 1.78, 0]); const b = a - 1.78; if (b > 0) P.sq -= Math.exp(-6.5 * b) * cos(TAU * 2.1 * b) * 0.2 * lim(b * 30); P.p1 += 0.9 * hold(a - 2.02, 0.12, 0.12, 0.3); P.hr += track(a, [1.95, 0, 2.12, -0.09, 2.3, -0.07, 2.6, 0]);
+  },
+  // now you see him, now you do not. One look over the edge, and... boo!
+  bandit: (P, a) => {
+    P.hide += track(a, [0, 0, 0.17, -0.2, 0.5, 2.12, 0.6, 2, 1, 2, 1.14, 0.96, 1.48, 1, 1.58, 2.05, 1.98, 2, 2.22, 0]); P.lx += track(a, [0, 0, 0.07, -1, 0.2, -1, 0.32, 0, 1.08, 0, 1.18, -1, 1.28, -1, 1.36, 1, 1.5, 1, 1.6, 0]); P.hr += track(a, [0, 0, 0.18, 0.07, 0.5, 0, 1.12, 0, 1.22, -0.08, 1.46, 0.05, 1.6, 0]);
+    P.hy += track(a, [0.4, 0, 0.6, 6, 1, 6, 1.16, -5, 1.46, -4, 1.58, 7, 1.95, 8, 2.08, 0]); P.sq -= 0.05 * hold(a - 0.42, 0.14, 0.45, 0.12) + 0.05 * hold(a - 1.52, 0.12, 0.3, 0.1); P.tail += (sin(a * 23) * 4 * hold(a - 1.6, 0.08, 0.2, 0.1)) + ring(a - 0.56, 3.6, 4) * 7; leap(P, a - 1.94, 0.1, 0.32, 20);
+    const e = track(a, [2, 0, 2.18, 1.12, 2.3, 1, 2.72, 1, 3.05, 0]), w = hold(a - 2.25, 0.1, 0.35, 0.2) * sin(a * 27) * 0.09; P.p1 += e + w; P.p2 += e - w; P.open += track(a, [2, 0, 2.1, 1, 2.34, 0.6, 2.8, 0.5, 3.05, 0]); P.tail += ring(a - 2.2, 2.6, 3.6) * 14;
+  },
+  // under, out and all the way over with a splash, and then the ring. It is always a perfect ring
+  axolotl: (P, a) => {
+    P.sink += track(a, [0, 0, 0.12, -0.12, 0.42, 1.15, 0.72, 1.2, 0.74, 1.2, 1.6, 1.2, 1.84, 1.1, 2.12, -0.12, 2.32, 0.04, 2.5, 0]); const u = (a - 0.74) / 0.86; if (u > 0 && u < 1) { P.fy -= 104 * 4 * u * (1 - u); P.roll += soft(u / 0.88); P.fx += 15 * sin(u * TAU); } P.tail += ring(a - 1.62, 3, 3) * 8;
+    const e = hold(a - 2.44, 0.22, 0.02, 0.1); P.puff += e; P.sink -= 0.1 * e; P.hr += 0.05 * e; P.tug += hold(a - 2.68, 0.06, 0.22, 0.14); P.sink += 0.12 * hold(a - 2.7, 0.07, 0.05, 0.3); P.ly -= hold(a - 2.85, 0.15, 0.35, 0.2); P.p2 += (0.8 + 0.2 * sin(a * 19)) * hold(a - 3.1, 0.14, 0.24, 0.24);
+  },
+  // the deepest breath there is, the bravest roar there is, and... who was that? Him? Then it is time to stomp
+  dino: (P, a) => {
+    const i = track(a, [0, 0, 0.42, 1, 0.54, 1.1, 0.62, 0]), r = hold(a - 0.55, 0.07, 0.5, 0.12), w = hold(a - 1.24, 0.07, 0.55, 0.16); P.br += 1.5 * i; P.hy -= 9 * i; P.lean += 0.08 * i; P.sq += 0.05 * i; P.hr += 0.1 * i; P.shut += a > 0.2 && a < 0.55 ? 1 : 0; P.open += r; P.hx -= 9 * r; P.lean -= 0.085 * r; P.hy += 3 * r; P.x += r * sin(a * 70) * 0.9; P.tail += 13 * r + r * sin(a * 40) * 4;
+    P.wide += w; P.hx += 7 * w; P.lean += 0.05 * w; P.sq += 0.05 * w; P.y += 8 * hold(a - 1.22, 0.08, 0, 0.11); P.lx += track(a, [1.4, 0, 1.46, -1, 1.62, -1, 1.7, 1, 1.86, 1, 1.94, 0]); P.tail -= 8 * w;
+    const L = hold(a - 1.98, 0.14, 0, 0.07), R = hold(a - 2.32, 0.14, 0, 0.07); P.p1 += 1.25 * L; P.p2 += 1.25 * R; P.rot += 0.07 * L - 0.07 * R; P.y += 5 * (L + R); P.sq -= 0.07 * (hold(a - 2.18, 0.04, 0, 0.12) + hold(a - 2.52, 0.04, 0, 0.12)); P.hy += 4 * (hold(a - 2.19, 0.05, 0, 0.14) + hold(a - 2.53, 0.05, 0, 0.14)); leap(P, a - 2.66, 0.09, 0.25, 22); P.sq -= 0.07 * hold(a - 3, 0.05, 0, 0.22);
+    const p = track(a, [3.14, 0, 3.36, 1.12, 3.5, 1, 3.86, 1, 4.16, 0]); P.hy -= 8 * p; P.hx -= 2 * p; P.hr += 0.09 * p; P.sq += 0.045 * p; P.lean += 0.03 * p; P.br += 0.8 * p; P.tail += p * sin(a * 21) * 8;
+  },
 };
+// who stays at home and finds the coin right there. a = seconds since it began to look. Has it from 1.7 on
+export const STAYS = ['fish', 'mushroom', 'pond', 'bandit', 'axolotl', 'dino'];
+const FIND = {
+  // something is under that cap. Up it goes, and out it rolls into the little hands
+  mushroom: (P, a) => { const e = hold(a - 0.42, 0.12, 0.42, 0.14); P.ly -= hold(a, 0.15, 0.5, 0.2); P.lx += track(a, [0, 0, 0.12, -0.8, 0.28, -0.8, 0.4, 0.8, 0.6, 0]); P.hr += sin(a * 34) * 0.085 * e; P.sq -= 0.1 * hold(a - 0.92, 0.12, 0, 0.08); P.sq += 0.05 * hold(a - 1.08, 0.08, 0, 0.2); },
+  // a coin comes rolling by
+  pond: (P, a) => { const e = hold(a, 0.2, 1.2, 0.3); P.lx += e; P.ly += 0.7 * e; P.hr += 0.09 * e; P.hx += 3 * e; P.sq -= 0.1 * hold(a - 0.8, 0.3, 0.2, 0.08); P.lean += a > 0.95 && a < 1.25 ? sin((a - 0.95) * 42) * 0.015 : 0; P.tug += track(a, [1.3, 0, 1.38, 1, 1.44, 1, 1.66, 0]); P.hx += 5 * hold(a - 1.3, 0.08, 0.06, 0.2); P.hy += 4 * hold(a - 1.66, 0.07, 0, 0.25); P.puff += 0.6 * hold(a - 1.75, 0.12, 0.1, 0.4); },
+  // there has to be something in that bag. Not this. Not this either
+  bandit: (P, a) => { const e = track(a, [0.1, 0, 0.36, 1, 1.2, 1, 1.42, 0]), b = rush(a, 0.36, 0.62) + rush(a, 0.72, 0.98) + rush(a, 1.04, 1.24); P.dip += e; P.hx -= 9 * e; P.hr -= 0.15 * e; P.hy += (6 + b * sin(a * 44) * 1.2) * e; P.lx -= hold(a, 0.12, 1.25, 0.15); P.ly += 0.8 * e; P.nib += b * sin(a * 44) * 2.6; P.lean -= 0.05 * e; P.ly -= 0.9 * hold(a - 1.36, 0.08, 0.14, 0.12); P.hy -= 6 * hold(a - 1.4, 0.12, 0.12, 0.3); P.sq += 0.05 * hold(a - 1.38, 0.1, 0.05, 0.25); },
+  // it is at the bottom of the cup, and it comes up in a bubble
+  axolotl: (P, a) => { P.sink += track(a, [0.05, 0, 0.16, -0.1, 0.45, 1.15, 0.92, 1.1, 1.18, -0.1, 1.34, 0.03, 1.45, 0]); P.ly -= hold(a - 1, 0.12, 0.45, 0.15); P.sink -= 0.17 * hold(a - 1.42, 0.09, 0.02, 0.18); P.open += hold(a - 1.44, 0.07, 0.05, 0.1); },
+  // digs like mad, and out comes a fossil. A very, very old one. He bites on it to make sure
+  dino: (P, a) => { const e = track(a, [0.05, 0, 0.3, 1, 0.92, 1, 1.12, 0]), b = rush(a, 0.28, 0.6) + rush(a, 0.68, 0.98), h = hold(a - 1.34, 0.06, 0.18, 0.15); P.hx -= 9 * e; P.hy += (17 + b * sin(a * 40) * 1.5) * e; P.hr -= 0.1 * e; P.lean -= 0.1 * e; P.ly += 0.9 * e; P.p1 += b * (0.5 + 0.5 * sin(a * 40)); P.p2 += b * (0.5 - 0.5 * sin(a * 40)); P.tail += b * sin(a * 40) * 6 + 8 * e; P.ly -= hold(a - 1.05, 0.08, 0.18, 0.1); P.lx -= 0.6 * hold(a - 0.98, 0.08, 0.24, 0.1); P.open += hold(a - 1.12, 0.12, 0.08, 0.06); P.hr += h * sin(a * 48) * 0.09; P.hy -= 4 * hold(a - 1.1, 0.12, 0.05, 0.2); P.shut += a > 1.36 && a < 1.58 ? 1 : 0; P.wide += hold(a - 1.66, 0.07, 0.35, 0.2); },
+};
+export const find = (kind, P, a) => FIND[kind]?.(P, a);
 export const actTime = g => ACTS[g?.animal] || 1.6;
 
 // ---- walking. ph counts steps and comes from the way it has gone, so the feet stay where they are put. v = how fast it is just now, 0 to 1
@@ -208,7 +288,10 @@ function fill(P, kind, t, act, up, joy, ph, v, still, idle) {
   }
   if (kind === 'parrot' && ph != null) { const b = t * 4.4 + 0.5 * sway(t * 1.1, s), w = 0.3 + 0.7 * soft(0.75 + sway(t * 1.7, s + 9)); const f = soft(v * 4); P.fly = f; P.wing = flap(b) * 0.95 * w * f; P.y += (4 - flap(b - 0.2) * 5 * w) * f; P.tail += flap(b - 0.3) * 4 * f; }
   if (kind === 'fly') air(P, t, s, Math.min(1, up) * still);
-  if (kind === 'fish') { const w = Math.min(1, up) * still; P.lean = P.rot = P.y = P.x = 0; P.sq = 1; P.fx = (aim(t, 3.4, s + 60, 0.5, 5) * 9 + sway(t * 0.4, s) * 3) * w; P.fy = (aim(t, 4.3, s + 70, 0.45, 5) * 5 + sway(t * 0.6, s + 5) * 3) * w; } // he swims about, the bowl stays where it is
+  if (kind === 'fish') { const w = Math.min(1, up) * still; P.lean = P.rot = P.y = P.x = 0; P.sq = 1; P.spin = -0.13 + sway(t * 0.45, s + 9) * 0.05 * w; P.fx = (aim(t, 3.4, s + 60, 0.5, 5) * 9 + sway(t * 0.4, s) * 3) * w; P.fy = (aim(t, 4.3, s + 70, 0.45, 5) * 5 + sway(t * 0.6, s + 5) * 3) * w; } // he swims about, the bowl stays where it is
+  if (kind === 'pond') P.puff += (0.12 + 0.12 * sway(t * 5.2, s + 7)) * lim(up) * still + 0.1 * P.br * still; // its throat never rests
+  if (kind === 'mushroom') P.lean *= 0.4; // a pot stands still, only what grows in it moves
+  if (kind === 'axolotl') { P.lean = P.rot = P.y = P.x = 0; P.sq = 1; P.fy = (sway(t * 0.55, s + 5) * 2 - P.br * 0.8) * still; P.fx = sway(t * 0.4, s + 9) * 2.4 * still * lim(up); } // it floats, the cup stays where it is
   if (act != null) TRICK[kind]?.(P, act); if (ph != null && v > 0) GAIT[K.walk](P, ph, v);
 }
 const actLen = k => ACTS[k] || 1.6;

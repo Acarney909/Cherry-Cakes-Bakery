@@ -45,7 +45,7 @@ export function dress(c, s, W, top, low, t) {
 }
 // everybody at a party gets a paper hat, unless there is something on that head already. Drawn by person() in js/art-people.js, so it moves along
 export function hat(c, g, i) {
-  if ((g.extra || []).some(e => ['cap', 'hat', 'beret', 'crown', 'chef', 'headphones', 'party', 'pearls', 'toadstool'].includes(e))) return; const [x, y, , b] = skullOf(g), k = FLAGS.party[i % 4]; c.save(); c.translate(x + 9, y - b - 5); c.rotate(0.16);
+  if ((g.extra || []).some(e => ['cap', 'hat', 'beret', 'crown', 'chef', 'headphones', 'party', 'pearls', 'toadstool', 'froggy', 'cloud', 'lolly', 'ringer', 'ranch', 'dino', 'hearts'].includes(e))) return; const [x, y, , b] = skullOf(g), k = FLAGS.party[i % 4]; c.save(); c.translate(x + 9, y - b - 5); c.rotate(0.16);
   poly(c, [[-17, 4], [17, 4], [0, -34]], k); c.save(); c.beginPath(); c.moveTo(-17, 4); c.lineTo(17, 4); c.lineTo(0, -34); c.clip(); for (const q of [-6, -19]) line(c, [[-18, q + 4], [18, q - 4]], light(k, 0.6), 4); c.restore(); ell(c, 0, 4, 17, 3.6, dark(k, 0.12)); ell(c, 0, -34, 6, 6, '#fff'); c.restore();
 }
 // ---- things from the kitchen shop

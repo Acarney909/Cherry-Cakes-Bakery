@@ -2,7 +2,7 @@
 // skill 0..1 sets how often it is precise and how rarely it grabs the wrong jar. Loaded into the page by play.test.js.
 import { plan, judge } from '/js/kitchen.js';
 import { hazardOf } from '/js/shops.js';
-import { TWIST } from '/js/art-food.js';
+import { TWIST, SLAB, CRIMPS } from '/js/art-food.js';
 export class Bot {
   constructor(play, { skill = 0.8, react = 0.32 } = {}) { this.p = play; this.skill = skill; this.react = react; this.wait = 0.5; this.q = []; this.of = new Map(); this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 8; this.c = this.cv.getContext('2d'); }
   tap(x, y) { this.p.down(x, y); this.p.up(); }
@@ -31,10 +31,18 @@ export class Bot {
     if (k === 'pour' || k === 'dunk') { const t = 0.86 + (good ? (Math.random() - 0.5) * 0.1 : Math.random() < 0.5 ? -0.2 : 0.18), have = (k === 'pour' ? d.fill : d.dunk) || 0; this.q.push([Math.max(0.05, (t - have) / (k === 'pour' ? 0.82 : 1.05) - 0.02), () => p.down(G.cx, G.cy)], [0.03, () => p.up()]); }
     else if (k === 'scoop' || k === 'fill') { this.wait = 0.16; this.tap(G.cx, G.cy); }
     else if (k === 'place') { this.wait = 0.17; const n = d.p.put.length, [x, y] = [G.cx + (n % 3 - 1) * 14 * G.s * 0.8, G.cy - 8 + (n % 2) * 8]; this.tap(x, d.p.lay ? G.cy - 20 * G.s : y); }
+    else if (k === 'lid') { this.tap(G.cx, G.cy); this.wait = 0.45; }
+    else if (k === 'crimp') { const m = good ? 1 : 0.84; path([...CRIMPS, CRIMPS[0]].map(([x, y]) => [G.cx + x * m * G.s, G.cy + y * m * G.s]), 1.8); }
+    else if (k === 'jam' || (k === 'smear' && d.cat === 'tart')) { const m = good ? 30 : 38; path([-20, -10, -1, 9, 18].flatMap((v, i) => (i % 2 ? [m, 15, 0, -15, -m] : [-m, -15, 0, 15, m]).map(u => [G.cx + u * G.s, G.cy + v * G.s])), 1.1); }
+    else if (k === 'flick') { const x = G.cx + (good ? 4 : 40); path([24, 8, -12, -30, -46].map((v, i) => [G.cx + (x - G.cx) * i / 4, G.cy + v * G.s]), 0.12); }
+    else if (k === 'syrup') path(Array.from({ length: 40 }, (_, i) => [G.cx + ((d.p.lay?.at(-1).x || 0) - Math.cos(i / 10 * Math.PI) * 36) * G.s, G.cy - 10 * G.s]), 2.6);
+    else if (k === 'mixin') { this.wait = 0.17; const n = d.p.mix.length; this.tap(G.cx + (n % 5 - 2) * 11 * G.s, G.cy + (n % 2 ? -14 : 0) * G.s); }
     else if (k === 'stamp' || k === 'drop') { if (Math.abs(B.sway()) < (good ? 0.12 : 0.6)) { this.tap(k === 'stamp' && !good ? G.cx + 15 * G.s : G.cx, G.cy); this.wait = 0.3; } else this.wait = 0; }
     else if (k === 'swirl') path(Array.from({ length: 65 }, (_, i) => [G.cx + Math.cos(i / 8 * Math.PI) * 50, G.cy + Math.sin(i / 8 * Math.PI) * 50]), 1.5);
     else if (k === 'poke') { const x = G.cx + (good ? (Math.random() - 0.5) * 10 : 15 * G.s); path([0, 6, 14, 24, 36, 48, 60].map(v => [x, G.cy - 40 * G.s + v * G.s]), 0.4); }
     else if (k === 'paint') path([-28, -14, 0, 14, 28].flatMap((v, i) => (i % 2 ? [34, 0, -34] : [-34, 0, 34]).map(u => [G.cx + u * G.s, G.cy + v * G.s])), 1.2);
+    else if (k === 'smear') path([-44, -34, -24, -8, 2, 14, 24].flatMap((v, i) => (i % 2 ? [36, 18, 0, -18, -36] : [-36, -18, 0, 18, 36]).map(u => [G.cx + u * G.s, G.cy + v * G.s])), 1.3);
+    else if (k === 'slice') { const o = good ? (Math.random() - 0.5) * 7 : 13, down = !d.p.cv, m = (SLAB.y0 + SLAB.y1) / 2; path(Array.from({ length: 9 }, (_, i) => { const u = i / 8; return down ? [G.cx + o * (1 - u) * G.s, G.cy + (SLAB.y0 - 6 + u * (SLAB.y1 - SLAB.y0 + 12)) * G.s] : [G.cx + (u * 2 - 1) * (SLAB.x + 6) * G.s, G.cy + (m + o * u) * G.s]; }), 0.35); }
     else if (k === 'twist') { const n = TWIST.length - 1; path(TWIST.slice(Math.round((d.p.twist || 0) * n)).filter((_, i, L) => i % 8 === 0 || i === L.length - 1).map(([u, v]) => [G.cx + u * G.s, G.cy + v * G.s]), 1.7); }
     else if (k === 'swipe') path([[G.cx - 45, G.cy], [G.cx, G.cy], [G.cx + 45, G.cy]], 0.18);
     else path(Array.from({ length: 13 }, (_, i) => (k === 'roll' ? [G.cx, G.cy + (i % 2 ? 50 : -50)] : [G.cx + (i % 2 ? 60 : -60), G.cy + i])), 1.2);

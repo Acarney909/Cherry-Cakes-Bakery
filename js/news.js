@@ -1,6 +1,18 @@
 // What changed, newest first. EVERY push to players needs a new entry on top: the version, the date and what is new, in words a player understands.
 // Whoever played before sees it once, the next time the game opens. All of it stays in Settings, under Update history. tests/stamp.js refuses a new version of the game without one.
 export const NEWS = [
+  { v: '3.3', date: '2026-12-29', name: 'Your wish list', notes: [
+    ['New', 'You asked for brownies, so here they are: spread the batter, bake, ice and cut them. Muffins, pancakes and toaster tarts came along. They join the menu one at a time from level 11 on'],
+    ['New', 'Pancakes flip when you flick them up, and toaster tarts jump out of the toaster. Catch one!'],
+    ['New', 'Seven new shops after the Cruise Ship: Swampland, Pastel Village, Candy Hills, the Carnival, the Rustic Bar, Dino Valley and Love Land'],
+    ['New', 'Each one has its own recipes, customers, stories, music, mischief, stickers, a hat and ten contests. There are alligators in the swamp, and dinosaurs in Dino Valley'],
+    ['New', 'A big party is waiting at the very end of the road'],
+    ['New', 'Five new pets: a frog, a raccoon, an axolotl in a teacup, a little mushroom in a flower pot who dances when you tap him, and a baby dinosaur. He is not cheap'],
+    ['New', 'Twenty more secret recipes and lots of new stickers'],
+    ['Better', 'The fish is smaller, rounder and cuter, and swims laps around his bowl when you tap him'],
+    ['Fixed', 'Toppings on breads and pastries can finally be seen'],
+    ['Fixed', 'Tapping a pet again and again no longer keeps it from finding coins'],
+  ] },
   { v: '3.2', date: '2026-12-28', name: 'Postcards from far away', notes: [
     ['New', 'Ten new stickers on the Travel page, two for each shop after Space: one for finishing all 20 days there, one for three stars on every day'],
     ['New', 'Days you already played count, and playing an old day again can bring the stars you are missing'],

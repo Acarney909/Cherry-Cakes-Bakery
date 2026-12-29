@@ -18,12 +18,12 @@ Yuki|1|bob|k|w|bow|cupcake||I drew your shop in my sketchbook.
 Big Earl|1|bald|g|o|beard|pretzel|hungry|If it is still warm, I will take two.
 Simone|5|bun|k|y|earrings|macaron|sweet|Keep the change. I mean it.
 Paulie|1|short|k|r|mustache|pastry||In my family we judge a town by its bakery.
-Harper|0|pony|y|p||donut||Extra sprinkles? Is that allowed?
+Harper|0|pony|y|p||brownie||Extra sprinkles? Is that allowed?
 Dr. Osei|5|short|k|w|glasses|drink|quick|Back to surgery in ten!
 Wren|2|pixie|t|v|nosering|drink||I only drink things that match my hair.
 Lottie|0|pigtail|o|c|bow|cookie||I lost a tooth so I get a treat.
 Mr. Alvarez|3|short|g|b|mustache|bread|calm|Same as my father used to buy.
-Keisha|4|braid|k|o|headphones|sundae||This place is my whole weekend plan.
+Keisha|4|braid|k|o|headphones|pancake||This place is my whole weekend plan.
 Finn|0|messy|y|t||sundae|quick|My ice cream clock is ticking!
 Ingrid|0|braid|y|n||pastry||Almost as good as Copenhagen. Almost.
 Tomas|2|curly|k|g|beard|bread||I came for one thing. I never leave with one thing.
@@ -32,7 +32,7 @@ Ravi|3|short|k|t|glasses|drink|calm|I will just read until it is ready.
 Camila|2|wavy|b|r|earrings|cupcake|hungry|Office party. Do not judge the quantity.
 Gus|1|messy|g|o|beard+cap|pie||Drove two hours for this pie.
 Zoe|4|afro|b|p|bow|donut||I am giving this one a ten already.
-Hank|0|short|y|b|cap|pie|hungry|Truck is loaded. Now load me up.
+Hank|0|short|y|b|cap|pancake|hungry|Truck is loaded. Now load me up.
 Amina|4|scarf|c|y||pastry||My sister says yours beat hers. She is upset.
 Leo|1|curly|o|r||cookie||Can the cookie be bigger than my face?
 Beatrice|0|bob|g|t|glasses|macaron|calm|One should never hurry a macaron.
@@ -47,11 +47,11 @@ Rosa|3|wavy|k|v|flower|layer|sweet|Make it beautiful, like always.
 Professor Finch|1|messy|g|b|glasses+mustache|drink|calm|Tea first. Then theories.
 Bianca|2|pony|b|w|cap|pretzel|quick|Mid-run. Legs still going!
 Otis|5|bald|k|o|beard|donut||Morning is not official until donut.
-Lena|0|pixie|o|c|glasses|cookie||I am studying. This is brain food.
-Diego|3|messy|k|t||donut|hungry|One for me. One for later me.
+Lena|0|pixie|o|c|glasses|muffin||I am studying. This is brain food.
+Diego|3|messy|k|t||brownie|hungry|One for me. One for later me.
 Hazel|1|wavy|o|g|hat|pie||I picked those berries myself!
 Winston|4|short|g|n|glasses+hat|pastry|sweet|A gentleman always tips his baker.
-Kai|2|spiky|t|p|headphones|sundae|quick|Stream starts soon, let's go!
+Kai|2|spiky|t|p|headphones|tart|quick|Stream starts soon, let's go!
 Fatima|3|scarf|p|n|glasses|layer||It is my turn to bring dessert. I cannot bake.
 Ruby|0|bob|r|w|bow|cupcake||Red hair, red velvet, red everything.
 Desmond|5|short|k|v||macaron||I iron my shirts. I respect precision.
@@ -78,13 +78,13 @@ Tasha|4|long|k|c|earrings|cupcake|quick|Photo shoot! Frosting must be perfect!
 Birdie|1|pigtail|y|t|glasses|cakepop||I am four and three quarters.
 Reggie|5|bald|k|g|glasses+beard|sundae||Doctor said more fruit. Cherry counts.
 Colette|0|bob|k|r|beret|macaron||This is the correct amount of Paris.
-Sam|2|short|b|v||cookie|calm|Take your time, I like watching.
+Sam|2|short|b|v||muffin|calm|Take your time, I like watching.
 Xochitl|3|braid|k|y|flower|cupcake||My abuela wants the recipe. I said no way.
 Ned|0|messy|o|n|cap|pie||Caught nothing all day. Pie it is.
 Violet|1|wavy|v|v||cupcake||Do you have anything in purple?
 Abe|4|curly|g|b|glasses+beard|waffle|calm|I retired just to have breakfast here.
-Francesca|2|long|b|g|earrings|layer|hungry|Fourteen cousins are arriving tonight.
-Milo|1|curly|k|c||cookie|quick|I ran all the way from school!
+Francesca|2|long|b|g|earrings|pancake|hungry|Fourteen cousins are arriving tonight.
+Milo|1|curly|k|c||tart|quick|I ran all the way from school!
 Opal|5|braid|g|w|earrings|drink|sweet|Drink slow, tip big. That is my rule.
 Kenji|1|spiky|k|b|glasses|bread||The crust. Let me hear the crust.
 Maeve|0|curly|r|g|flower|waffle||It tastes like my gran's kitchen.
@@ -111,7 +111,7 @@ Rowan|0|pixie|o|t|nosering|cookie||I knit. You bake. Let us trade.
 Nurse Carla|3|bun|b|t||donut|quick|Night shift runs on these.
 Old Man Percy|0|bald|w|g|mustache+hat|pie|calm|Back in my day, pie was also excellent.
 Zuri|5|braid|k|y|earrings|sundae|sweet|I painted your shop. It is my best one.
-Felix|1|spiky|o|b|glasses|donut||I have calculated the ideal glaze ratio.
+Felix|1|spiky|o|b|glasses|tart||I have calculated the ideal glaze ratio.
 Hanna|0|braid|y|r|flower|bread||Bread first, everything else second.
 Tito Ramon|3|short|g|o|hat|pastry|hungry|The whole block sent me with a list.
 Clementine|1|curly|o|o|bow|layer||Guess my favorite color.
@@ -119,7 +119,7 @@ Amir|3|curly|k|n|beard|bread|sweet|My restaurant serves only your loaves.
 Poppy|0|bob|r|g|glasses|cakepop|quick|The school bell is about to ring!
 Leilani|2|long|k|c|flower|drink||Something sunny in a glass, please.
 Mr. Novak|1|short|g|k|glasses|macaron|calm|I repair clocks. I have time.
-Shanice|4|bun|k|p|headphones|cookie||One bite and I started singing.
+Shanice|4|bun|k|p|headphones|brownie||One bite and I started singing.
 Teddy|1|messy|b|r||pie|hungry|I can eat a whole one. Watch me.
 Ximena|3|bob|k|t|earrings|layer||My quince cake must have three layers!
 Gunnar|0|long|o|n|beard|donut|hungry|In my village, donut is a unit of time.
@@ -146,11 +146,11 @@ Judge Harlow|5|bob|g|k|glasses+earrings|pie||The verdict is: delicious.
 const C = `
 Biscuit|dog|d8a05c|c|bread||Woof. (He would like the bread.)
 Duchess|cat|f5efe6|v|macaron|calm|She has decided you may serve her.
-Hopscotch|bunny|cdb7a5|g|cupcake|quick|Carrot anything! Fast, fast!
+Hopscotch|bunny|cdb7a5|g|muffin|quick|Carrot anything! Fast, fast!
 Honeybun|bear|a5683c|y|pastry|hungry|Is that honey? Is ALL of that honey?
 Marmalade|cat|ee9440|b|pie||Mrrp. Nap first, then pie.
 Sir Quacks|duck|ffe27a|n|bread|hungry|Bread is a treat. He knows.
-Rascal|raccoon|8f8d97|r|cookie|quick|Paid in shiny buttons. And coins.
+Rascal|raccoon|8f8d97|r|brownie|quick|Paid in shiny buttons. And coins.
 Truffles|pig|f6b0b0|p|sundae|hungry|Snout says something good is in the oven.
 Clover|bunny|ffffff|p|layer|sweet|She left you a four-leaf clover.
 Pepper|dog|4a4549|r|donut||Best donut hole catcher in town.
@@ -162,12 +162,12 @@ Snowball|bear|f4f6fa|t|sundae|sweet|Prefers dessert at freezing.
 Noodle|dog|f2dcc0|g|cupcake||Very long dog. Very short patience. Just kidding.
 Midnight|cat|35323d|v|drink||Appears. Orders. Vanishes.
 Peaches|pig|ffc7b8|g|pie|sweet|Named after her favorite pie.
-Ziggy|raccoon|a08a78|y|donut|quick|Midnight snack at noon.
-Lily|frog|9ad07a|p|cupcake||Brought her own lily pad to sit on.
+Ziggy|raccoon|a08a78|y|tart|quick|Midnight snack at noon.
+Lily|frog|9ad07a|p|pancake||Brought her own lily pad to sit on.
 Copper|fox|c9562a|n|pretzel|calm|Waits by the door like a gentleman.
 Waddles|duck|ffffff|r|macaron||Formal walk. Formal order.
 Nutmeg|hamster|c78e5b|c|layer||Is planning to live inside the cake.
-Old Hootie|owl|c9b28f|g|cookie|sweet|He tips in very good advice, and money.
+Old Hootie|owl|c9b28f|g|muffin|sweet|He tips in very good advice, and money.
 Bamboo|panda|ffffff|g|bread|calm|Sat down. May never get up.
 Captain Flap|penguin|3d4663|r|sundae|quick|Dressed up. Slid here on his belly.
 Eucalyptus|koala|a9adb8|p|drink|calm|Ordered, then fell asleep in line.
@@ -185,7 +185,7 @@ export const HAIR = { k: '#2a1f24', b: '#6e4329', o: '#b8562a', y: '#e9bf62', g:
 export const CLOTH = { c: '#d5304c', n: '#33406b', y: '#f2b632', p: '#f08fb0', g: '#5d9a63', v: '#8f6cc0', r: '#b3303a', t: '#34a39a', b: '#4b83c4', o: '#e5803a', w: '#f7efe6', k: '#3b3340' };
 export const HAIRS = ['long', 'bob', 'wavy', 'curly', 'bun', 'pony', 'braid', 'afro', 'pixie', 'short', 'messy', 'spiky', 'buzz', 'pigtail', 'scarf', 'bald'];
 // small friends for the shop, bought in any order: [name, price, color]
-export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], fish: ['Fish in a bowl', 2700, '#f58a2e'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#e63a3f'] };
+export const RARE = { turtle: ['Turtle', 800, '#8cbf6a'], mouse: ['Mouse', 1500, '#a9a4b2'], squirrel: ['Squirrel', 2300, '#c4743c'], fish: ['Fish in a bowl', 2700, '#f58a2e'], parrot: ['Parrot', 3200, '#e0483e'], worm: ['Earthworm', 4100, '#ee9ba0'], fly: ['Fly', 5000, '#56607a'], crab: ['Crab', 6000, '#e63a3f'], frog: ['Frog', 1900, '#74b65c'], mushroom: ['Mushroom', 3600, '#e4585c'], raccoon: ['Raccoon', 5500, '#a29dab'], axolotl: ['Axolotl', 7000, '#f8b9c6'], /* 15,000 in the shop. He is worth it */ dino: ['Baby dinosaur', 12500, '#a6c89c'] };
 export const ANIMALS = ['dog', 'cat', 'bunny', 'bear', 'fox', 'hamster', 'duck', 'owl', 'frog', 'pig', 'raccoon', 'panda', 'penguin', 'koala'];
 
 const KIDS = new Set(['Beckett', 'Lottie', 'Leo', 'Tilly', 'Birdie', 'Milo', 'Harper', 'Calvin', 'Quincy', 'Elsie', 'Poppy', 'Teddy', 'Nia', 'Benji']);

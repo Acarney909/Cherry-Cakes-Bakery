@@ -4,7 +4,7 @@ import { RECIPES, CATS } from './recipes.js';
 import { S, addXp, tally } from './store.js';
 
 export const OPENS = 5;
-const has = (...L) => { const s = new Set(L); return r => s.has(r.a) || s.has(r.b) || s.has(r.t); }, kinds = (...L) => r => L.includes(r.cat);
+const has = (...L) => { const s = new Set(L); return r => s.has(r.a) || s.has(r.b) || s.has(r.t) || s.has(r.m); }, kinds = (...L) => r => L.includes(r.cat);
 // share = how much of the day's crowd has to go home happy. fits = what may be on the menu. The rest are read by shift.js
 export const RULES = [
   { id: 'choc', name: 'Chocolate Week', prize: 'Chocolate fountain', text: 'Everyone wants chocolate. Nothing but chocolate.', share: 0.85, fits: has('choc', 'fudge', 'cocoa', 'csprink', 'chip', 'flk', 'pbcup', 'cdriz') },
@@ -17,7 +17,7 @@ export const RULES = [
   { id: 'double', name: 'Double Topping Week', prize: 'Sprinkle globe', text: 'Twice the toppings on every single order.', share: 0.65, double: true, fits: r => !!r.t },
   { id: 'hot', name: 'Hot Oven Week', prize: 'Lava lamp', text: 'The ovens run fast this week. Blink and it burns.', share: 0.8, hot: 0.55, fits: r => CATS[r.cat].bake > 0 },
   { id: 'glass', name: 'Glass Heart Week', prize: 'Crystal heart', text: 'You get one heart. One mistake and the doors close.', share: 0.4, lives: 1 },
-  { id: 'tall', name: 'Sky-High Week', prize: 'Tiny giraffe', text: 'Cakes, sundaes and macarons only, and everyone wants them two taller.', share: 0.6, tall: 2, fits: kinds('layer', 'sundae', 'macaron') },
+  { id: 'tall', name: 'Sky-High Week', prize: 'Tiny giraffe', text: 'Cakes, sundaes, macarons and pancakes, and everyone wants them two taller.', share: 0.6, tall: 2, fits: kinds('layer', 'sundae', 'macaron', 'pancake') },
   { id: 'plain', name: 'Plain Week', prize: 'Little cactus', text: 'No toppings on anything. Hands off the sprinkles!', share: 1, plain: true, fits: r => !['bread', 'pastry'].includes(r.cat) },
 ];
 // weeks run from Monday to Sunday, wherever she is

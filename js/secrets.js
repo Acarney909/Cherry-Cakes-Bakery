@@ -1,7 +1,7 @@
 // Secret recipes. Nobody is told what is in them: each has a riddle, and the test kitchen notices when somebody gets one right.
-// [id, kind, name, main flavor, frosting (or sauce, glaze, filling), toppings, shape, riddle, what is said when it is found, flavors of the layers]. Never rename ids: saves refer to them.
+// [id, kind, name, main flavor, frosting (or sauce, glaze, filling), toppings, shape, riddle, what is said when it is found, flavors of the layers, what is folded in]. Never rename ids: saves refer to them.
 import { CATS, FLAVORS, TOPPINGS, RECIPES, LOCALS } from './recipes.js';
-import { STD, priceOf } from './kitchen.js';
+import { STD, MIXED, inside, priceOf } from './kitchen.js';
 
 const ROWS = [
   ['movie', 'cupcake', 'Front Row Cupcake', 'caramel', 'cream', ['pop'], '', 'Dim the lights. Caramel cake, a white cloud on top, and the snack that is always gone before the film starts.', 'Best seat in the house.'],
@@ -49,20 +49,45 @@ const ROWS = [
   ['mermaid', 'drink', 'Mermaid Fizz', 'blue', 'cream', ['spearl', 'star'], 'glass', 'A tall glass from under the sea. Small dark blue berries, foam on the waves, pearls from the bottom, and stars that fell in.', 'She waved with her tail.'],
   ['clover', 'donut', 'Four-Leaf Donut', '', 'lime', ['mint', 'gold'], '', 'A sour green ring, green leaves on it, and at the end of the rainbow, a little something shiny.', 'Today is your lucky day.'],
   ['rhyme', 'pie', 'Blackbird Pie', 'black', '', ['seed', 'cream'], '', 'Four and twenty of them, the old song says. Fill it with the darkest berries, scatter what birds like to eat, and add a few puffs, white as the queen’s bread.', 'When it was opened, they began to sing.'],
+  // and the brownies
+  ['chess', 'brownie', 'Checkmate Brownie', 'bscotch', 'fudge', ['wchip', 'gold'], '', 'The board is square, but four fields are enough. A golden one, with no chocolate in it, under the darkest dark. Little white pieces point at the sky, and the king wears gold. Your move.', 'And the queen takes the last one.'],
+  ['mole', 'brownie', 'Mole in the Garden', 'match', 'choc', ['cookie', 'flower'], '', 'Such a tidy green lawn, until last night. Now there is chocolate mud all over it, crumbs of dirt everywhere, and he only spared the flowers.', 'He says he is very sorry about the tulips.'],
+  ['envelope', 'brownie', 'Secret Admirer', 'velvet', 'lav', ['heart', 'gold'], '', 'A letter with no name on it. Red velvet inside, the scent of a purple flower over it, one small heart, and a golden seal.', 'Signed: guess who.'],
+  ['night', 'brownie', 'The Night Bus', 'coffee', 'caramel', ['star', 'csalt'], '', 'Four in the morning. Start with what keeps the driver awake, add the golden glow of the street lamps, then what is up in the sky, and one or two salty tears because somebody waved.', 'Next stop: breakfast.'],
+  ['hoard', 'brownie', 'Squirrel Savings', 'bscotch', 'cream', ['nut', 'pecan'], '', 'He has been saving since August. The golden kind, not a crumb of chocolate in it. Fluffy snow is falling on top, and two sorts of crunch are safe and sound, because winter is long.', 'He forgot where he hid the other three.'],
+  // and the muffins. What is folded into the batter is part of the riddle
+  ['umbrella', 'muffin', 'Umbrella Weather', 'bmilk', 'white', ['spearl', 'mallow'], '', 'Look out of the window. A plain and buttery morning with small blue puddles in it. White streaks run down the roof, there are pearls of rain on it, and one soft, fat cloud that started it all.', 'Boots off at the door, please.', null, 'blue'],
+  ['dragon', 'muffin', 'The Dragon Egg', 'match', 'orange', ['gold', 'cdriz'], '', 'Green, lumpy and still warm. Little red embers glow inside. Something bright and orange, like lava, runs down the shell, it has dark scratches on it, and there is gold beside it, because there is always gold.', 'It moved. Did you see that? It moved.', null, 'cran'],
+  ['snooze', 'muffin', 'Five More Minutes', 'coffee', 'maple', ['mallow', 'cinn'], '', 'The alarm rang twice. What finally got you up is in the batter, with crunchy little halves that fall from tall trees. Syrup on top, a pillow you did not want to leave, and a dusting of something warm and brown.', 'Snooze is a flavor now.', null, 'pecan'],
+  ['circus', 'muffin', 'Muffin the Magnificent', 'bmilk', 'cherry', ['pop', 'star'], '', 'Ladies and gentlemen! The tent is plain and buttery, with bright red stripes, the red of a fruit that comes in twos. Hidden inside, for one night only: small white peaks. Now bring the snack in the paper bag, and light up the stars!', 'It jumped through a hoop, and the crowd went wild.', null, 'wchip'],
+  ['campfire', 'muffin', 'Tall Tale Muffin', 'choc', 'caramel', ['bacon', 'flower'], '', 'He says he wrestled a bear for it. Dark as the woods at midnight, with sticky golden tree sap running down. Something from the frying pan lies on top, next to the flower the bear gave him, and there are red berries inside, the soft kind with tiny seeds.', 'The bear remembers it differently.', null, 'rasp'],
+  // and the pancakes. A stack of one flavor, however high
+  ['flapjack', 'pancake', 'Flapper Jacks', 'velvet', 'cream', ['spearl', 'cherry'], '', 'It is 1925 and the band is playing. Red curtains, so soft you want to touch them. Drape something soft and white over it, put on a string of pearls, and finish with red lipstick on a stem.', 'And all that jazz hands.'],
+  ['ladder', 'pancake', 'Treehouse Breakfast', 'pb', 'honey', ['nut', 'mint'], '', 'No grown-ups up here. Start with the sticky brown stuff from every lunchbox. The bees in the next tree gave you something to pour. The squirrel brought crunchy bits, and there are green leaves on everything.', 'What is the password?'],
+  ['aurora', 'pancake', 'Northern Lights', 'match', 'white', ['bstar', 'coco'], '', 'The whole sky is green tonight, like a bowl of tea whisked with bamboo. Pale streaks of white run down it. Look, blue stars! And it is snowing, very quietly, with flakes from a palm tree.', 'Worth the cold feet.'],
+  ['porch', 'pancake', 'Paper on the Porch', 'wheat', 'bscotch', ['csprink', 'bana'], '', 'Nothing to do and all morning to do it. The batter is brown and honest, with the whole grain in it, like the good toast. Pour golden candy over it, the kind grandfathers keep in a pocket. Tiny black letters all over the page, and something yellow you peeled.', 'Do the crossword in pen. Be brave.'],
+  ['robin', 'pancake', "Knight's Breakfast", 'pump', 'straw', ['gold', 'bacon'], '', 'His coach is orange, grew in a garden, and turns back at midnight, so he eats early. Something pink and sweet runs down like a banner in the wind. A little gold from the last dragon, and strips from the pan, because armor is heavy.', 'Arise, Sir Pancake.'],
+  // and the toaster tarts
+  ['liftoff', 'tart', 'Ready for Liftoff', 'blue', 'orange', ['star', 'pop'], '', 'Three, two, one! The night sky is packed inside, as blue as a bush in July. The flames outside are a bright fruit that you peel. Bring stars. And something that went bang when it got hot.', 'Houston, we have breakfast.'],
+  ['jukebox', 'tart', 'Jukebox Saturday', 'cherry', 'bubble', ['csprink', 'cream'], '', 'Put a coin in. Inside is the red fruit from the top of a milkshake. Outside is the pink that you can blow into a balloon. Little black notes fly all over it, and there is a cloud of white from the soda bar.', 'They are playing our song.'],
+  ['bus', 'tart', 'Missed the Bus', 'fudge', 'pb', ['mallow', 'nut'], '', 'Run! In your left pocket, something dark and hot that pours. In your right pocket, the brown stuff that sticks to the roof of your mouth. You dropped something crunchy on the stairs, and landed on something soft and white. Lucky.', 'There is always another bus.'],
+  ['sandcastle', 'tart', 'King of the Sand Castle', 'peach', 'caramel', ['coco', 'spearl'], '', 'Quick, before the tide comes. In the cellar lies a soft, fuzzy fruit from a warm orchard. The walls are golden and sticky. Shavings from a palm tree on the roof, and a row of tiny pearls that the sea left behind.', 'No waves allowed.'],
+  ['snowday', 'tart', 'No School Today', 'apple', 'white', ['cinn', 'mint'], '', 'The radio said to stay home. Under a smooth white blanket an orchard is asleep. Warm brown dust from the spice drawer has fallen on it, and one green leaf is already thinking of spring.', 'Back to bed. After this.'],
 ];
-export const SECRETS = ROWS.map(([id, cat, name, a, b, ts, shape, clue, says, lay]) => {
-  const spec = { cat, a: lay ? lay[0] : a, b, shape: shape || { drink: 'glass', pastry: 'croissant', bread: 'loaf' }[cat] || '', n: lay ? lay.length : STD[cat] || 0, lay: lay || null, ts: ts.map(k => [k, 3]), lat: cat === 'pie' ? 4 : 0 };
+export const SECRETS = ROWS.map(([id, cat, name, a, b, ts, shape, clue, says, lay, m]) => {
+  const spec = { cat, a: lay ? lay[0] : a, b, shape: shape || { drink: 'glass', pastry: 'croissant', bread: 'loaf' }[cat] || '', n: lay ? lay.length : STD[cat] || 0, lay: lay || null, ts: ts.map(k => [k, 3]), lat: cat === 'pie' ? 4 : 0, ...(m ? { m, mn: MIXED } : {}) };
   return { id: 'sec_' + id, cat, name, a: spec.a, b, t: '', shape: spec.shape, any: !shape, spec, clue, says, mine: true, lvl: 1, price: Math.round(priceOf(spec) * 1.25) };
 }).sort((x, y) => CATS[x.cat].lvl - CATS[y.cat].lvl);
+{ const ids = [...RECIPES, ...LOCALS, ...SECRETS].map(r => r.id); if (new Set(ids).size !== ids.length) throw new Error('an id is taken twice'); } // saves remember them by id
 for (const r of SECRETS) if ([...RECIPES, ...LOCALS].some(q => q.name === r.name)) throw new Error('name taken: ' + r.name);
 for (const r of SECRETS) for (const k of [r.a, r.b, ...(r.spec.lay || [])]) if (k && !FLAVORS[k]) throw new Error('no such flavor: ' + k);
-for (const r of SECRETS) for (const [k] of r.spec.ts) if (!TOPPINGS[k]) throw new Error('no such topping: ' + k);
+for (const r of SECRETS) for (const [k] of [...r.spec.ts, ...(r.spec.m ? [[r.spec.m]] : [])]) if (!TOPPINGS[k]) throw new Error('no such topping: ' + k);
 
 // how a finished dish compares with a secret: one true or false for every part of it
 function parts(r, d) {
-  const o = r.spec, lay = (d.p.lay || []).map(q => q.k), tower = ['layer', 'sundae', 'macaron'].includes(r.cat), frost = r.cat === 'macaron' ? d.bs.at(-1) || '' : d.p.frost > 0.15 ? d.top : '', out = [];
+  const o = r.spec, lay = (d.p.lay || []).map(q => q.k), tower = ['layer', 'sundae', 'macaron', 'pancake'].includes(r.cat), frost = r.cat === 'macaron' ? d.bs.at(-1) || '' : d.p.frost > 0.15 ? d.top : '', out = [];
   if (r.cat !== 'donut') out.push(tower ? lay.length > 1 && (o.lay ? o.lay.every(k => lay.includes(k)) && lay.every(k => o.lay.includes(k)) : lay.every(k => k === o.a)) : d.main === o.a);
-  if (CATS[r.cat].bName || r.cat === 'drink') out.push((frost || '') === o.b); if (!r.any) out.push(d.r.shape === o.shape); for (const [k] of o.ts) out.push(d.p.put.some(q => q.k === k)); return out;
+  if (CATS[r.cat].bName || r.cat === 'drink') out.push((frost || '') === o.b); if (!r.any) out.push(d.r.shape === o.shape); if (o.m) out.push(inside(d, o.m) > 0); for (const [k] of o.ts) out.push(d.p.put.some(q => q.k === k)); return out;
 }
 export const secretOf = d => SECRETS.find(r => r.cat === d?.cat && parts(r, d).every(Boolean)) || null;
 // one part away from something nobody has found yet

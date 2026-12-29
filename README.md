@@ -4,23 +4,23 @@ A hands-on bakery game for iPhone. Take orders, pour, swirl, stack and decorate,
 
 - A free kitchen: any jar, any amount, any order, cakes as tall as you can balance. Customers judge what you hand over
 - Mistakes matter: wrong orders lose tips, bad ones are sent back, hearts run out and the day starts over
-- 250 recipes in 13 categories, from cupcakes to waffles and pretzels you twist by hand, plus 12 local ones in every shop away from home, picky requests, and a test kitchen to build your own
+- 314 recipes in 17 categories, from cupcakes to pretzels you twist by hand, pancakes you flip and toaster tarts you catch, plus 12 local ones in every shop away from home, picky requests, and a test kitchen to build your own
 - Oven fires, catering calls, power cuts and a food critic, introduced one at a time after three lesson days
-- 100 baking contests, ten in every shop, from level 6 against three rival bakers. Every one is a different challenge with its own rules and marks: fewest ingredients, a cookie pie, the nastiest cake, from memory, in the dark and more. Each prize is won once
+- 170 baking contests, ten in every shop, from level 6 against three rival bakers. Every one is a different challenge with its own rules and marks: fewest ingredients, a cookie pie, the nastiest cake, from memory, in the dark and more. Each prize is won once
 - 170 regulars to befriend, plus your own family and pets
-- Ten shops, opened in order: Cherry Cakes, Seaside, Chinatown, the Arctic, Space, the Rooftop, the Reef, Fairyland, the Mushroom Wood and the Cruise Ship. The next one opens when every day and every story of the one before it is done. Each has its own look, music, 12 recipes, 12 locals, at least three stories, and trouble: seagulls, a dragon parade, frozen ovens, a tiny thief in a saucer, asteroids, and something new in every shop after that
+- Seventeen shops, opened in order: Cherry Cakes, Seaside, Chinatown, the Arctic, Space, the Rooftop, the Reef, Fairyland, the Mushroom Wood, the Cruise Ship, Swampland, Pastel Village, Candy Hills, the Carnival, the Rustic Bar, Dino Valley and Love Land. The next one opens when every day and every story of the one before it is done. Each has its own look, music, 12 recipes, 12 locals, at least three stories, and trouble: seagulls, a dragon parade, frozen ovens, a tiny thief in a saucer, asteroids, and something new in every shop after that
 - A map of the whole journey: every day is a stop on the road, with its stars and what happened there. Any finished day can be played again from it, with a best score for each pace
-- 38 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
-- A sticker book with 169 achievements, some of them secret
+- 67 customer stories told in chapters after closing time, with special orders to bake. You can write your own for family and pets
+- A sticker book with 255 achievements, some of them secret
 - Three speeds (Cozy, Lively, Frenzy), eight kinds of special days that decorate the shop, three bonus goals a day, and Endless Rush
 - Every day serves its own small choice of three to five kinds of treats, and has its own difficulty that rises over the whole journey. A day keeps both when it is played again
-- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and eight unusual friends (turtle, mouse, squirrel, a fish in a bowl, parrot, earthworm, fly and a crab) can be bought in any order. Every pet has its own trick when it is tapped and its own way to carry a coin
+- A shop pet that naps on the counter, wears outfits and finds coins. Pets from the personal touches can move in, and thirteen unusual friends (turtle, mouse, squirrel, a fish in a bowl, parrot, earthworm, fly, crab, frog, raccoon, axolotl, a mushroom in a pot and a baby dinosaur) can be bought in any order. Every pet has its own trick when it is tapped and its own way to carry a coin
 - A music box: the songs take turns from day to day, or pick a favorite in Settings
 - A new weekly challenge every Monday: one special rule, and a window sill prize that can only be won that week. The 12 rules take turns
-- 44 secret recipes to work out from riddles in the test kitchen
+- 64 secret recipes to work out from riddles in the test kitchen
 - Photos of her best bakes, kept in an album and sent through the phone's own share menu
 - 25 kitchen upgrades with 118 levels, every one a help from its first step, whose prices grow with the shop (nothing in the game costs more or less at another pace),
-  eight of them for bakers from level 36 to 90. Eight goodies to use up on busy days and in Endless Rush, 35 decorations, and a baker to dress up: woman or man, hair and hats. The four shops after Space each give a hat when they are finished, and there is a golden chef's hat for reaching the end of Space and a rainbow one for finishing everything
+  eight of them for bakers from level 36 to 90. Eight goodies to use up on busy days and in Endless Rush, 35 decorations, and a baker to dress up: woman or man, hair and hats. The eleven shops after Space each give a hat when they are finished, and there is a golden chef's hat for reaching the end of Space and a rainbow one for finishing everything
 - Works offline. No ads, no accounts, no purchases, nothing sent anywhere
 
 It is plain HTML, CSS and JavaScript with no build step. All art is drawn in code and all sound is synthesised.
@@ -45,7 +45,7 @@ python3 -m http.server 8123
 node tests/play.test.js
 ```
 
-The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. A clumsy one (`clumsy`) does it all wrong on purpose: burns things, hands over the wrong ones, lets customers wait and fails days. Run one part with `node tests/play.test.js every` (or `hands`, `motion`, `map`, `kitchenware`, `shops`, `old`, `book`, `tricks`, `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `clumsy`, `clumsy2`, `frenzy`, `cozy`, `guide`, `towns`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`, `news`, `goods`).
+The tests need Playwright. A bot plays the real touch code: it makes every recipe and plays several long careers. A clumsy one (`clumsy`) does it all wrong on purpose: burns things, hands over the wrong ones, lets customers wait and fails days. Run one part with `node tests/play.test.js every` (or `hands`, `motion`, `map`, `kitchenware`, `shops`, `old`, `book`, `tricks`, `rules`, `again`, `contest`, `challenges`, `lesson`, `saves`, `fixes`, `sound`, `rush`, `sharp`, `casual`, `beginner`, `clumsy`, `clumsy2`, `frenzy`, `cozy`, `guide`, `towns` to `towns5`, `stories`, `stickers`, `pets`, `weekly`, `photos`, `secrets`, `news`, `goods`).
 
 ```bash
 node tests/balance.js upgrades   # or events, trouble or road (does the journey get harder, and stay fair?)

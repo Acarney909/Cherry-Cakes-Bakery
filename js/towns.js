@@ -16,6 +16,8 @@ export const TOWNS = [
 ];
 // the shops of the first journey, from the corner to the moon. The first ending is about these
 export const FIRST5 = TOWNS.slice(0, 5);
+// and those of the second one, all the way to the cruise ship. What was promised for all ten stays that way, however many shops come after them
+export const FIRST10 = TOWNS.slice(0, 10);
 export const townOf = id => TOWNS.find(t => t.id === id) || TOWNS[0];
 export const inText = t => t.the || t.name;
 export const inCaps = t => inText(t).replace(/^t/, 'T');

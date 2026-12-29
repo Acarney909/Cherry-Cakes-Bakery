@@ -38,21 +38,25 @@ const COLD = ['drink', 'sundae'];
 const dayNo = () => S.again?.day || S.day;
 export const calm = (day = dayNo()) => S.learn < 3 || day < 4;
 // ---- how hard a day is. Every stop on the map has its own difficulty, and keeps it when it is played again.
-// skill = the level most people have when they get there. heat goes from 0 to 1 over the whole journey: up a little every day, a small breather at the start of each new shop
+// skill = the level most people have when they get there. heat goes from 0 to 1 over the first ten shops: up a little every day, a small breather at the start of each new shop. The shops after those go on from there, a little hotter each time.
+// (The 9 stays 9 when shops are added, or every day that was already played would get easier)
 // wait = people's patience, flow = how fast they come. Upgrades have to keep up with both.
 export function hard() {
-  const s = Math.max(0, TOWNS.findIndex(t => t.id === S.town)), i = Math.min(dayNow() - 1, TOWNS[s].days - 1), n = dayOf(S.town, i), skill = n < 15 ? n : 14 + (n - 14) * 0.75, heat = s / (TOWNS.length - 1) * 0.7 + 0.3 * (s ? i / (TOWNS[s].days - 1) : clamp((i - 9) / 20));
+  const s = Math.max(0, TOWNS.findIndex(t => t.id === S.town)), i = Math.min(dayNow() - 1, TOWNS[s].days - 1), n = dayOf(S.town, i), skill = n < 15 ? n : 14 + (n - 14) * 0.75, heat = (s > 9 ? 0.7 + (s - 9) * 0.018 : s / 9 * 0.7) + 0.3 * (s ? i / (TOWNS[s].days - 1) : clamp((i - 9) / 20));
   return { n, s, lvl: Math.min(S.lvl, Math.round(skill)), skill, heat, wait: 1 - 0.62 * heat, flow: 1 + 0.6 * heat, step: 1 + Math.min(4, Math.floor((0.35 * clamp((skill - 1) / 24) + 0.65 * heat) * 5)) };
 }
 export const STEPS = ['Gentle', 'Easy going', 'Busy', 'Tough', 'Wild'];
-// ---- what is baked on a day. A few kinds of treats, not all of them: whatever has waited longest comes first, so everything has its turn within about a week. Some quick ones, some slow ones, and in a shop away from home at least two of its own
-const SLOW = ['pie', 'pastry', 'bread', 'macaron', 'layer'];
-export function kinds(from, day, k, must = []) {
+// ---- what is baked on a day. A few kinds of treats, not all of them: whatever has waited longest comes first, so everything has its turn within about a week. Some quick ones, some slow ones, what has been away for a week before anything else, and in a shop away from home at least two of its own
+const MORE = { layer: 0.7, pancake: 0.8, tart: 0.35, muffin: 0.15, brownie: 0.15 }; // people wait a little longer for what takes more work
+const SLOW = ['pie', 'pastry', 'bread', 'macaron', 'layer', 'pancake'];
+const LATER = ['brownie', 'muffin', 'pancake', 'tart']; // a day from before menus were written down never had these, and is worked out the way it was back then (old)
+export function kinds(from, day, k, must = [], real = () => [], old = false) {
   const has = CAT_IDS.filter(c => from.some(r => r.cat === c)), local = new Set(from.filter(r => r.town).map(r => r.cat)), slow = c => SLOW.includes(c), last = {}; let out = [];
-  // the days before are gone through again, which gives the same answer every time and needs nothing in the save
+  // the days before are gone through again, which gives the same answer every time. What was really baked back then counts, where it was written down
   for (let d = 0; d <= day; d++) {
     const wait = c => d - (last[c] ?? -rnd(CAT_IDS.indexOf(c) * 7.3) * 6) + rnd(d * 1.9 + CAT_IDS.indexOf(c) * 5.1) * 1.2, m = k > 3 && d % 2 ? (k - 1) >> 1 : k >> 1, L = has.map(c => [wait(c), c]).sort((a, b) => b[0] - a[0]).map(q => q[1]), n = f => out.filter(f).length, add = ok => { for (const c of L) if (out.length < k && !out.includes(c) && ok(c)) out.push(c); };
-    out = d < day ? [] : [...new Set(must)].filter(c => has.includes(c)); add(c => local.has(c) && n(q => local.has(q)) < 2 && !(slow(c) && n(slow))); add(c => (slow(c) ? n(slow) < m : n(q => !slow(q)) < k - m)); add(() => true); for (const c of out) last[c] = d;
+    const was = d < day ? real(day - d) : []; if (was.length) { for (const c of was) last[c] = d; continue; }
+    out = d < day ? [] : [...new Set(must)].filter(c => has.includes(c)); if (!old) add(c => wait(c) > 7 && out.length < k - 2 && !(slow(c) && n(slow) >= m)); add(c => local.has(c) && n(q => local.has(q)) < 2 && !(slow(c) && n(slow))); add(c => (slow(c) ? n(slow) < m : n(q => !slow(q)) < k - m)); add(() => true); for (const c of out) last[c] = d;
   }
   const quick = has.find(c => !slow(c) && !out.includes(c)); if (out.length > 1 && out.every(slow) && quick) out[out.length - 1] = quick; return out;
 }
@@ -62,8 +66,11 @@ const SURPRISES = ['cater', 'dark', 'critic'];
 export function dayPlan(day = dayNo()) {
   const H = hard(), seed = day * 7.3, ev = { ...EVENTS[calm(day) || day % 2 ? 0 : 1 + Math.floor(rnd(day * 7.3) * (EVENTS.length - 1))] };
   // a day that is played again has the kinds it had back then, not all that were learned since. A story's order can always be baked, and something that was only just unlocked goes on the menu right away
-  const again = !!S.again, kept = again ? menuOf(S.again.id, S.again.i) : [], from = [...recipesNow(), ...secretsNow(), ...S.custom].filter(r => !again || (kept.length ? kept.includes(r.cat) : CATS[r.cat].lvl <= H.skill)), tale = !again && S.learn ? orderNow() : null, debut = again || S.lvl < 2 ? null : CAT_IDS.findLast(c => CATS[c].lvl <= S.lvl && !recipesNow().some(r => r.cat === c && S.rec[r.id])); // a kind she has never made comes first
-  const open = kept.length ? kept : kinds(from, day, H.n < 8 ? 3 : H.s < 5 ? 4 : 5, [tale?.r.cat, ...(ev.id === 'hot' ? COLD : []), debut]);
+  const again = !!S.again, kept = again ? menuOf(S.again.id, S.again.i) : [], from = [...recipesNow(), ...secretsNow(), ...S.custom].filter(r => !again || (kept.length ? kept.includes(r.cat) : CATS[r.cat].lvl <= H.skill && !LATER.includes(r.cat))), tale = !again && S.learn ? orderNow() : null, debut = again || S.lvl < 2 ? null : CAT_IDS.findLast(c => CATS[c].lvl <= S.lvl && !recipesNow().some(r => r.cat === c && S.rec[r.id])); // a kind she has never made comes first
+  // one new kind a day is enough to learn. The others wait for their turn, as long as the rest can fill a menu
+  const size = H.n < 8 ? 3 : H.s < 5 ? 4 : 5, made = new Set(again ? [] : from.filter(r => S.rec[r.id] || r.cat === debut || r.cat === tale?.r.cat).map(r => r.cat)), known = made.size > size ? from.filter(r => made.has(r.cat)) : from;
+  const past = again ? undefined : ago => { let n = H.n - ago; for (const t of TOWNS) { if (n <= t.days) return n > 0 ? menuOf(t.id, n - 1) : []; n -= t.days; } return []; };
+  const open = kept.length ? kept : kinds(known, day, size, [tale?.r.cat, ...(ev.id === 'hot' ? COLD : []), debut], past, again);
   if (ev.id === 'craze') { ev.cat = open[Math.floor(rnd(seed + 2) * open.length)]; ev.name = CATS[ev.cat].one + ' craze'; ev.text = `Almost everyone wants ${CATS[ev.cat].name.toLowerCase()} today, and pays 40% extra for them.`; }
   const list = recipesNow().filter(r => open.includes(r.cat)), special = calm(day) ? null : list[Math.floor(rnd(seed + 5) * list.length)], menu = dayMenu(seed, special, from.filter(r => open.includes(r.cat))), pace = PACE[S.set.pace] || PACE.lively, dur = Math.min(150, 88 + H.lvl * 2.2);
   const guests = Math.round(Math.min(crowd(dur, pace, day, H.lvl), dur * pace.speed ** 0.3 / 9.5) * ({ party: 0.8, cater: 0.8 }[ev.id] || 1)); // bigger orders, fewer people
@@ -215,7 +222,7 @@ export class Shift {
     if (busy >= this.slots || (id === 'critic' && this.guests.some(g => g.critic))) return; this.todo.splice(j, 1);
     if (id === 'critic') return this.arrive(CRITIC);
     // a catering call: a box of the same treat, no fuss, well paid
-    const L = this.menu.filter(r => !['layer', 'bread', 'pastry'].includes(r.cat)), r = L.length ? L[Math.floor(Math.random() * L.length)] : this.menu[0], busyDay = this.plan.ev.id === 'cater', n = busyDay ? (S.lvl > 24 ? 4 : 3) : Math.min(6, 3 + Math.floor(S.lvl / 7)), pay = Math.round(r.price * n * (1 + (busyDay ? 3 : 0.9) * (1 + fx('van')))), secs = Math.round((n * 15 + 22) * this.pace.wait * (1 + up('van') * 0.1));
+    const L = this.menu.filter(r => !['layer', 'bread', 'pastry'].includes(r.cat)), r = L.length ? L[Math.floor(Math.random() * L.length)] : this.menu[0], busyDay = this.plan.ev.id === 'cater', n = busyDay ? (S.lvl > 24 ? 4 : 3) : Math.min(6, 3 + Math.floor(S.lvl / 7)), pay = Math.round(r.price * n * (1 + (busyDay ? 3 : 0.9) * (1 + fx('van')))), secs = Math.round((n * 15 * (1 + (MORE[r.cat] || 0) * 0.6) + 22) * this.pace.wait * (1 + up('van') * 0.1));
     const yes = () => { const g = this.arrive(this.driver || DRIVER, Array.from({ length: n }, () => r)); g.max = secs; g.bonus = Math.round(pay - r.price * n); }, offer = { r, n, pay, secs };
     if (this.onOffer) { this.asking = true; this.onOffer(offer, ok => { this.asking = false; if (ok && !this.over) yes(); else if (this.spareCalls > 0) { this.spareCalls--; this.todo.push(['cater', this.t + 14]); } }); } else yes();
   }
@@ -236,7 +243,7 @@ export class Shift {
     if (!critic && !this.teach && L > 2) { if (Math.random() < clamp(0.06 + L * 0.007 + heat * 0.15 + (pick.trait === 'hungry' ? 0.3 : 0) + (party ? 0.35 : 0), 0, party ? 0.8 + heat * 0.12 : 0.8)) n = 2; if (n === 2 && L > 9 && Math.random() < (party ? 0.35 + heat * 0.25 : 0.04 + L * 0.002)) n = 3; } if (this.week) n = this.week.twins ? 2 : Math.min(n, 2);
     const g = { g: pick, items: [], slot: free.length ? free[Math.floor(Math.random() * free.length)] : 0, state: 'come', t: 0, pat: 1, critic, cater: DRIVERS.includes(pick), bonus: 0, look: up('sign') ? up('sign') + 1 : 0, isNew: !who && !S.met[pick.id] };
     const twin = this.week?.twins && this.recipe(pick); for (let i = 0; i < (fixed ? fixed.length : n); i++) g.items.push(this.item(fixed ? fixed[i] : twin || this.recipe(pick), g, !fixed && !this.teach && !twin));
-    const work = g.items.reduce((s, i) => s + 0.75 + (i.o.cat === 'layer' ? 0.7 : 0) + (CATS[i.o.cat].bake ? 0.25 : 0) + Math.max(0, i.o.n - 3) * 0.12, 0);
+    const work = g.items.reduce((s, i) => s + 0.75 + (MORE[i.o.cat] || 0) + (CATS[i.o.cat].bake ? 0.25 : 0) + Math.max(0, i.o.n - 3) * 0.12, 0);
     g.max = (lerp(this.calm || !day ? 48 : 42, 26, clamp((L - 1) / 24)) * (this.mode === 'rush' ? Math.max(0.35, 1 - this.t / 520) : 1) + 13 * (work - 1)) * this.hard.wait * this.pace.wait * (1 + fx('chairs')) * ({ calm: 1.25, quick: 0.84 }[pick.trait] || 1);
     if (!who) { if (g.isNew) this.stat.newGuests.push(pick); S.met[pick.id] ||= { v: 0 }; }
     this.guests.push(g); this.emit('arrive', g); return g;
@@ -264,7 +271,7 @@ export class Shift {
   bend(o) {
     const w = this.week, t = o.ts[0]?.[0]; if (w.double && t) { o.ts = o.ts.map(([k, n]) => [k, Math.min(12, n * 2)]); o.chips.push('DOUBLE'); }
     if (w.plain && t) { o.no = o.ts.map(q => q[0]); o.ts = []; o.chips.push('NO TOPPINGS'); }
-    if (w.tall && o.n) { o.n += w.tall; if (o.lay) o.lay = Array.from({ length: o.n }, (_, i) => o.lay[i % o.lay.length]); o.chips.push(o.n + ({ layer: ' LAYERS', sundae: ' SCOOPS' }[o.cat] || ' SHELLS HIGH')); }
+    if (w.tall && o.n) { o.n += w.tall; if (o.lay) o.lay = Array.from({ length: o.n }, (_, i) => o.lay[i % o.lay.length]); o.chips.push(o.n + ({ layer: ' LAYERS', sundae: ' SCOOPS', pancake: ' PANCAKES' }[o.cat] || ' SHELLS HIGH')); }
   }
 
   // ---- what the player does. Nothing here asks whether it is a good idea.
@@ -286,10 +293,10 @@ export class Shift {
   bin() { const d = this.bench; if (!d) return; this.bench = null; const n = isEmpty(d) ? 0 : this.spend(this.cost(d)); if (n) { this.combo = 0; tally('bins'); } this.emit('bin', d, n); }
   bake() {
     const d = this.bench; if (!d || !CATS[d.cat].bake) return; if (isEmpty(d)) return this.emit('nope', 'Nothing to bake yet');
-    if (d.cat === 'donut' && !d.p.stamped) return this.emit('nope', 'Cut it out first'); if (d.cat === 'pastry' && !((d.p.cuts || 0) >= 2)) return this.emit('nope', 'Fold it first'); if (d.cat === 'pretzel' && !(d.p.twist >= 1)) return this.emit('nope', 'Twist it first');
+    if (d.cat === 'donut' && !d.p.stamped) return this.emit('nope', 'Cut it out first'); if (d.cat === 'pastry' && !((d.p.cuts || 0) >= 2)) return this.emit('nope', 'Fold it first'); if (d.cat === 'pretzel' && !(d.p.twist >= 1)) return this.emit('nope', 'Twist it first'); if (d.cat === 'pancake' && !d.p.flip && d.p.baked >= 0.8) return this.emit('nope', 'Flip it first'); if (d.cat === 'tart' && !d.p.lid) return this.emit('nope', 'Put the lid on first');
     const i = this.ovens.findIndex((q, k) => !q && !this.fires[k] && !this.ice?.[k]); if (i < 0) return this.emit('nope', this.ice && this.ovens.includes(null) ? 'Frozen! Tap the ice' : 'Ovens are full'); this.bench = null; this.ovens[i] = d; this.picked = null;
     const fry = !!CATS[d.cat].fry, slow = CATS[d.cat].bake * this.pace.bake * this.hot, dur = slow * (1 - fx('heat')); // what a faster oven saves is added to the golden time, so nothing burns sooner than it used to
-    d.oven = { dur, t: (d.oven?.t || 0) * (d.oven ? dur / d.oven.dur : 1), win: (3.6 + fx('bell') + (S.lvl < 3 ? 2 : 0) + (this.cozy ? 3 : 0)) * this.hot + slow - dur, fry, iron: !!CATS[d.cat].iron, helper: Math.random() < fx('helper') }; d.p.baked = Math.max(0.02, d.p.baked || 0); this.juggle(); this.emit('baking', d, i);
+    d.oven = { dur, t: (d.oven?.t || 0) * (d.oven ? dur / d.oven.dur : 1), win: (3.6 + fx('bell') + (S.lvl < 3 ? 2 : 0) + (this.cozy ? 3 : 0)) * this.hot + slow - dur, fry, iron: !!CATS[d.cat].iron, griddle: !!CATS[d.cat].griddle, toast: !!CATS[d.cat].toast, helper: Math.random() < fx('helper') }; d.p.baked = Math.max(0.02, d.p.baked || 0); this.juggle(); this.emit('baking', d, i);
   }
   // hold = a goodie keeps every bake exactly where it should be
   heat(dt, hold = false) {
@@ -307,7 +314,7 @@ export class Shift {
     this.ovens[i] = null; if (d.p.baked < 0.2) { d.p.baked = 0; d.oven = { ...d.oven, t: 0 }; } else bakeDone(d);
     if (d.p.baked > 1 && this.sugar > 0) { this.sugar--; d.p.baked = 1; if (d.oven.smoky) this.stat.burnt--; this.emit('dusted', d, i); }
     if (quiet && this.bench) this.park[spot] = d; else { if (this.bench) this.park[spot] = this.bench; this.bench = d; }
-    const f = d.p.baked; this.emit('lift', d, i); this.emit('bench'); if (!d.graded && f >= 0.98) { d.graded = true; this.score(f <= 1 ? 1 : f < 1.25 ? 0.6 : 0.2, 'oven', i); } return true;
+    const f = d.p.baked, hop = d.oven?.toast ? d.oven.t - d.oven.dur : -1; this.emit('lift', d, i); if (hop >= 0 && hop < 0.9 && !quiet && !d.graded) { d.skill.push(1); this.emit('caught', d, i); } this.emit('bench'); if (!d.graded && f >= 0.98) { d.graded = true; this.score(f <= 1 ? 1 : f < 1.25 ? 0.6 : 0.2, 'oven', i); } return true;
   }
   ignite(i) { if (this.fires[i]) return; const d = this.ovens[i]; this.ovens[i] = null; this.fires[i] = { hp: 7 - up('alarm'), t: 0, lost: !!d, spread: false }; this.stat.fires++; this.combo = 0; this.emit('fire', i); }
   douse(i, free) { const f = this.fires[i]; if (!f) return; if (--f.hp <= 0) { this.fires[i] = null; tally('fires'); most('firesDay', ++this.outs); const n = free ? 0 : this.spend(8 + S.lvl * 3); this.emit('doused', i, n); } else this.emit('spray', i); }
@@ -396,11 +403,11 @@ export class Shift {
   guided() { const c = this.ticket?.o.cat; return !!c && this.teaches(c); }
   // what is already in an oven or on a plate counts: nobody is told to make the same thing twice
   hint() {
-    if (!this.guided()) return null; const it = this.ticket, d = this.bench && !isEmpty(this.bench) ? this.bench : null, others = this.guests.filter(g => g.state === 'wait').flatMap(g => g.items).filter(q => !q.done && q !== it), next = () => plan(it.o, this.bench, this.pantry[it.o.cat]?.mix), hot = i => this.ovens[i] && this.ovens[i].oven.t >= this.ovens[i].oven.dur, burnt = x => (x.p.baked || 0) > 1.25;
+    if (!this.guided()) return null; const it = this.ticket, d = this.bench && !isEmpty(this.bench) ? this.bench : null, others = this.guests.filter(g => g.state === 'wait').flatMap(g => g.items).filter(q => !q.done && q !== it), next = () => plan(it.o, this.bench, this.pantry[it.o.cat]?.mix), hot = i => this.ovens[i] && this.ovens[i].oven.t >= this.ovens[i].oven.dur, burnt = x => Math.max(x.p.baked || 0, x.p.side || 0) > 1.25;
     // nobody is sent to a full oven, and nobody is told to serve what would come straight back
     const go = () => { const n = next(); if (n?.act === 'oven' && !this.ovens.some((q, i) => !q && !this.fires[i])) { const i = this.ovens.findIndex((q, k) => hot(k)); return i >= 0 && this.park.includes(null) ? { act: 'lift', i } : { act: 'wait' }; } return n?.act === 'serve' && judge(it.o, this.bench, this.tol).refuse ? { act: 'bin' } : n; }; if (d && burnt(d)) return { act: 'bin' };
     // base = the right kind, flavor and shape. fits = and nothing on it that this customer did not ask for
-    const base = (o, x) => x.cat === o.cat && (!x.main || !o.a || !!o.lay || x.main === o.a) && (!x.r.shape || !o.shape || x.r.shape === o.shape), fits = (o, x) => base(o, x) && !burnt(x) && x.bs.every(b => b === o.b) && x.p.put.every(q => o.ts.some(t => t[0] === q.k)) && (x.p.lay || []).every(q => (o.lay || [o.a]).includes(q.k));
+    const base = (o, x) => x.cat === o.cat && (!x.main || !o.a || !!o.lay || x.main === o.a) && (!x.r.shape || !o.shape || x.r.shape === o.shape), fits = (o, x) => base(o, x) && !burnt(x) && x.bs.every(b => b === o.b) && x.p.put.every(q => o.ts.some(t => t[0] === q.k)) && (x.p.lay || []).every(q => (o.lay || [o.a]).includes(q.k)) && (x.p.mix || []).every(q => q.k === o.m);
     const made = [...this.ovens.map((x, i) => ({ x, i, at: 'oven' })), ...this.park.map((x, i) => ({ x, i, at: 'plate' }))].filter(q => q.x && !isEmpty(q.x)), of = new Map(), done = q => q.x.p.put.length + q.x.bs.length + (q.at === 'plate' ? 0.5 : 0);
     // in the order they stand, whoever is picked: otherwise two people who want the same thing would both claim the one in the oven
     const all = this.guests.filter(g => g.state === 'wait').flatMap(g => g.items).filter(q => !q.done); if (!all.includes(it)) all.push(it); for (const v of all) { const q = made.filter(m => ![...of.values()].includes(m) && fits(v.o, m.x)).sort((a, b) => done(b) - done(a))[0]; if (q) of.set(v, q); } const mine = of.get(it), free = others.filter(v => !of.has(v));

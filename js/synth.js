@@ -51,14 +51,14 @@ const COZY = {
     [72, 0, 76, 81, 0, 84, 0, 81], [80, 0, 0, 77, 0, 0, 0, 0], [79, 0, 76, 0, 74, 0, 71, 0], [73, 0, 0, 76, 0, 0, 0, 0], [74, 0, 77, 0, 81, 0, 79, 77], [76, 0, 74, 0, 71, 0, 74, 0], [72, 0, 0, 76, 0, 0, 79, 0], [84, 0, 0, 0, 0, 0, 0, 0]]) },
 };
 
-// the tunes of the shops in js/shops/: like = which town's band plays it, or lead and beat as in the cozy songs. Sixteen bars come round twice
+// the tunes of the shops in js/shops/: like = which town's band plays it, or lead and beat as in the cozy songs. steps = how many eighths are in a bar: 8, or 6 for a waltz. Sixteen bars come round twice
 const own = b => { const q = b.tune, bars = [q.bars].flat().join(' '); return bars.split(' ').length > 16 ? { ...q, bars: bars.split(' ') } : { ...q, ...twice(bars, q.mel) }; };
 for (const b of NEW) TOWN[b.town.id] = own(b);
 
 // a town's name with ! after it is the same tune at rush hour
 export function track(name) {
   const tune = name.replace('!', ''), place = TOWN[tune], cozy = COZY[tune] || (place?.lead && place), hurry = name.endsWith('!');
-  const rush = name === 'rush', song = cozy || (place || tune === 'home' ? place || HOME : name === 'contest' ? CONTEST : SHIFT), e = 60 / (rush ? 138 : song.bpm * (hurry ? 1.22 : 1)) / 2, N = Math.round(song.bars.length * 8 * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
+  const rush = name === 'rush', song = cozy || (place || tune === 'home' ? place || HOME : name === 'contest' ? CONTEST : SHIFT), e = 60 / (rush ? 138 : song.bpm * (hurry ? 1.22 : 1)) / 2, M = song.steps || 8, N = Math.round(song.bars.length * M * e * RATE), dry = new Float32Array(N), wet = new Float32Array(N);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
   const thump = (t, vol) => { const s0 = Math.round(t * RATE), L = Math.round(0.22 * RATE); let ph = 0; for (let i = 0; i < L; i++) { ph += TAU * (46 + 70 * Math.exp(-i / 420)) / RATE; dry[(s0 + i) % N] += Math.sin(ph) * vol * Math.exp(-5 * i / L) * Math.min(1, i / 60) * Math.min(1, (L - i) / 200); } };
   // a note is a few sine partials with a soft attack and a natural decay
@@ -70,20 +70,23 @@ export function track(name) {
     }
   };
   const brush = (t, len, vol, bright) => { const s0 = Math.round(t * RATE), L = Math.round(len * RATE); let a = 0, b = 0; for (let i = 0; i < L; i++) { const x = rand(); a += (x - a) * bright; b += (a - b) * 0.12; dry[(s0 + i) % N] += (a - b) * vol * Math.exp(-6 * i / L) * Math.min(1, i / 40); } };
-  const BOX = [[1, 1, 1], [2, 0.22, 1.7], [3, 0.1, 2.6], [5.4, 0.035, 5]], MARIMBA = [[1, 1, 1.25], [3.93, 0.2, 4], [9.2, 0.05, 9]], KEYS = [[1, 1, 0.55], [2, 0.32, 0.9], [3, 0.1, 1.4]], BASS = [[1, 1, 0.8], [2, 0.28, 1.3], [3, 0.06, 2]], FLUTE = [[1, 1, 0.35], [2, 0.12, 0.6]], STEEL = [[1, 1, 1], [2, 0.5, 1.5], [3.01, 0.16, 2.4], [4.1, 0.07, 4]], BELL = [[1, 1, 1], [1.5, 0.5, 1.6]], PLUCK = [[1, 1, 1.3], [2, 0.55, 1.8], [3, 0.3, 2.4], [4, 0.16, 3.2], [5, 0.08, 4]], RHODES = [[1, 1, 0.8], [2, 0.18, 1.6], [3, 0.05, 2.4], [7, 0.03, 7]], FELT = [[1, 1, 1.1], [2, 0.26, 1.7], [3, 0.08, 2.6], [4, 0.03, 4]], VIBES = [[1, 1, 0.8], [4, 0.14, 2.6], [10, 0.02, 8]], GLASS = [[1, 1, 0.8], [2.76, 0.12, 1.8], [5.4, 0.03, 3]];
-  for (let bar = 0; bar < song.bars.length; bar++) for (let step = 0; step < 8; step++) {
-    const ch = song.chords?.[song.bars[bar]] || CH[song.bars[bar]], t = (bar * 8 + step + (step % 2 ? (song.swing || 0.12) : 0)) * e, m = song.mel[bar][step], second = bar >= 16;
+  const BOX = [[1, 1, 1], [2, 0.22, 1.7], [3, 0.1, 2.6], [5.4, 0.035, 5]], MARIMBA = [[1, 1, 1.25], [3.93, 0.2, 4], [9.2, 0.05, 9]], KEYS = [[1, 1, 0.55], [2, 0.32, 0.9], [3, 0.1, 1.4]], BASS = [[1, 1, 0.8], [2, 0.28, 1.3], [3, 0.06, 2]], FLUTE = [[1, 1, 0.35], [2, 0.12, 0.6]], STEEL = [[1, 1, 1], [2, 0.5, 1.5], [3.01, 0.16, 2.4], [4.1, 0.07, 4]], BELL = [[1, 1, 1], [1.5, 0.5, 1.6]], PLUCK = [[1, 1, 1.3], [2, 0.55, 1.8], [3, 0.3, 2.4], [4, 0.16, 3.2], [5, 0.08, 4]], RHODES = [[1, 1, 0.8], [2, 0.18, 1.6], [3, 0.05, 2.4], [7, 0.03, 7]], FELT = [[1, 1, 1.1], [2, 0.26, 1.7], [3, 0.08, 2.6], [4, 0.03, 4]], VIBES = [[1, 1, 0.8], [4, 0.14, 2.6], [10, 0.02, 8]], GLASS = [[1, 1, 0.8], [2.76, 0.12, 1.8], [5.4, 0.03, 3]], ORGAN = [[1, 1, 0.25], [2, 0.5, 0.3], [3, 0.2, 0.4], [4, 0.24, 0.45], [6, 0.06, 0.7]];
+  for (let bar = 0; bar < song.bars.length; bar++) for (let step = 0; step < M; step++) {
+    const ch = song.chords?.[song.bars[bar]] || CH[song.bars[bar]], t = (bar * M + step + (step % 2 ? (song.swing || 0.12) : 0)) * e, m = song.mel[bar][step], second = bar >= 16;
     if (cozy) {
       const root = ch[0] > 47 ? ch[0] - 12 : ch[0], up = ch.slice(1), q = (n, at, len, vol, parts, a, s) => note(dry, n, at, len, vol, parts, a, s), L = song.lead, B = song.beat;
       if (m) {
         if (L === 'keys') { q(m, t, 1.3, 0.2, RHODES, 0.006, 0.4); if (second) q(m + 12, t, 0.8, 0.035, BOX, 0.006, 0.5); }
         else if (L === 'piano') { q(m, t, 1.8, 0.2, FELT, 0.008, 0.5); if (second && step === 0) q(m - 12, t, 1.6, 0.07, FELT, 0.01, 0.4); }
         else if (L === 'flute') { let k = 1; while (step + k < 8 && !song.mel[bar][step + k]) k++; q(m, t, e * Math.min(k, 4) * 1.5, 0.15, FLUTE, 0.045, 0.4); if (second) q(m + 12, t, 0.5, 0.03, MARIMBA, 0.004, 0.4); }
+        // pipes: every note is held until the next one, a second row of pipes hums along, and little bells join the second time around
+        else if (L === 'organ') { let k = 1; while (step + k < M && !song.mel[bar][step + k]) k++; const o = ch.slice(1).filter(n => n < m - 2).pop() || m - 12; q(m, t, e * (k * 1.1 + 0.5), 0.12, ORGAN, 0.018, 0.3); q(o, t, e * k * 1.1, 0.035, ORGAN, 0.02, 0.3); if (second) q(m + 12, t, 0.7, 0.05, BELL, 0.002, 0.4); }
         else if (L === 'vibes') { q(m, t, 1.6, 0.19, VIBES, 0.004, 0.45); if (second && step % 4 === 0) q(m - 4 > ch[2] + 8 ? ch[2] + 12 : ch[1] + 12, t, 1.2, 0.05, VIBES, 0.01, 0.4); }
         else { q(m, t, 2, 0.19, BOX, 0.004, 0.6); q(m - 12, t, 1.6, 0.05, FELT, 0.01, 0.4); }
       }
       if (second && step === 0 && L !== 'flute') q(ch[2 + bar % 2] + 12, t, e * 7.6, 0.045, FLUTE, 0.12, 0.5);
       if (B === 'bossa') { if (step === 0 || step === 3 || step === 4 || step === 7) q(step === 0 || step === 7 ? root : root + 7, t, step % 4 ? 0.3 : 0.55, step % 4 ? 0.16 : 0.24, BASS, 0.01); if ((bar % 2 ? [1, 4, 6] : [0, 3, 6]).includes(step)) for (const n of up) q(n, t + (n - up[0]) * 0.0008, 0.5, 0.065, PLUCK, 0.003, 0.2); brush(t, 0.05, step % 2 ? 0.04 : 0.07, 0.75); if ((bar % 2 ? [2, 5] : [0, 3, 6]).includes(step)) q(88, t, 0.05, 0.035, MARIMBA, 0.001, 0.2); }
+      else if (B === 'waltz') { if (step === 0) { q(bar % 2 ? root + 7 : root, t, e * 2.2, 0.26, BASS, 0.01); thump(t, 0.24); } if (step === 2 || step === 4) { for (const n of up) q(n, t, e * 1.3, 0.05, ORGAN, 0.008, 0.2); brush(t, 0.07, 0.12, 0.45); } if (step === 5 && bar % 4 === 3) brush(t, 0.05, 0.09, 0.6); }
       else if (B === 'walk') { if (step % 2 === 0) q([root, root + 7, root + 12, root + 7][step / 2], t, 0.42, step ? 0.19 : 0.25, BASS, 0.01); if (step === 2 || step === 5) for (const n of up) q(n, t, 0.45, 0.055, RHODES, 0.008, 0.2); if (step === 2 || step === 6) brush(t, 0.1, 0.13, 0.4); brush(t, 0.05, step % 2 ? 0.035 : 0.06, 0.8); }
       else {
         if (step === 0) { q(root, t, e * (B ? 3.4 : 7), 0.24, BASS, 0.014); up.forEach((n, i) => q(n, t + i * 0.022, e * 8.4, B === 'soft' ? 0.075 : 0.06, B === 'soft' ? RHODES : FELT, 0.02, 0.25)); }
@@ -162,12 +165,12 @@ function finish(a, top) { const o = Float32Array.from(a); let p = 1e-6, dc = 0; 
 const A = { dog: [[1, 1.3, 0.8], 0.24, 190, 45, 0.25, 700, 1500, 2], cat: [[0.8, 1.25, 1.1, 0.75], 0.55, 520, 0, 0.05, 900, 2100, 1], bunny: [[1, 1.5], 0.09, 900, 0, 0.2, 1500, 3000, 2], bear: [[1, 1.15, 0.8], 0.6, 78, 26, 0.3, 420, 950, 1], fox: [[1, 1.6, 0.9], 0.26, 430, 30, 0.15, 900, 2200, 1], hamster: [[1, 1.3, 1], 0.08, 1500, 0, 0.05, 2000, 3500, 3],
   duck: [[1, 1.05, 0.85], 0.2, 230, 0, 0.35, 1150, 2300, 2], owl: [[1, 1.06, 0.92], 0.3, 330, 0, 0.12, 380, 760, 2], frog: [[0.8, 1.5], 0.2, 120, 38, 0.1, 600, 1700, 2], pig: [[1, 1.2, 0.8], 0.22, 130, 55, 0.6, 550, 1300, 2], raccoon: [[1, 1.4, 1.1], 0.2, 360, 60, 0.2, 800, 2000, 2], panda: [[1, 1.3, 0.9], 0.34, 210, 34, 0.2, 520, 1200, 1], penguin: [[1, 1.12, 0.9], 0.26, 260, 48, 0.25, 900, 1900, 2], koala: [[1, 0.8, 1.05, 0.7], 0.6, 70, 22, 0.45, 380, 900, 1], alien: [[0.8, 1.5, 1, 1.7, 1.2], 0.3, 420, 18, 0.04, 800, 2400, 2] };
 export function critter(kind, version = 0, tune = 1) {
-  const [path, sec, f0, growl, air, lo, hi, reps] = A[kind] || creatureOf(kind)?.voice || A.dog, out = []; let ph = 0, seed = 5 + version * 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1, F = [[0, 0], [0, 0]], n = Math.round(sec * (1 + (version % 3 - 1) * 0.15) * RATE), shift = 1 + (version % 4 - 1.5) * 0.07;
+  const [path, sec, f0, growl, air, lo, hi, reps] = A[kind] || creatureOf(kind)?.voices?.[kind] || creatureOf(kind)?.voice || A.dog, out = []; let ph = 0, seed = 5 + version * 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1, F = [[0, 0], [0, 0]], n = Math.round(sec * (1 + (version % 3 - 1) * 0.15) * RATE), shift = 1 + (version % 4 - 1.5) * 0.07;
   for (let r = 0; r < Math.max(1, reps - (version % 2)); r++) { for (let i = 0; i < n; i++) { const q = i / n * (path.length - 1), k = Math.min(path.length - 2, Math.floor(q)), f = f0 * tune * shift * (path[k] + (path[k + 1] - path[k]) * (q - k)); ph = (ph + f / RATE) % 1; const g = growl ? 0.55 + 0.45 * Math.sin(i / RATE * TAU * growl) : 1, src = ((ph < 0.5 ? Math.sin(TAU * ph) : -0.4 * Math.sin(TAU * (ph - 0.5))) * g + rand() * air * 0.5) * Math.sin(Math.PI * i / n) ** 0.6; let y = src * 0.1;
     [lo, hi].forEach((h, j) => { const w = TAU * h / RATE, d = Math.exp(-Math.PI * 160 / RATE), s = F[j], v = src * (1 - d) * 2 + 2 * d * Math.cos(w) * s[0] - d * d * s[1]; s[1] = s[0]; s[0] = v; y += v * (j ? 0.6 : 1); }); out.push(y); } for (let i = 0; i < RATE * 0.07; i++) out.push(0); }
   return finish(out, 0.6);
 }
 // what the speech bubble says for each noise
 const CALLS = { dog: 'Grr-woof!', cat: 'Mrrow!', bunny: 'Thump!', bear: 'Hrrr', fox: 'Yip!', hamster: 'Eek!', duck: 'Quack!', owl: 'Hoo!', frog: 'Ribbit!', pig: 'Oink!', raccoon: 'Chrrr!', panda: 'Bleat!', penguin: 'Honk!', koala: 'Hrrnk', alien: 'Bloop!' };
-export const says = (who, v) => who.animal ? CALLS[who.animal] || creatureOf(who.animal)?.call || 'Hmph!' : GRUNTS[v % GRUNTS.length].say;
+export const says = (who, v) => who.animal ? CALLS[who.animal] || creatureOf(who.animal)?.calls?.[who.animal] || creatureOf(who.animal)?.call || 'Hmph!' : GRUNTS[v % GRUNTS.length].say;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = e => { const d = track(e.data); self.postMessage({ name: e.data, data: d }, [d.buffer]); };

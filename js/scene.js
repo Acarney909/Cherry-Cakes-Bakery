@@ -109,7 +109,7 @@ export function shopBack(W, top, counterY, scale, look) {
     c.fillStyle = '#fff7f5'; c.fillRect(wx + ww / 2 - 3, y0 + 10, 6, wh); c.fillRect(wx, y0 + 10 + wh * 0.46, ww, 6); rr(c, wx - 14, y0 + wh + 14, ww + 28, 9, 4, S.town === 'home' ? '#e6667b' : lookOf().trim[0]);
     sill(c, wx + 74, y0 + wh + 15);
     for (const [i, sy] of [[0, y0 + 60], [1, y0 + 60 + Math.min(76, room * 0.34)]]) {
-      const items = i ? [by('bread', 0), by('layer', 0), by('bread', 3)] : [by('pie', 0), by('cakepop', 3), by('waffle', 1)];
+      const items = i ? [by('pancake', 1), by('layer', 0), by('bread', 3)] : [by('muffin', 0), by('tart', 0), by('brownie', 2)];
       items.forEach((r, j) => { if (i && j === 2) corner(c, 351, sy - 1); else food(c, r, DONE, 243 + j * 54, sy - 23, 0.47); }); rr(c, 212, sy, 168, 9, 3, '#c97250'); rr(c, 212, sy, 168, 4, 2, '#e39a76'); for (const x of [226, 362]) rr(c, x, sy + 8, 6, 11, 2, '#a8563c');
     }
   });
@@ -183,7 +183,7 @@ export function facade(W, H, st, sb, scale, look, sign) {
     // window
     const wy = ay + ah + 18, wh = base - wy - 40, wx = bx + 20, ww = 176; rr(c, wx - 7, wy - 5, ww + 14, wh + 12, 10, T.frame); rr(c, wx, wy, ww, wh, 6, sky() === 'night' ? '#ffdf9a' : '#ffe9bf');
     const shelf = (y, ids, z) => { ids.forEach((r, i) => food(c, by(...r), DONE, wx + 31 + i * 57, y - 48 * z, z)); rr(c, wx, y, ww, 6, 2, '#c97250'); };
-    if (wh > 128) shelf(wy + wh * 0.46, [['cupcake', 0], ['pretzel', 0], ['cakepop', 3]], 0.5); shelf(wy + wh - 6, [['layer', 0], ['pie', 0], ['layer', 12]], 0.55);
+    if (wh > 128) shelf(wy + wh * 0.46, [['cupcake', 0], ['pretzel', 0], ['cakepop', 3]], 0.5); shelf(wy + wh - 6, [['layer', 0], ['pancake', 0], ['pie', 0]], 0.55);
     c.globalAlpha = 0.25; poly(c, [[wx + 20, wy], [wx + 62, wy], [wx + 18, wy + wh], [wx, wy + wh], [wx, wy + 30]], '#fff'); c.globalAlpha = 1; rr(c, wx - 12, wy + wh + 4, ww + 24, 12, 4, '#fff7f5');
     for (let i = 0; i < 9; i++) { ell(c, wx + i * 22, wy + wh + 4, 11, 8, '#6ba85a'); ell(c, wx + i * 22 + 3, wy + wh - 2, 4.5, 4.5, T.flower[i % 2]); }
     // doorway, the baker stands here

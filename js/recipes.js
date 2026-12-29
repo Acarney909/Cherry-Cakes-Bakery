@@ -1,5 +1,5 @@
 // Every recipe in the bakery. A recipe is a category plus up to three ingredients:
-//   a = first pick (batter, dough, filling...), b = second pick (frosting, glaze...), t = topping.
+//   a = first pick (batter, dough, filling...), b = second pick (frosting, glaze...), t = topping, m = what is folded into the batter (muffins only).
 // To add one, append a row to its category. Never reorder or rename ids: saves refer to them.
 
 import { NEW, TOPS, TASTES } from './shops.js';
@@ -31,7 +31,7 @@ export const FLAVORS = {
   galaxy: ['Galaxy grape', '#5b3fa8'], moon: ['Moon cheese', '#f6e08a'], sdust: ['Stardust', '#ffd3ee'], mars: ['Blood orange', '#e2502f'], comet: ['Blue raspberry', '#5fcdee'], glow: ['Green apple', '#93ee6a'],
   bubble: ['Bubblegum', '#ff9ac9'], cran: ['Cranberry', '#b81f3c'], sesame: ['Black sesame', '#6b6670'], potato: ['Sweet potato', '#e8853a'],
   ...TASTES,
-  bday: ['Birthday cake', '#ffd8c4'], cdough: ['Cookie dough', '#dcae72'], bscotch: ['Butterscotch', '#e39a2f'], bmilk: ['Buttermilk', '#f6dfa6'], cheddar: ['Cheese sauce', '#f9b233'], mustard: ['Honey mustard', '#dcab2c'],
+  bday: ['Birthday cake', '#ffd8c4'], cdough: ['Cookie dough', '#dcae72'], bscotch: ['Butterscotch', '#e39a2f'], bmilk: ['Buttermilk', '#f6dfa6'], cheddar: ['Cheese sauce', '#f9b233'], mustard: ['Honey mustard', '#dcab2c'], corn: ['Golden corn', '#f0c650'],
 };
 
 // name, colour, shape drawn by art-food.js
@@ -66,11 +66,13 @@ export const TOPPINGS = {
   // space: mostly real candy, and a few silly ones
   srock: ['Space rocks', '#7d7396', 'srock', 2], planet: ['Candy planets', '#ff9d5c', 'planet', 2], rocket: ['Sugar rockets', '#f4f1f8', 'rocket', 2], popc: ['Popping candy', '#5fd0e8', 'popc', 2], crys: ['Rock candy', '#9d7ae0', 'crys', 2],
   ...TOPS,
+  // for the tops of muffins
+  streu: ['Streusel crumbs', '#dba45c', 'streu', 2], psug: ['Crunchy sugar', '#fffaf0', 'salt', 2],
   // for the silliest contest only: never on an order, never on a normal shelf
   sock: ['Old socks', '#8c9bb0', 'sock', 1], fish: ['Fish bones', '#e6ecef', 'fish', 1], worm: ['Wiggly worms', '#d98a94', 'worm', 1], eye: ['Eyeballs', '#ffffff', 'eye', 1], slime: ['Green slime', '#8ccf3c', 'slime', 1], shroom: ['Soggy mushrooms', '#a98a6d', 'shroom', 1], onion: ['Raw onions', '#d9b3dd', 'onion', 1],
 };
 
-// bake = seconds in the oven (or fryer). How each one is made lives in kitchen.js.
+// bake = seconds in the oven (or fryer). Pancakes need it twice, once for each side. How each one is made lives in kitchen.js.
 export const CATS = {
   cupcake: { name: 'Cupcakes', one: 'Cupcake', lvl: 1, price: 12, bName: 'Frosting', bake: 6 },
   cookie: { name: 'Cookies', one: 'Cookie', lvl: 1, price: 9, bake: 5 },
@@ -85,9 +87,13 @@ export const CATS = {
   cakepop: { name: 'Cake pops', one: 'Cake pop', lvl: 4, price: 13, bName: 'Coating', bake: 4.5 },
   waffle: { name: 'Waffles', one: 'Waffle', lvl: 9, price: 16, bName: 'Sauce', bake: 5.5, iron: true },
   pretzel: { name: 'Pretzels', one: 'Pretzel', lvl: 6, price: 14, bName: 'Dip', bake: 5.5 },
+  brownie: { name: 'Brownies', one: 'Brownie', lvl: 13, price: 15, bName: 'Icing', bake: 6 },
+  muffin: { name: 'Muffins', one: 'Muffin', lvl: 11, price: 14, bName: 'Glaze', bake: 6 },
+  pancake: { name: 'Pancakes', one: 'Pancake', lvl: 14, price: 18, bName: 'Syrup', bake: 3.2, griddle: true },
+  tart: { name: 'Toaster tarts', one: 'Toaster tart', lvl: 16, price: 17, bName: 'Icing', bake: 4.6, toast: true },
 };
 
-// [name, a, b, t, shape]
+// [name, a, b, t, shape, m]
 const ROWS = {
   cupcake: [
     ['Cherry Vanilla Cupcake', 'van', 'cherry', 'cherry'], ['Double Chocolate Cupcake', 'choc', 'choc', 'chip'],
@@ -217,18 +223,58 @@ const ROWS = {
     ['Peanut Butter Cup Pretzel', 'choc', 'pb', 'pbcup'], ['Maple Harvest Pretzel', 'pump', 'maple', 'cran'],
     ['Blueberry Fair Pretzel', 'sugar', 'blue', 'spearl'], ['Smoky Bacon Pretzel', 'rye', 'cheddar', 'bacon'],
     ['Midnight Mint Pretzel', 'choc', 'mint', 'csprink'], ['The Golden Twist', 'sugar', 'caramel', 'gold']],
+  brownie: [
+    ['Fudgy Corner Brownie', 'choc', '', 'nut'], ['Classic Blondie', 'bscotch', '', 'chip'],
+    ['Birthday Sprinkle Brownie', 'choc', 'straw', 'rain'], ['Salted Caramel Brownie', 'choc', 'caramel', 'csalt'],
+    ['Peanut Butter Cup Brownie', 'choc', 'pb', 'pbcup'], ['Raspberry Kiss Brownie', 'choc', 'rasp', 'wchip'],
+    ['Strawberry Cheesecake Brownie', 'choc', 'cheese', 'straw'], ['Frosty Mint Brownie', 'choc', 'mint', 'mint'],
+    ['Cookie Dough Blondie', 'cdough', 'choc', 'wchip'], ['Rocky Road Brownie', 'choc', 'fudge', 'mallow'],
+    ["S'mores Night Brownie", 'ginger', 'cream', 'flk'], ['Red Velvet Brownie', 'velvet', 'cheese', 'heart'],
+    ['Monday Mocha Brownie', 'coffee', 'white', 'cdriz'], ['Matcha Garden Brownie', 'match', 'white', 'flower'],
+    ['Midnight Ube Brownie', 'ube', 'lav', 'star'], ['The Golden Square', 'choc', 'caramel', 'gold']],
+  muffin: [
+    ['Blueberry Burst Muffin', 'bmilk', '', 'streu', '', 'blue'], ['Double Chocolate Muffin', 'choc', '', 'flk', '', 'chip'],
+    ['Banana Nut Muffin', 'banana', '', 'streu', '', 'nut'], ['Lemon Poppy Muffin', 'lemon', 'lemon', 'lemon', '', 'seed'],
+    ['Cinnamon Crumble Muffin', 'snick', 'white', 'streu', '', 'pecan'], ['Raspberry Snowcap Muffin', 'van', 'white', 'wcurl', '', 'rasp'],
+    ['Pumpkin Porch Muffin', 'pump', 'maple', 'pecan', '', 'cran'], ['Apple Orchard Muffin', 'apple', 'caramel', 'cinn', '', 'toff'],
+    ['Coffee Break Muffin', 'coffee', '', 'psug', '', 'chip'], ['Garden Carrot Muffin', 'carrot', 'cheese', 'carrot', '', 'nut'],
+    ['Honey Bacon Corn Muffin', 'corn', 'honey', 'butter', '', 'bacon'], ['Cherry Almond Muffin', 'almond', 'cherry', 'nut', '', 'cherry'],
+    ['Orange Sunrise Muffin', 'orange', 'orange', 'orange', '', 'cran'], ['Coconut Hammock Muffin', 'coco', 'mango', 'coco', '', 'bana'],
+    ['Matcha Meadow Muffin', 'match', 'white', 'daisy', '', 'wchip'], ['The Golden Top', 'honey', 'caramel', 'gold', '', 'cara']],
+  pancake: [
+    ['Buttermilk Classic Stack', 'bmilk', 'maple', 'butter'], ['Strawberry Weekend Stack', 'van', 'straw', 'straw'],
+    ['Banana Boat Pancakes', 'banana', 'caramel', 'bana'], ['Blueberry Sky Pancakes', 'blue', 'maple', 'blue'],
+    ['Pajama Party Pancakes', 'bday', 'white', 'rain'], ['Cocoa Cloud Pancakes', 'choc', 'fudge', 'cream'],
+    ['Sunny Lemon Pancakes', 'lemon', 'honey', 'rasp'], ['Cinnamon Roll Pancakes', 'snick', 'white', 'cinn'],
+    ['Hayride Pumpkin Pancakes', 'pump', 'maple', 'pecan'], ['Farmhouse Stack', 'wheat', 'maple', 'bacon'],
+    ['Red Velvet Morning Stack', 'velvet', 'cream', 'heart'], ['Peanut Butter Sunrise Stack', 'pb', 'fudge', 'pbcup'],
+    ['Hammock Coconut Pancakes', 'coco', 'mango', 'kiwi'], ['Tea Garden Pancakes', 'match', 'honey', 'flower'],
+    ['Purple Moon Pancakes', 'ube', 'white', 'star'], ['The Royal Stack', 'bmilk', 'bscotch', 'gold']],
+  tart: [
+    ['Strawberry Toaster Tart', 'straw', 'white', 'rain'], ['Cinnamon Toaster Tart', 'snick', 'white', 'cinn'],
+    ['Cherry Alarm Clock Tart', 'cherry', 'straw', 'wcurl'], ['Blueberry Good Morning Tart', 'blue', 'white', 'bstar'],
+    ['Double Fudge Toaster Tart', 'fudge', 'choc', 'wchip'], ['School Day Grape Tart', 'grape', 'lav', 'star'],
+    ['Apple Orchard Toaster Tart', 'apple', 'caramel', 'wdriz'], ["S'mores Toaster Tart", 'choc', 'white', 'mallow'],
+    ['Raspberry Lemonade Tart', 'rasp', 'lemon', 'spearl'], ['Lunchbox Trade Tart', 'grape', 'pb', 'bana'],
+    ['Peach Sunrise Tart', 'peach', 'orange', 'daisy'], ['Cookies and Cream Tart', 'white', 'choc', 'cookie'],
+    ['Maple Bacon Toaster Tart', 'maple', 'bscotch', 'bacon'], ['Cotton Candy Morning Tart', 'cotton', 'bubble', 'heart'],
+    ['Key Lime Snooze Tart', 'lime', 'white', 'lime'], ['The First Class Tart', 'caramel', 'fudge', 'gold']],
 };
-// Cake pops and waffles joined later, and pretzels after them. Their levels are written down here, one by one, so that nothing older ever moved
+// Cake pops and waffles joined later, pretzels after them, and then brownies, muffins, pancakes and toaster tarts. Their levels are written down here, one by one, so that nothing older ever moved, and no level brings two new kinds at once
 const LATER = {
   cakepop: [4, 4, 6, 10, 14, 19, 25, 32, 39, 46, 54, 58, 62, 66, 70, 74, 78, 82, 86, 90],
   waffle: [9, 9, 12, 21, 35, 56, 60, 64, 68, 72, 76, 80, 84, 88],
   pretzel: [6, 6, 8, 11, 16, 22, 28, 36, 44, 51, 57, 63, 69, 75, 81, 87],
+  brownie: [13, 13, 15, 17, 19, 22, 25, 30, 37, 43, 49, 55, 62, 70, 78, 86],
+  muffin: [11, 11, 12, 15, 17, 21, 26, 31, 38, 45, 50, 56, 64, 71, 79, 87],
+  pancake: [14, 14, 16, 18, 20, 23, 27, 33, 40, 47, 53, 59, 66, 73, 80, 88],
+  tart: [16, 16, 18, 20, 22, 25, 29, 34, 41, 48, 54, 61, 67, 74, 82, 88],
 };
 
 export const CAT_IDS = Object.keys(CATS);
 export const RECIPES = [];
-for (const cat of CAT_IDS) ROWS[cat].forEach(([name, a, b, t, shape], i) => {
-  RECIPES.push({ id: cat + i, ...(LATER[cat] ? { lvl: LATER[cat][i], later: true } : {}), cat, name, a, b, t, shape, price: Math.round(CATS[cat].price * (1 + i * 0.045)) });
+for (const cat of CAT_IDS) ROWS[cat].forEach(([name, a, b, t, shape, m], i) => {
+  RECIPES.push({ id: cat + i, ...(LATER[cat] ? { lvl: LATER[cat][i], later: true } : {}), cat, name, a, b, t, shape, ...(m ? { m } : {}), price: Math.round(CATS[cat].price * (1 + i * 0.045)) });
 });
 
 // Unlock order: six to start, then three each level, and four from level 10. A new category arrives with its first three.
@@ -264,7 +310,7 @@ const LOCAL = {
     ['pie', 'Moon Cheese Pie', 'moon', 0, 'flk'], ['drink', 'Comet Slush', 'comet', 0, 'gworm', 'glass'], ['donut', 'Galaxy Glaze Donut', '', 'galaxy', 'planet'], ['sundae', 'Black Hole Sundae', 'galaxy', 'fudge', 'srock'],
     ['macaron', 'Martian Macaron', 'mars', 'glow', 'gbear'], ['pastry', 'Crescent Moon Croissant', 'moon', 'comet', 'popc', 'croissant'], ['cupcake', 'Nebula Cupcake', 'galaxy', 'sdust', 'crys'], ['layer', 'Rocket Tower Cake', 'galaxy', 'comet', 'rocket']],
 };
-export const LOCALS = [...Object.entries(LOCAL), ...NEW.map(b => [b.town.id, b.local])].flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
+export const LOCALS = [...Object.entries(LOCAL), ...NEW.map(b => [b.town.id, b.local])].flatMap(([town, L]) => L.map(([cat, name, a, b, t, shape, m], i) => ({ id: town + i, cat, name, a, b: b || '', t, shape, ...(m ? { m } : {}), town, rank: i < 4 ? 0 : Math.floor((i - 2) / 2), lvl: 1, price: Math.round(CATS[cat].price * 1.6 + i * 0.6) })));
 
-export const pool = (cat, key) => [...new Set(ROWS[cat].map(r => r[{ a: 1, b: 2, t: 3 }[key]]).filter(Boolean))];
+export const pool = (cat, key) => [...new Set(ROWS[cat].map(r => r[{ a: 1, b: 2, t: 3, m: 5 }[key]]).filter(Boolean))];
 export const SHAPES = { drink: ['glass', 'mug'], pastry: ['croissant', 'danish', 'roll', 'eclair', 'turnover'], bread: ['loaf', 'baguette', 'round'] };

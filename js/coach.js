@@ -3,6 +3,7 @@ import { S, save } from './store.js';
 import { ell, curve, sprite, INK } from './draw.js';
 import { sfx } from './audio.js';
 import { CHALLENGES } from './challenges.js';
+import { TOWNS } from './towns.js';
 import { NEW } from './shops.js';
 
 export const TIPS = {
@@ -35,7 +36,7 @@ export const TIPS = {
   rocks: ['Asteroids!', 'Tap every rock before it lands! They rattle customers and knock treats right out of the oven. Big ones take two taps, and golden ones are full of coins.'],
   stickers: ['Your sticker book', 'You earn stickers for clever things, brave things and very silly things. Open the book to peel the new ones: every sticker pays coins!'],
   tales: ['Customer stories', 'Your regulars have lives of their own. Be kind to them, and at closing time you may find out more.'],
-  travel: ['Where to next?', 'Finish every day and every story in one shop, and the road to the next one opens. There are ten shops in all, and some of them are very far away.'],
+  travel: ['Where to next?', 'Finish every day and every story in one shop, and the road to the next one opens. There are ' + TOWNS.length + ' shops in all, and some of them are very far away.'],
   map: ['Your map', 'Every day you work is a stop on the road, with the stars you got. Tap a stop to see how that day went.'],
   goals: ['Bonus goals', 'Every day has three. They get a tick as you finish them, and each one pays extra at closing time.'],
   shop: ['You have coins!', 'Spend them here: more ovens, faster ovens, patient customers, and pretty things for the shop.'],
@@ -47,7 +48,7 @@ export const TIPS = {
   petcoin: ['Look what it found!', 'Your pet went looking and found something shiny. Tap it before it falls asleep again, and the coins are yours.'],
   week: ["This week's challenge", 'Every Monday there is a new special rule, and a decoration you can only win that week. It does not use up a day, and you can try as often as you like.'],
   album: ['Your photo album', 'Photos of your bakes live here. Pick a scene, get in the picture, and text it to somebody hungry.'],
-  secret: ['Psst! Secret recipes', 'There are 24 recipes nobody wrote down. The riddles are under Secrets in the recipe book. Solve one in the test kitchen and it is yours!'],
+  secret: ['Psst! Secret recipes', 'There are recipes nobody wrote down. The riddles are under Secrets in the recipe book. Solve one in the test kitchen and it is yours!'],
   stack: ['Build it up', 'Pick a sponge and tap when it is right above the cake. Use Filling between the layers. There is no limit, but a crooked tower falls!'],
 };
 // every contest is new, so every contest is explained
@@ -62,6 +63,10 @@ const HOW = {
   cakepop: ['Cake pops', 'Fill the round mold and bake it. Hold the stick over the middle of the ball and slide straight down. Then hold to dunk it, let go near the pink line, and decorate.'],
   waffle: ['Waffles', 'Pour the batter on the iron up to the pink line and let it cook. Then slide your finger all over the waffle until every little pocket is full of sauce.'],
   pretzel: ['Pretzels', 'Pick a dough and roll it out side to side. Then put your finger on the big dot and follow the dotted line to twist it. Bake it, dip it, and decorate.'],
+  brownie: ['Brownies', 'Fill the square pan up to the pink line and bake it. Then slice it with your finger: one swipe down, one swipe across. Spread the icing on all four squares and decorate.'],
+  muffin: ['Muffins', 'Fill the case up to the pink line and drop berries, nuts or chocolate right into the batter. Bake it, then add a glaze and crumbs.'],
+  pancake: ['Pancakes', 'Pour to the pink line, then use the griddle. Full of bubbles? Tap it and flick up to flip it! Cook the other side, then stack as high as the order says.'],
+  tart: ['Toaster tarts', 'Rub to spread the filling, tap for the lid, then run your finger along the edge to press it shut. Catch it when it pops up! Keep the icing off the edge.'],
 };
 for (const k in HOW) TIPS['how_' + k] = HOW[k];
 

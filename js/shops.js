@@ -6,9 +6,16 @@ import reef from './shops/reef.js';
 import fairy from './shops/fairy.js';
 import shroom from './shops/shroom.js';
 import cruise from './shops/cruise.js';
+import swamp from './shops/swamp.js';
+import pastel from './shops/pastel.js';
+import candy from './shops/candy.js';
+import carnival from './shops/carnival.js';
+import tavern from './shops/tavern.js';
+import dino from './shops/dino.js';
+import love from './shops/love.js';
 
 // in the order they open
-export const NEW = [roof, reef, fairy, shroom, cruise];
+export const NEW = [roof, reef, fairy, shroom, cruise, swamp, pastel, candy, carnival, tavern, dino, love];
 const by = f => Object.assign({}, ...NEW.map(f)), get = (o, k) => (Object.hasOwn(o, k) ? o[k] : null);
 const SHOP = by(b => ({ [b.town.id]: b })), HAZ = by(b => b.hazards || {}), KIND = by(b => Object.fromEntries((b.creature?.kinds || []).map(k => [k, b.creature])));
 export const shopOf = id => get(SHOP, id);

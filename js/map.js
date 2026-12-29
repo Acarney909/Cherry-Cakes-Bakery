@@ -19,11 +19,11 @@ import { ell, rr, line, curve, star, heart, text, rnd, mix, light, dark, lum, sp
 
 // all sizes are in game units, 390 across. HEAD = picture and name of a shop, STEP = from one day to the next, TAIL = room after the last day
 const W = 390, HEAD = 268, PIC = 196, STEP = 76, TAIL = 118, TILE = 380, TURN = 0.78, SWAY = 116, MOST = 90;
-// the ground of each place: base, bands, small things growing on it. Places without a row get theirs from the bottom of their own view
+// the ground of each place: base, bands, small things growing on it. A shop file may bring its own as look.soil, and places without either get theirs from the bottom of their own view
 const SOIL = { home: ['#cbe6b4', '#bcdca3', '#ff9db0'], sea: ['#f8e8c2', '#f2dcab', '#7cc9cf'], china: ['#f4dcbb', '#eccda3', '#d9534a'], snow: ['#e9f3fb', '#d8e8f5', '#9cc9e6'], space: ['#544a8c', '#483e7d', '#ffe28c'] };
 const soils = {}, MODE = { cozy: '#3f8f6b', lively: '#c93c5a', frenzy: '#7a4fc0' };
 function soil(id) {
-  if (soils[id] || SOIL[id]) return soils[id] || SOIL[id]; let k = '#e9dcef';
+  const own = soils[id] || SOIL[id] || lookAt(id).soil; if (own) return own; let k = '#e9dcef';
   try { const v = sprite(48, 40, 1, c => view(c, id, 0, 0, 48, 40, 'day')), d = v.getContext('2d').getImageData(0, 37, 48, 2).data, n = d.length / 4, q = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) q[i % 4] += d[i] / n; k = '#' + q.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); } catch { /* the soft default is fine */ }
   const L = lookAt(id), a = lum(k) < 0.4 ? light(k, 0.14) : light(mix(k, '#fff3ea', 0.2), 0.42); return (soils[id] = [a, dark(a, 0.07), L.flower?.[0] || L.trim[0]]);
 }
